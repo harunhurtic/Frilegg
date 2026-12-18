@@ -104,6 +104,7 @@ export const nb = {
     personvernTekst: 'Prosjektene lagres kun på denne maskinen, i nettleseren. Om man velger å bruke transkripsjonsfunksjonen, kjører den også lokalt (språkmodellen lastes bare ned til maskinen din). Eksporter prosjektet (.zip) fra prosjektsiden for å ta sikkerhetskopi av arbeidet eller flytte det.',
     fanerOnboarding: 'Onboarding',
     onboardingTittel: 'Introduksjon til Frilegg',
+    onboardingBareForPc: 'Den guidede gjennomgangen er laget for PC, der den viser deg rundt i appen steg for steg. Åpne Frilegg på en PC for å se den.',
     onboardingTekst: 'En gjennomgang som viser deg hvordan å bruke Frilegg. Velg mellom rask eller detaljert gjennomgang.',
     onboardingKreverProsjekt: 'Åpne et prosjekt for å gå gjennom introduksjonen.',
     visIntro: 'Gå gjennom onboardingen på nytt',

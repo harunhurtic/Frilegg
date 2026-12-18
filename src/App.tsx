@@ -18,6 +18,7 @@ import { Tematisering } from './faner/Tematisering'
 import { FunnFane } from './faner/FunnFane'
 import { RapportFane } from './faner/RapportFane'
 import { Onboarding, harSettIntroduksjonen, avsluttOnboarding } from './components/Onboarding'
+import { erMobil } from './components/MobilInfoDialog'
 import { ryddOppDemo } from './onboarding/demo-prosjekt'
 import { TranskriberingVarsel } from './components/TranskriberingVarsel'
 import { onskSesjon } from './transkribering/apne-sesjon'
@@ -219,7 +220,8 @@ function App() {
     // Prosjektlisten har ikke noen fane i adressen; et åpnet prosjekt starter på første fane, og det skal stå i adressen.
     if (!window.location.hash) naviger('data-og-koding')
     // Gjennomgangen tilbys første gang man oppretter et prosjekt (ikke når man åpner eller importerer), og bare én gang i denne nettleseren.
-    if (nyttProsjekt && !harSettIntroduksjonen()) setOnboardingApen(true)
+    // Den guidede gjennomgangen styrer det ekte grensesnittet (dialoger, menyer, lerret) og er laget for PC; på en telefon vises den ikke.
+    if (nyttProsjekt && !harSettIntroduksjonen() && !erMobil()) setOnboardingApen(true)
     // Introduksjonen vises bare første gang man oppretter et prosjekt noensinne (ikke når man åpner eller importerer).
   }
 
