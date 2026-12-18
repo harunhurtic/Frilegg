@@ -1,0 +1,136 @@
+:root {
+  --ds-font-family: 'Inter Variable', Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /* Appens eldre variabelnavn peker nå på Designsystemet sine tokens, slik at
+     lys/mørk modus og farger styres ett sted (data-color-scheme på <html>). */
+  --text: var(--ds-color-neutral-text-subtle);
+  --text-h: var(--ds-color-neutral-text-default);
+  --bg: var(--ds-color-neutral-background-default);
+  --bg-dempet: var(--ds-color-neutral-background-tinted);
+  --border: var(--ds-color-neutral-border-subtle);
+  --code-bg: var(--ds-color-neutral-surface-tinted);
+  --accent: var(--ds-color-accent-base-default);
+  /* Bakgrunnen bak alt: i mørk modus den samme på forsiden og inne i prosjektet. */
+  --side-bg: var(--bg);
+  --accent-bg: var(--ds-color-accent-surface-tinted);
+  --accent-border: var(--ds-color-accent-border-default);
+  --accent-kontrast: var(--ds-color-accent-base-default);
+  --farlig: var(--ds-color-danger-text-default);
+  --lagt-til: var(--ds-color-success-text-default);
+  --shadow: var(--ds-shadow-md);
+  --sans: var(--ds-font-family);
+  --heading: var(--ds-font-family);
+  --mono: ui-monospace, Consolas, monospace;
+
+  font-family: var(--ds-font-family);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-h);
+  background: var(--side-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--text-h);
+  background: var(--side-bg);
+}
+
+:root[data-color-scheme='dark'] {
+  --side-bg: var(--ds-color-neutral-background-tinted);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-color-scheme='auto'] {
+    --side-bg: var(--ds-color-neutral-background-tinted);
+  }
+}
+
+:focus-visible {
+  outline: var(--ds-border-width-focus, 3px) solid var(--ds-color-focus-outer, var(--accent));
+  outline-offset: 2px;
+}
+
+.skjult-visuelt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--ds-font-family);
+  font-weight: var(--ds-font-weight-semibold, 600);
+  color: var(--text-h);
+  line-height: 1.2;
+}
+h1 {
+  font-size: var(--ds-heading-lg-font-size);
+  margin: 24px 0;
+}
+h2 {
+  font-size: var(--ds-heading-sm-font-size);
+  margin: 0 0 8px;
+}
+h3 {
+  font-size: var(--ds-heading-xs-font-size);
+  margin: 0 0 8px;
+}
+h4 {
+  font-size: var(--ds-heading-2xs-font-size);
+  margin: 0 0 6px;
+}
+p {
+  margin: 0;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  padding: 2px 6px;
+  border-radius: var(--ds-border-radius-sm);
+  background: var(--code-bg);
+  color: var(--text-h);
+}
+
+/* Skjemafelt: vanlige HTML-felt får Designsystemet sitt uttrykk (kantlinje,
+   radius, høyde ≥ 24 px for WCAG 2.5.8), uten å måtte pakkes inn i en komponent. */
+input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
+select,
+textarea {
+  box-sizing: border-box;
+  min-height: var(--ds-size-11, 44px);
+  padding: var(--ds-size-2, 8px) var(--ds-size-3, 12px);
+  font: inherit;
+  color: var(--text-h);
+  background: var(--bg);
+  border: var(--ds-border-width-default, 1px) solid var(--ds-color-neutral-border-default);
+  border-radius: var(--ds-border-radius-md, 6px);
+}
+textarea {
+  line-height: 1.4;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  margin: 2px;
+  accent-color: var(--accent);
+}

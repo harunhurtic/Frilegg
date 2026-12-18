@@ -1,0 +1,71 @@
+# Grenmodell: `dev` er utviklingsgrenen, `prod` er det som er publisert. En push til `prod` bygges og publiseres til GitHub Pages.
+name: Bygg, test og publiser
+
+on:
+  push:
+    branches: [dev, prod]
+  pull_request:
+    branches: [dev, prod]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  bygg-og-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      # Sett repo-variabelen SIDE_URL (Settings › Variables) til den offentlige adressen, så canonical, delingsbilde og sitemap får riktig adresse.
+      - run: npm run build
+        env:
+          SIDE_URL: ${{ vars.SIDE_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/prod'
+        with:
+          path: dist
+
+  publiser:
+    if: github.ref == 'refs/heads/prod'
+    needs: bygg-og-test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Hver publisering til prod får en versjon: en git-tag og en GitHub-utgivelse (Releases) med automatiske utgivelsesnotater
+  # (merge-ene og pull requestene siden forrige versjon). Versjonsnummeret står i package.json (`npm version minor --no-git-tag-version`
+  # på dev før pull requesten til prod). Finnes versjonen allerede, hoppes det over, så en ny publisering uten nytt nummer ikke gir feil.
+  versjon:
+    needs: publiser
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Opprett versjon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSJON="v$(node -p "require('./package.json').version")"
+          if gh release view "$VERSJON" >/dev/null 2>&1; then
+            echo "::notice::Versjon $VERSJON finnes allerede. Øk versjonsnummeret i package.json for å lage en ny."
+          else
+            gh release create "$VERSJON" --target "$GITHUB_SHA" --title "Frilegg $VERSJON" --generate-notes
+          fi

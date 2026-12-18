@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="nb" data-color-scheme="dark" data-size="md">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1e2022" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Frilegg er et gratis, lokalt verktøy for kvalitativ dataanalyse: transkriber intervjuer, kod tekst, bygg temaer og lag rapport. Alt blir på din maskin." />
+    <meta name="robots" content="index, follow" />
+    <meta name="application-name" content="Frilegg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Frilegg" />
+    <meta property="og:locale" content="nb_NO" />
+    <meta property="og:title" content="Frilegg – Kvalitativ dataanalyse, lokalt i nettleseren" />
+    <meta property="og:description" content="Transkriber intervjuer, kod tekst, bygg temaer og lag rapport. Gratis og åpen kildekode. Alt blir på din maskin." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Frilegg – Kvalitativ dataanalyse, lokalt i nettleseren" />
+    <meta name="twitter:description" content="Transkriber intervjuer, kod tekst, bygg temaer og lag rapport. Gratis og åpen kildekode. Alt blir på din maskin." />
+    <!--SEO-URL-->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Frilegg",
+        "alternateName": "Frilegg – Kvalitativ dataanalyse",
+        "description": "Gratis, lokalt verktøy for kvalitativ dataanalyse: transkribering av intervjuer, korrektur med synkronisert video og lyd, koding, tematisk analyse og rapport. Alt blir på din maskin.",
+        "applicationCategory": "EducationalApplication",
+        "applicationSubCategory": "Kvalitativ dataanalyse",
+        "operatingSystem": "Alle (kjører i nettleseren)",
+        "inLanguage": "nb",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "NOK" },
+        "license": "https://opensource.org/licenses/MIT",
+        "author": { "@type": "Person", "name": "Harun Hurtic", "url": "https://hurtic.net" }
+      }
+    </script>
+    <!--
+      GitHub Pages kan ikke sette egne HTTP-headere, så Content-Security-Policy
+      settes her som meta-tagg.
+      connect-src tillater egne ressurser og Hugging Face (modellnedlasting til transkribering; nedlastingene videresendes til flere tjenere, derfor https:).
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self';
+        script-src 'self' 'wasm-unsafe-eval';
+        worker-src 'self' blob:;
+        style-src 'self' 'unsafe-inline';
+        img-src 'self' data: blob:;
+        media-src 'self' blob:;
+        font-src 'self';
+        connect-src 'self' https://huggingface.co https://*.huggingface.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.huggingface.co https:;
+        object-src 'none';
+        base-uri 'self';
+        form-action 'self'"
+    />
+    <!-- frame-ancestors virker kun via HTTP-header, ikke <meta>, og er derfor
+         utelatt her (nettlesere ignorerer den og logger en advarsel). -->
+    <title>Frilegg – Kvalitativ dataanalyse, lokalt i nettleseren</title>
+    <!-- Teksten i #root er til søkemotorer og forhåndsvisninger: den skjules med CSS, så den aldri blinker før appen er lastet, og vises hvis JavaScript er slått av. -->
+    <style>
+      #statisk-forside {
+        display: none;
+      }
+    </style>
+    <noscript>
+      <style>
+        #statisk-forside {
+          display: block;
+          font-family: system-ui, sans-serif;
+          max-width: 40rem;
+          margin: 2rem auto;
+          padding: 0 1rem;
+          line-height: 1.5;
+        }
+      </style>
+    </noscript>
+  </head>
+  <body>
+    <div id="root">
+      <!-- Vises til appen er lastet (og for søkemotorer og forhåndsvisninger som ikke kjører JavaScript); React erstatter innholdet. -->
+      <main id="statisk-forside">
+        <h1>Frilegg – kvalitativ dataanalyse, lokalt i nettleseren</h1>
+        <p>
+          Frilegg er et gratis verktøy med åpen kildekode for kvalitativ dataanalyse og intervjuanalyse. Alt skjer på din egen maskin: ingenting lastes opp til
+          noen server.
+        </p>
+        <ul>
+          <li>Transkriber intervjuer lokalt (video og lyd), eller legg inn ferdige transkripsjoner og tekst.</li>
+          <li>Rett teksten med synkronisert video eller lyd, og sett status på hvert datasett.</li>
+          <li>Kod utsagn, og bygg temaer og undertemaer på et visuelt lerret (tematisk analyse).</li>
+          <li>Samle funn og lag rapport, PDF og presentasjon.</li>
+        </ul>
+        <p>Frilegg krever JavaScript og en moderne nettleser. Prosjektene dine lagres i nettleseren, og i en mappe på maskinen i Chrome, Edge og Opera.</p>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

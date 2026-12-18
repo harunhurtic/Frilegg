@@ -1,0 +1,169 @@
+// Funnoversikt som en tavle, gruppert etter kategori eller prioritet.
+import { useEffect, useState } from 'react'
+import { t } from '../i18n'
+import { hentKommandoBehandler } from '../core/commands'
+import { byggSlettFunnKommando } from '../core/funn-kommandoer'
+import { hentFunn, hentTemaerPerFunn, hentDeltakerAntallPerFunn, hentSitatIderPerFunn, type TemaKort } from '../data/funn-repo'
+import { hentSitaterForProsjekt, type SitatMedKontekst } from '../data/sitat-repo'
+import { taggTekst } from '../domain/tagger'
+import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon } from '@navikt/aksel-icons'
+import type { Funn, FunnPrioritet } from '../domain/types'
+import { BekreftDialog } from '../components/BekreftDialog'
+import { Button, ToggleGroup } from '@digdir/designsystemet-react'
+
+type Gruppering = 'kategori' | 'prioritet'
+
+const PRIORITETSREKKEFOLGE: FunnPrioritet[] = ['kritisk', 'hoy', 'middels', 'lav']
+
+interface FunnoversiktProps {
+  prosjektId: string
+  versjon: number
+  onRediger: (funn: Funn) => void
+  onNyttFunn: () => void
+  onEndret: () => void
+}
+
+export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEndret }: FunnoversiktProps) {
+  const [funn, setFunn] = useState<Funn[]>([])
+  const [temaerPerFunn, setTemaerPerFunn] = useState<Map<string, TemaKort[]>>(new Map())
+  const [deltakerAntallPerFunn, setDeltakerAntallPerFunn] = useState<Map<string, number>>(new Map())
+  const [gruppering, setGruppering] = useState<Gruppering>('kategori')
+  const [sitaterPerFunn, setSitaterPerFunn] = useState<Map<string, SitatMedKontekst[]>>(new Map())
+
+  useEffect(() => {
+    hentFunn(prosjektId).then(async (liste) => {
+      setFunn(liste)
+      setTemaerPerFunn(await hentTemaerPerFunn(liste.map((f) => f.id)))
+      setDeltakerAntallPerFunn(await hentDeltakerAntallPerFunn(liste.map((f) => f.id)))
+      const [ider, alle] = await Promise.all([hentSitatIderPerFunn(liste.map((f) => f.id)), hentSitaterForProsjekt(prosjektId)])
+      const perId = new Map(alle.map((si) => [si.id, si]))
+      const kart = new Map<string, SitatMedKontekst[]>()
+      for (const [funnId, sitatIder] of ider) {
+        // Fremhevede sitater først.
+        const sitater = sitatIder.map((id) => perId.get(id)).filter((si): si is SitatMedKontekst => Boolean(si))
+        kart.set(funnId, [...sitater.filter((si) => si.stjernemerket), ...sitater.filter((si) => !si.stjernemerket)])
+      }
+      setSitaterPerFunn(kart)
+    })
+  }, [prosjektId, versjon])
+
+  const [slettKandidat, setSlettKandidat] = useState<Funn | null>(null)
+
+  async function slett(f: Funn) {
+    setSlettKandidat(null)
+    await hentKommandoBehandler().utfor(byggSlettFunnKommando(prosjektId, f))
+    onEndret()
+  }
+
+  const grupper = new Map<string, Funn[]>()
+  for (const f of funn) {
+    const nokkel = gruppering === 'kategori' ? f.kategori || t.funn.ukategorisert : t.funn.prioritetNavn[f.prioritet]
+    const liste = grupper.get(nokkel) ?? []
+    liste.push(f)
+    grupper.set(nokkel, liste)
+  }
+  const grupperNavn = [...grupper.keys()].sort((a, b) => {
+    if (gruppering === 'prioritet') {
+      const ia = PRIORITETSREKKEFOLGE.indexOf(funn.find((f) => t.funn.prioritetNavn[f.prioritet] === a)?.prioritet ?? 'lav')
+      const ib = PRIORITETSREKKEFOLGE.indexOf(funn.find((f) => t.funn.prioritetNavn[f.prioritet] === b)?.prioritet ?? 'lav')
+      return ia - ib
+    }
+    return a.localeCompare(b, 'nb')
+  })
+
+  return (
+    <div className="funnoversikt">
+      <div className="funnoversikt__header">
+        <h3>{t.funn.oversiktTittel}</h3>
+        <Button type="button" variant="primary" onClick={onNyttFunn}>
+          <PlusIcon aria-hidden="true" /> {t.funn.nyttFunn}
+        </Button>
+      </div>
+      <div className="funnoversikt__gruppering" role="group" aria-label={t.funn.gruppertPa}>
+        <span>{t.funn.gruppertPa}</span>
+        <ToggleGroup value={gruppering} onChange={(v) => setGruppering(v as Gruppering)} data-size="sm" aria-label={t.funn.gruppertPa}>
+          <ToggleGroup.Item value="kategori">
+            <FolderIcon aria-hidden="true" />
+            {t.funn.kategoriFelt}
+          </ToggleGroup.Item>
+          <ToggleGroup.Item value="prioritet">
+            <ExclamationmarkTriangleIcon aria-hidden="true" />
+            {t.funn.prioritetFelt}
+          </ToggleGroup.Item>
+        </ToggleGroup>
+      </div>
+
+      {funn.length === 0 && <p>{t.funn.ingenFunnEnna}</p>}
+
+      {grupperNavn.map((navn) => (
+        <section key={navn} className="funnoversikt__gruppe">
+          <h4>{navn}</h4>
+          <ul className="funnoversikt__tavle">
+            {(grupper.get(navn) ?? []).map((f) => (
+              <li key={f.id} className="funnkort">
+                <div className="funnkort__header">
+                  <strong>{f.tittel}</strong>
+                  <span className={`merke merke--prioritet-${f.prioritet}`}>{t.funn.prioritetNavn[f.prioritet]}</span>
+                </div>
+                {f.innsikt && <p className="funnkort__innsikt">{f.innsikt}</p>}
+                <p className="funnkort__meta">
+                  {t.funn.antallDeltakereBak(deltakerAntallPerFunn.get(f.id) ?? 0)}
+                  {(temaerPerFunn.get(f.id) ?? []).length > 0 && ` · ${(temaerPerFunn.get(f.id) ?? []).map((tk) => tk.navn).join(', ')}`}
+                </p>
+                <SitaterUnderFunn sitater={sitaterPerFunn.get(f.id) ?? []} />
+                <div className="funnkort__handlinger">
+                  <Button type="button" variant="secondary" data-size="sm" onClick={() => onRediger(f)}>
+                    <PencilIcon aria-hidden="true" />
+                    {t.koding.rediger}
+                  </Button>
+                  <Button type="button" variant="secondary" data-size="sm" data-color="danger" onClick={() => setSlettKandidat(f)}>
+                    <TrashIcon aria-hidden="true" />
+                    {t.koding.slettKode}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {slettKandidat && (
+        <BekreftDialog
+          tittel={t.funn.slettFunnTittel(slettKandidat.tittel)}
+          tekst={t.funn.slettFunnTekst}
+          bekreftTekst={t.funn.slettFunnBekreft}
+          onBekreft={() => void slett(slettKandidat)}
+          onAvbryt={() => setSlettKandidat(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Sitatene som er koblet til funnet: de fremhevede vises, resten ligger bak «Flere sitater». */
+function SitaterUnderFunn({ sitater }: { sitater: SitatMedKontekst[] }) {
+  if (sitater.length === 0) return null
+  const fremhevede = sitater.filter((si) => si.stjernemerket)
+  const andre = sitater.filter((si) => !si.stjernemerket)
+  const visning = (si: SitatMedKontekst) => (
+    <li key={si.id} className="funnkort__sitat">
+      {si.stjernemerket && <StarFillIcon aria-label={t.funn.fremhevetSitat} className="funnkort__stjerne" />}
+      <span>
+        «{si.renskeTekst || si.tekst}» <cite>({[si.taler, si.gruppe, ...Object.entries(si.tagger ?? {}).map(([navn, verdi]) => taggTekst({ navn, verdi }))].filter(Boolean).join(', ')})</cite>
+      </span>
+    </li>
+  )
+  return (
+    <div className="funnkort__sitater">
+      {fremhevede.length > 0 && (
+        <ul aria-label={t.funn.fremhevedeSitaterTittel}>{fremhevede.map(visning)}</ul>
+      )}
+      {andre.length > 0 && (
+        <details>
+          <summary>{fremhevede.length > 0 ? t.funn.flereSitater(andre.length) : t.funn.sitaterAntall(andre.length)}</summary>
+          <ul>{andre.map(visning)}</ul>
+        </details>
+      )}
+    </div>
+  )
+}

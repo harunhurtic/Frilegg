@@ -1,0 +1,921 @@
+/* Tematiseringslerretet: helside, flytende kontroller og objekter.
+   Farger, radius og skygger kommer fra Designsystemet (--ds-*). */
+
+.lerretside {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background: var(--ds-color-neutral-background-tinted);
+  isolation: isolate;
+  container: lerretside / size;
+}
+.lerretside--fullskjerm {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+/* ---- Selve lerretet ---- */
+.lerret {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  outline: none;
+  cursor: default;
+  --punkt: var(--ds-color-neutral-border-subtle);
+  background-image: radial-gradient(circle, var(--punkt) 1.2px, transparent 1.6px);
+  background-size: calc(24px * var(--kamera-zoom)) calc(24px * var(--kamera-zoom));
+  background-position: var(--kamera-x) var(--kamera-y);
+}
+.lerret:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--ds-color-focus-outer, var(--accent));
+}
+.lerret--hand {
+  cursor: grab;
+}
+.lerret--drar {
+  cursor: grabbing;
+}
+.lerret--plasserer {
+  cursor: crosshair;
+}
+.lerret__verden {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.lerret__koblinger {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.lerret__koblinger path {
+  fill: none;
+  stroke: var(--ds-color-neutral-border-default);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.lerret__markering {
+  position: absolute;
+  border: 1.5px solid var(--ds-color-accent-base-default);
+  background: color-mix(in srgb, var(--ds-color-accent-base-default) 12%, transparent);
+  pointer-events: none;
+}
+
+/* ---- Objekter ---- */
+.lerretnode {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  border-radius: var(--ds-border-radius-lg, 12px);
+  outline: none;
+}
+.lerretnode:active {
+  cursor: grabbing;
+}
+.lerretnode:focus-visible,
+.lerretnode--valgt {
+  box-shadow:
+    0 0 0 3px var(--ds-color-accent-base-default),
+    var(--ds-shadow-md);
+}
+.lerretnode:focus-visible {
+  box-shadow:
+    0 0 0 3px var(--ds-color-focus-inner, var(--bg)),
+    0 0 0 6px var(--ds-color-focus-outer, var(--accent));
+}
+
+.kodenode {
+  width: fit-content;
+  min-width: 200px;
+  max-width: 300px;
+  box-sizing: border-box;
+  padding: var(--ds-size-3, 12px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ds-size-2, 8px);
+  background: var(--ds-color-neutral-background-default);
+  border: 1px solid var(--ds-color-neutral-border-subtle);
+  border-left: 6px solid var(--kodefarge, var(--accent));
+  border-radius: var(--ds-border-radius-lg, 12px);
+  box-shadow: var(--ds-shadow-sm);
+}
+.kodenode__topp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.kodenode__navn {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.kodenode__eksempel {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.temanode {
+  width: 290px;
+  box-sizing: border-box;
+  padding: var(--ds-size-4, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-size-3, 12px);
+  background: var(--ds-color-accent-surface-default);
+  border: 2px solid var(--ds-color-accent-border-default);
+  border-radius: var(--ds-border-radius-lg, 12px);
+  box-shadow: var(--ds-shadow-sm);
+}
+.temanode--dropmal {
+  background: var(--ds-color-accent-surface-tinted);
+  border-style: dashed;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--ds-color-accent-base-default) 30%, transparent),
+    var(--ds-shadow-md);
+}
+.temanode__topp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.temanode__status {
+  flex: none;
+  margin-left: auto;
+}
+.temanode__ikon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--ds-color-accent-base-default);
+}
+.temanode__navn {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.temanode__navnfelt {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px !important;
+  font-weight: 600;
+}
+.temanode__under {
+  margin: -6px 0 0;
+  font-size: 12px;
+  color: var(--text);
+}
+.temanode__koder {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.temanode__tom {
+  font-size: 13px;
+  color: var(--text);
+  border: 1.5px dashed var(--ds-color-neutral-border-default);
+  border-radius: var(--ds-border-radius-md, 8px);
+  padding: 8px 12px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+}
+.temanode__kode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 3px 4px 3px 6px;
+  font-size: 13px;
+  background: var(--ds-color-neutral-background-default);
+  border: 1px solid var(--ds-color-neutral-border-subtle);
+  border-radius: 999px;
+}
+.temanode__fjern {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.temanode__fjern:hover {
+  background: var(--ds-color-neutral-surface-hover);
+}
+.temanode__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.temanode__sitater {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow: auto;
+}
+.temanode__sitater li {
+  padding: 8px 10px;
+  background: var(--ds-color-neutral-background-default);
+  border-radius: var(--ds-border-radius-md, 8px);
+  border-left: 3px solid var(--ds-color-accent-border-default);
+}
+.temanode__sitater blockquote {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+}
+.temanode__sitater cite {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.notatnode {
+  width: 200px;
+  min-height: 90px;
+  box-sizing: border-box;
+  padding: var(--ds-size-3, 12px);
+  background: var(--notat-bakgrunn, #fff3b8);
+  border: 1px solid var(--notat-kant, #d9b92e);
+  color: #1f2937;
+  border-radius: var(--ds-border-radius-md, 8px);
+  box-shadow: var(--ds-shadow-sm);
+}
+.notatnode p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  color: #1f2937;
+}
+.notatnode__tomt {
+  opacity: 0.6;
+}
+.notatnode textarea {
+  width: 100%;
+  min-height: 70px;
+  box-sizing: border-box;
+  background: transparent;
+  border: 0 !important;
+  resize: vertical;
+  font: inherit;
+  padding: 0 !important;
+}
+
+/* ---- Flytende kontroller ---- */
+.flytende {
+  position: absolute;
+  z-index: 5;
+  background: var(--ds-color-neutral-background-default);
+  border: 1px solid var(--ds-color-neutral-border-subtle);
+  border-radius: var(--ds-border-radius-lg, 12px);
+  box-shadow: var(--ds-shadow-md);
+}
+.flytende--verktoy {
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  /* Er lerretet lavt, ruller innholdet i stedet for å kuttes eller flyttes til bunnen (pilen på kanten må kunne stikke ut, så det er ikke boksen selv som ruller). */
+  max-height: calc(100% - 32px);
+}
+.flytende__verktoyinnhold {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: inherit;
+}
+.flytende__skille {
+  width: 70%;
+  border: 0;
+  border-top: 1px solid var(--ds-color-neutral-border-subtle);
+  margin: 2px 0;
+}
+.flytende__skille--loddrett {
+  width: auto;
+  height: 24px;
+  border-top: 0;
+  border-left: 1px solid var(--ds-color-neutral-border-subtle);
+  margin: 0 2px;
+}
+.flytende--zoom {
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+}
+.flytende__prosent {
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+}
+.flytende--minikart {
+  left: 84px;
+  bottom: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--ds-color-neutral-background-default);
+}
+.minikart__node {
+  position: absolute;
+  border-radius: 2px;
+  background: var(--ds-color-neutral-border-default);
+}
+.minikart__node--tema {
+  background: var(--ds-color-accent-base-default);
+}
+.minikart__node--notat {
+  background: var(--ds-color-warning-border-default, #d9a400);
+}
+.minikart__visning {
+  position: absolute;
+  border: 1.5px solid var(--ds-color-accent-base-default);
+  background: color-mix(in srgb, var(--ds-color-accent-base-default) 10%, transparent);
+  pointer-events: none;
+}
+.flytende--valgbar {
+  /* Over verktøylinjen, zoomknappene og minikartet (så den alltid kan brukes), men under panelene. */
+  z-index: 6;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  /* Akkurat så bred som innholdet; left:50% ville ellers halvert tilgjengelig bredde og brutt knappene i to rader. */
+  width: max-content;
+  max-width: calc(100% - 380px);
+}
+.flytende__valgtall {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 6px;
+}
+.flytende--visning {
+  right: 16px;
+  top: 16px;
+  padding: 4px;
+}
+.flytende--panel {
+  /* Panelene (detaljer, sitater, notater) ligger over valgmenyen og verktøylinjen på lerretet, ikke under dem. */
+  z-index: 8;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 120px);
+}
+.flytende--venstre {
+  left: 84px;
+  bottom: 144px;
+}
+.flytende--hoyre {
+  right: 16px;
+  top: 72px;
+  bottom: 84px;
+}
+.flytende__panelhode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--ds-color-neutral-border-subtle);
+}
+.flytende__panelinnhold {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 16px 16px;
+}
+.navhjelp:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.lerretside__tom {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  max-width: 420px;
+  text-align: center;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--ds-color-neutral-background-default);
+  border-radius: var(--ds-border-radius-lg, 12px);
+  box-shadow: var(--ds-shadow-md);
+}
+.lerretside__tom-knapper {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ---- Paneler: koder ---- */
+.koderpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.koderpanel__felt {
+  display: block;
+}
+.koderpanel__felt input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.koderpanel__ny {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.koderpanel__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.koderpanel__rad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  font: inherit;
+  color: var(--text-h);
+  background: var(--ds-color-neutral-background-default);
+  border: 1px solid var(--ds-color-neutral-border-subtle);
+  border-radius: var(--ds-border-radius-md, 8px);
+  cursor: pointer;
+}
+.koderpanel__rad:hover {
+  background: var(--ds-color-neutral-surface-hover);
+}
+.koderpanel__tekst {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.koderpanel__navn {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.koderpanel__antall {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* ---- Paneler: detaljer ---- */
+.inspektor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inspektor__handlinger,
+.inspektor__tagger {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.inspektor__utdrag {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.inspektor__utdrag li {
+  padding: 8px 10px;
+  border-left: 3px solid var(--ds-color-accent-border-default);
+  background: var(--ds-color-neutral-background-tinted);
+  border-radius: 0 var(--ds-border-radius-md, 8px) var(--ds-border-radius-md, 8px) 0;
+}
+.inspektor__utdrag blockquote {
+  margin: 0;
+  font-size: 14px;
+  font-style: italic;
+}
+.inspektor__utdrag cite {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text);
+}
+.sitaterpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---- Dialoger ---- */
+.dialogvindu__handlinger {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dialogvindu.dialogvindu--liten {
+  width: min(440px, 94vw);
+  max-width: min(440px, 94vw);
+}
+.dialogvindu.dialogvindu--middels {
+  width: min(660px, 94vw);
+  max-width: min(660px, 94vw);
+}
+.dialogvindu--stor {
+  width: min(720px, 94vw);
+}
+
+@media (max-width: 900px) {
+  .flytende--valgbar {
+    max-width: calc(100% - 32px);
+    top: 72px;
+  }
+  .flytende--venstre,
+  .flytende--hoyre {
+    left: 16px;
+    right: 16px;
+    width: auto !important;
+    max-width: none;
+  }
+  .flytende--hoyre {
+    top: 140px;
+  }
+  .flytende--minikart {
+    display: none;
+  }
+}
+
+/* Svært lavt lerret (under ca. 260 px: da er det ikke plass til å rulle i verktøylinjen heller): verktøylinjen legges vannrett nederst til venstre. */
+@container lerretside (max-height: 260px) and (min-width: 721px) {
+  .flytende--verktoy {
+    left: 16px;
+    top: auto;
+    bottom: 16px;
+    transform: none;
+    max-width: calc(100% - 340px);
+    max-height: none;
+  }
+  .flytende__verktoyinnhold {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+  .flytende--verktoy .flytende__skille {
+    width: 1px;
+    height: 24px;
+    border-top: 0;
+    border-left: 1px solid var(--ds-color-neutral-border-subtle);
+    margin: 0 2px;
+  }
+  .flytende--minikart {
+    left: 16px;
+    bottom: 72px;
+  }
+}
+
+/* Valgmenyen over det valgte kortet (også på små skjermer): flyter fritt, og brytes på flere linjer hvis den ikke får plass. */
+@media (max-width: 900px) {
+  .flytende--valgbar.flytende--valgbar-over-kort {
+    right: auto;
+    max-width: calc(100% - 16px);
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+  }
+}
+
+/* Mobil: verktøylinjen ligger vannrett nederst, og panelene blir «bunnark». */
+@media (max-width: 720px) {
+  .flytende--verktoy {
+    left: 8px;
+    top: auto;
+    bottom: 72px;
+    transform: none;
+    max-width: calc(100% - 16px);
+    max-height: none;
+  }
+  .flytende__verktoyinnhold {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+  .flytende--verktoy .flytende__skille {
+    width: 1px;
+    height: 24px;
+    border-top: 0;
+    border-left: 1px solid var(--ds-color-neutral-border-subtle);
+    margin: 0 2px;
+  }
+  .flytende--venstre,
+  .flytende--hoyre {
+    left: 8px;
+    right: 8px;
+    top: 124px;
+    bottom: 136px;
+  }
+  .flytende--valgbar {
+    left: 8px;
+    right: 8px;
+    top: 64px;
+    transform: none;
+    max-width: none;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+  .flytende--valgbar > * {
+    flex: none;
+  }
+  .flytende--valgbar > .flytende__avslutt {
+    flex-wrap: nowrap;
+    max-width: none;
+  }
+  .flytende__avslutt > .ds-button {
+    white-space: nowrap;
+  }
+  .lerretside__tom {
+    max-width: calc(100% - 32px);
+    padding: 16px;
+    top: 38%;
+  }
+  .flytende--visning {
+    top: 8px;
+    right: 8px;
+  }
+}
+
+/* Egen farge på et tema: ramme, ikon og dropp-markering følger fargen. */
+.temanode--farge {
+  border-color: var(--temafarge);
+  background: color-mix(in srgb, var(--temafarge) 8%, var(--ds-color-neutral-background-default));
+}
+.temanode--farge .temanode__ikon {
+  color: var(--temafarge);
+}
+.temanode__ikon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.flytende__panelinnhold .temadetaljpanel {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Faner skal bare vise det aktive panelet (display satt på panelet må ikke overstyre «hidden»). */
+[role='tabpanel'][hidden] {
+  display: none !important;
+}
+
+/* Redigering inne i et notat eller et temakort: feltet fyller bredden og knappene brytes under. */
+.notatnode:has(.redigernavn) {
+  width: 260px;
+}
+.notatnode .redigernavn {
+  flex-direction: column;
+  align-items: stretch;
+}
+.notatnode .redigernavn textarea {
+  flex: none;
+  width: 100%;
+  min-height: 84px;
+  box-sizing: border-box;
+  border: 1px solid var(--ds-color-warning-border-default, #c9a227) !important;
+  background: #fff;
+}
+.notatnode .redigernavn__knapper,
+.temanode .redigernavn__knapper {
+  flex-wrap: wrap;
+}
+.temanode .redigernavn {
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  flex: 1;
+}
+.temanode .redigernavn input {
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+/* Feltet i kolonnen skal ha naturlig høyde (flex-basis gjelder høyden i en kolonne). */
+.notatnode .redigernavn > :first-child,
+.temanode .redigernavn > :first-child {
+  flex: none;
+}
+.temanode__topp:has(.redigernavn) {
+  align-items: flex-start;
+}
+
+.flytende--plasseringstips {
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  z-index: 6;
+}
+
+.notatnode textarea,
+.notatnode .redigernavn textarea {
+  color: #1f2937 !important;
+  -webkit-text-fill-color: #1f2937;
+  caret-color: #1f2937;
+}
+.notatnode .redigernavn textarea {
+  border: 1px solid var(--notat-kant, #d9b92e) !important;
+  background: rgba(255, 255, 255, 0.85);
+}
+.notatfarger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.notatfarger button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--notat-kant);
+  background: var(--notat-bakgrunn);
+  cursor: pointer;
+  padding: 0;
+}
+.notatfarger button[aria-pressed='true'] {
+  outline: 3px solid var(--ds-color-accent-border-strong, #0b6259);
+  outline-offset: 2px;
+}
+
+/* Kodede utdrag direkte på kode- og temakort. */
+.utdragliste {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+}
+.utdragliste__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.utdragliste__liste li {
+  padding-left: 10px;
+  border-left: 3px solid var(--kodefarge, var(--temafarge, var(--ds-color-accent-border-default)));
+}
+.utdragliste blockquote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.utdragliste cite {
+  display: block;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--text);
+}
+
+/* Fjern som undertema, Slett og Fjern valg står sammen. Er det ikke plass til alle på linjen, brytes de på neste linje inni boksen
+   (de stikker aldri ut over kanten), og en lang knapptekst brytes i stedet for å bli kuttet. */
+.flytende__avslutt {
+  display: inline-flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.flytende__avslutt > .ds-button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+
+/* Skjule og vise: en dobbel pil ytterst i panelet (øverst til høyre) og verktøylinjen (øverst), og en rund knapp ved lerretets kant når de er skjult.
+   Samme avrundede firkant og pil begge steder, bare i hver sin retning. */
+.flytende__skjul {
+  flex: none;
+  border-color: var(--ds-color-accent-base-default);
+  color: var(--ds-color-accent-base-default);
+}
+.flytende__skjul svg {
+  width: 26px;
+  height: 26px;
+}
+.flytende__vis {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 7;
+  background: var(--ds-color-neutral-background-default);
+  box-shadow: var(--ds-shadow-md);
+}
+.flytende__vis--panel {
+  right: 12px;
+}
+.flytende__vis--verktoy {
+  left: 12px;
+}
+/* Verktøylinjen ligger vannrett nederst (lavt lerret eller mobil): skjul-knappen først i raden peker nedover, og den skjulte knappen ligger nederst. */
+@container lerretside (max-height: 260px) and (min-width: 721px) {
+  .flytende__skjul--verktoy .flytende__kollaps,
+  .flytende__vis--verktoy .flytende__kollaps {
+    transform: rotate(-90deg);
+  }
+  .flytende__vis--verktoy {
+    top: auto;
+    bottom: 12px;
+    left: 16px;
+    transform: none;
+  }
+}
+@media (max-width: 720px) {
+  .flytende__skjul--verktoy .flytende__kollaps,
+  .flytende__vis--verktoy .flytende__kollaps {
+    transform: rotate(-90deg);
+  }
+  .flytende__vis--verktoy {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  /* Panelet fyller bredden: pilen i toppteksten peker nedover. */
+  .flytende__skjul--panel .flytende__kollaps {
+    transform: rotate(90deg);
+  }
+}
+
+/* Notatet i redigering: «Avbryt» skal synes mot den lyse notatfargen. */
+.notatnode .redigernavn__knapper .ds-button[data-variant='secondary'] {
+  color: #2b2410;
+  border-color: #2b2410;
+  background: rgba(255, 255, 255, 0.55);
+}

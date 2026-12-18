@@ -1,0 +1,90 @@
+// Kommandoer for funn: opprette/oppdatere med kategori,
+// prioritet, anbefalinger og kobling til temaer og sitater.
+import type { Kommando } from './commands'
+import { naTidsstempel } from './commands'
+import type { Funn, FunnPrioritet } from '../domain/types'
+
+export interface FunnInput {
+  tittel: string
+  innsikt: string
+  kategori: string
+  prioritet: FunnPrioritet
+  anbefalinger: string[]
+}
+
+export function byggOpprettFunnKommando(
+  prosjektId: string,
+  input: FunnInput,
+  temaIder: string[],
+  sitatIder: string[],
+): { kommando: Kommando; funnId: string } {
+  const na = naTidsstempel()
+  const funnId = crypto.randomUUID()
+  return {
+    funnId,
+    kommando: {
+      etikett: `Opprett funn «${input.tittel}»`,
+      prosjektId,
+      gjor: () => [
+        {
+          sql: `INSERT INTO funn (id, opprettet, endret, opphav, slettet, prosjekt_id, tittel, innsikt, kategori, prioritet, anbefalinger)
+                VALUES (?, ?, ?, 'menneske', 0, ?, ?, ?, ?, ?, ?)`,
+          parametre: [funnId, na, na, prosjektId, input.tittel, input.innsikt, input.kategori, input.prioritet, JSON.stringify(input.anbefalinger)],
+        },
+        ...temaIder.map((temaId) => ({ sql: 'INSERT INTO funn_tema (funn_id, tema_id) VALUES (?, ?)', parametre: [funnId, temaId] })),
+        ...sitatIder.map((sitatId) => ({ sql: 'INSERT INTO funn_sitat (funn_id, sitat_id) VALUES (?, ?)', parametre: [funnId, sitatId] })),
+      ],
+      angre: () => [
+        { sql: 'DELETE FROM funn_tema WHERE funn_id = ?', parametre: [funnId] },
+        { sql: 'DELETE FROM funn_sitat WHERE funn_id = ?', parametre: [funnId] },
+        { sql: 'DELETE FROM funn WHERE id = ?', parametre: [funnId] },
+      ],
+    },
+  }
+}
+
+export function byggOppdaterFunnKommando(
+  prosjektId: string,
+  funn: Funn,
+  input: FunnInput,
+  forrigeTemaIder: string[],
+  nyeTemaIder: string[],
+  forrigeSitatIder: string[],
+  nyeSitatIder: string[],
+): Kommando {
+  const na = naTidsstempel()
+  return {
+    etikett: `Oppdater funn «${input.tittel}»`,
+    prosjektId,
+    gjor: () => [
+      {
+        sql: 'UPDATE funn SET tittel = ?, innsikt = ?, kategori = ?, prioritet = ?, anbefalinger = ?, endret = ? WHERE id = ?',
+        parametre: [input.tittel, input.innsikt, input.kategori, input.prioritet, JSON.stringify(input.anbefalinger), na, funn.id],
+      },
+      { sql: 'DELETE FROM funn_tema WHERE funn_id = ?', parametre: [funn.id] },
+      { sql: 'DELETE FROM funn_sitat WHERE funn_id = ?', parametre: [funn.id] },
+      ...nyeTemaIder.map((temaId) => ({ sql: 'INSERT INTO funn_tema (funn_id, tema_id) VALUES (?, ?)', parametre: [funn.id, temaId] })),
+      ...nyeSitatIder.map((sitatId) => ({ sql: 'INSERT INTO funn_sitat (funn_id, sitat_id) VALUES (?, ?)', parametre: [funn.id, sitatId] })),
+    ],
+    angre: () => [
+      {
+        sql: 'UPDATE funn SET tittel = ?, innsikt = ?, kategori = ?, prioritet = ?, anbefalinger = ?, endret = ? WHERE id = ?',
+        parametre: [funn.tittel, funn.innsikt, funn.kategori, funn.prioritet, JSON.stringify(funn.anbefalinger), funn.endret, funn.id],
+      },
+      { sql: 'DELETE FROM funn_tema WHERE funn_id = ?', parametre: [funn.id] },
+      { sql: 'DELETE FROM funn_sitat WHERE funn_id = ?', parametre: [funn.id] },
+      ...forrigeTemaIder.map((temaId) => ({ sql: 'INSERT INTO funn_tema (funn_id, tema_id) VALUES (?, ?)', parametre: [funn.id, temaId] })),
+      ...forrigeSitatIder.map((sitatId) => ({ sql: 'INSERT INTO funn_sitat (funn_id, sitat_id) VALUES (?, ?)', parametre: [funn.id, sitatId] })),
+    ],
+  }
+}
+
+export function byggSlettFunnKommando(prosjektId: string, funn: Funn): Kommando {
+  const na = naTidsstempel()
+  return {
+    etikett: `Slett funn «${funn.tittel}»`,
+    prosjektId,
+    gjor: () => [{ sql: 'UPDATE funn SET slettet = 1, endret = ? WHERE id = ?', parametre: [na, funn.id] }],
+    angre: () => [{ sql: 'UPDATE funn SET slettet = 0, endret = ? WHERE id = ?', parametre: [funn.endret, funn.id] }],
+  }
+}
