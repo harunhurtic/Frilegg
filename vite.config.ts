@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 /**
  * Søkemotorsynlighet som krever den offentlige adressen (canonical, delingsbilde, sitemap). Adressen oppgis ved bygging:
- * `SIDE_URL=https://eksempel.no/frilegg/ npm run build`. Uten den utelates de, i stedet for å peke på en adresse som kanskje er feil.
+ * `SIDE_URL=https://frilegg.no/ npm run build`. Uten den utelates de, i stedet for å peke på en adresse som kanskje er feil.
  * robots.txt lages alltid (med lenke til sitemapen når adressen er kjent).
  */
 function seo(): Plugin {
@@ -35,10 +35,9 @@ function seo(): Plugin {
   }
 }
 
-// Appen publiseres som et GitHub Pages-prosjektnettsted (ikke eget domene ennå),
-// derfor base '/frilegg/'.
+// Appen publiseres på eget domene (frilegg.no) via GitHub Pages, så den ligger på rot.
 export default defineConfig({
-  base: '/frilegg/',
+  base: '/',
   plugins: [
     react(),
     seo(),
@@ -50,8 +49,8 @@ export default defineConfig({
         short_name: 'Frilegg',
         description: 'Gratis, lokalt verktøy for kvalitativ dataanalyse. Alt blir på din maskin.',
         lang: 'nb',
-        start_url: '/frilegg/',
-        scope: '/frilegg/',
+        start_url: '/',
+        scope: '/',
         display: 'standalone',
         background_color: '#1e2022',
         theme_color: '#1e2022',

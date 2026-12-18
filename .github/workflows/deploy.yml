@@ -33,7 +33,7 @@ jobs:
       # Sett repo-variabelen SIDE_URL (Settings › Variables) til den offentlige adressen, så canonical, delingsbilde og sitemap får riktig adresse.
       - run: npm run build
         env:
-          SIDE_URL: ${{ vars.SIDE_URL }}
+          SIDE_URL: ${{ vars.SIDE_URL || 'https://frilegg.no/' }}
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/prod'
         with:

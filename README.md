@@ -30,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Appen åpnes på `http://localhost:5173/frilegg/`.
+Appen åpnes på `http://localhost:5173/`.
 
 ```bash
 npm run build      # produksjonsbygg til dist/
