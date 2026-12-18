@@ -174,7 +174,7 @@ export const nb = {
       { id: 'ko-apen', tittel: 'Køen', tekst: 'Her ser du hvor langt transkriberingene har kommet, og kan pause eller fjerne de. Du kan jobbe videre imens transkriberingen pågår.' },
       { id: 'rad', tittel: 'Åpne et datasett', tekst: 'Trykk på åpne opplastet datasett.' },
       { id: 'gruppe', tittel: 'Gruppe og demografi', tekst: 'Plasser deltakeren/datasettet i en gruppe, for eksempel «Nye brukere», ved å lage en ny gruppe eller velge en eksisterende. Under Demografi legger du til opplysninger om deltakeren, som «Alder: 34» eller «Kjønn», på samme måte: velg en som finnes fra før, eller lag en ny.' },
-      { id: 'gruppe-satt', tittel: 'Gruppe og demografi vises', tekst: 'Gruppen og demografien står nå som tagger, og kan endres med menyen. De vises ved deltakerkoden på sitatene, du kan filtrere dataoversikten på dem («Filtrer etter»), og du velger hva som skal med i rapporten.' },
+      { id: 'gruppe-satt', tittel: 'Gruppe og demografi vises', tekst: 'Gruppen og demografien vises nå som tagger, og kan endres med menyen. De følger sitatene og kan brukes til å filtrere dataoversikten.' },
       { id: 'video-data', tittel: 'Video uten transkripsjon', tekst: 'Her ligger videoen, men den har ingen tekst ennå. Du kan laste opp en ferdig transkripsjon til opptaket, eller la Frilegg transkribere filene lokalt. Opplastede lydfiler fungerer på samme måte.' },
       { id: 'transkriber', tittel: 'Transkribering', tekst: 'Velg språk og modellstørrelse. Frilegg transkriberer lokalt på maskinen din, og jobben havner i køen.' },
       { id: 'video-ferdig', tittel: 'Transkripsjonen', tekst: 'Teksten står utsagn for utsagn, med tidspunkt og hvem som snakker. Når transkripsjonen er ferdig, legges teksten inn av seg selv. Nå ligger videoen sammen med teksten: når du spiller av, følger teksten med, ordet som sies lyser opp, og du kan spole på tidslinjen.' },
@@ -319,9 +319,7 @@ export const nb = {
     byttProsjekt: 'Bytt eller opprett prosjekt',
   },
   faner: {
-    transkriberingOgKoding: 'Transkribering og koding',
     data: 'Data og koding',
-    transkriberingKort: 'Transkribering',
     dataKort: 'Data',
     tematisering: 'Analyse',
     funn: 'Funn',
@@ -954,7 +952,7 @@ export const nb = {
     koderPanel: {
       tittel: 'Koder',
       sok: 'Søk i koder',
-      kodesIDataene: 'Koder lages i Transkribering og koding, ved å markere tekst. Her ser du dem, og kan gjøre dem om til temaer.',
+      kodesIDataene: 'Koder lages i Data og koding, ved å markere tekst. Her ser du dem, og kan gjøre dem om til temaer.',
       ingen: 'Ingen koder ennå. Merk sitater i dataene for å lage koder.',
       ingenTreff: 'Ingen koder passer søket.',
       utenTema: 'Ledig',

@@ -9,7 +9,7 @@ import { t } from '../i18n'
 import { FANER, type FaneId, naviger } from '../core/router'
 
 const FANE_ETIKETT: Record<FaneId, string> = {
-  'data-og-koding': t.faner.transkriberingOgKoding,
+  'data-og-koding': t.faner.data,
   analyse: t.faner.tematisering,
   funn: t.faner.funn,
   rapport: t.faner.rapport,
@@ -51,11 +51,11 @@ export function Hovedfaner({ aktivFane, children }: HovedfanerProps) {
   )
 }
 
-/** Første fane heter «Transkribering» når prosjektet har video eller lyd, og «Data» når det bare er tekst. */
-export function HovedfaneListe({ harMedie }: { harMedie: boolean }) {
-  const etikett = (fane: FaneId) => (fane === 'data-og-koding' && !harMedie ? t.faner.data : FANE_ETIKETT[fane])
+/** Første fane heter «Data og koding», som i adressen (#/data-og-koding). */
+export function HovedfaneListe() {
+  const etikett = (fane: FaneId) => FANE_ETIKETT[fane]
   // På mobil er det ikke plass til hele navnet i bunnlinjen, så der vises en kort utgave.
-  const kort = (fane: FaneId) => (fane === 'data-og-koding' ? (harMedie ? t.faner.transkriberingKort : t.faner.dataKort) : null)
+  const kort = (fane: FaneId) => (fane === 'data-og-koding' ? t.faner.dataKort : null)
   return (
     <DsTabs.List aria-label={t.app.arbeidsomrader} className="hovedfaner">
       {FANER.map((fane) => (

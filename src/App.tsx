@@ -8,7 +8,6 @@ import { LAGRING_FULL_HENDELSE, type LagringFullDetalj } from './import/medielag
 import { APNE_LAGRING_HENDELSE, VELG_MAPPE_HENDELSE } from './lagring/full-lagring'
 import { mediemappenavn } from './lagring/medie-mappe'
 import { hentProsjekt } from './data/prosjekt-repo'
-import { harProsjektMedie } from './data/sesjon-repo'
 import { sikreAnalyser } from './data/analyse-repo'
 import { settAktivAnalyseId } from './core/analyse-kontekst'
 import { ANALYSE_LAGRINGSNOKKEL } from './faner/Analysefaner'
@@ -52,8 +51,7 @@ function App() {
   const [innstillingerFane, setInnstillingerFane] = useState<InnstillingerFane | null>(null)
   // Telles opp når alt som vises må hentes på nytt (etter at prosjektet er satt tilbake via «Siste endringer»).
   const [lastVersjon, setLastVersjon] = useState(0)
-  const [harMedie, setHarMedie] = useState(false)
-  const [sesjonVersjon, setSesjonVersjon] = useState(0)
+  const [, setSesjonVersjon] = useState(0)
   const sesjonerEndret = useCallback(() => setSesjonVersjon((v) => v + 1), [])
   const aktivtId = aktivtProsjekt?.id
   // Prosjektet som brukeren har sagt «bare i nettleseren» til for denne økten (da spørres det ikke igjen før appen åpnes på nytt).
@@ -214,26 +212,22 @@ function App() {
     return () => window.removeEventListener(APNE_ENDRINGER, apne)
   }, [])
 
-  // Første fane heter «Transkribering» når prosjektet har video/lyd, ellers «Data».
-  useEffect(() => {
-    if (!dbKlar || !aktivtId) return
-    let avbrutt = false
-    harProsjektMedie(aktivtId).then((v) => {
-      if (!avbrutt) setHarMedie(v)
-    })
-    return () => {
-      avbrutt = true
-    }
-  }, [dbKlar, aktivtId, rute.fane, lastVersjon, sesjonVersjon])
-
   function apneProsjekt(prosjekt: Prosjekt, nyttProsjekt = false) {
     localStorage.setItem(LAGRINGSNOKKEL, prosjekt.id)
     setAktivtProsjekt(prosjekt)
     setOversiktApen(false)
+    // Prosjektlisten har ikke noen fane i adressen; et åpnet prosjekt starter på første fane, og det skal stå i adressen.
+    if (!window.location.hash) naviger('data-og-koding')
     // Gjennomgangen tilbys første gang man oppretter et prosjekt (ikke når man åpner eller importerer), og bare én gang i denne nettleseren.
     if (nyttProsjekt && !harSettIntroduksjonen()) setOnboardingApen(true)
     // Introduksjonen vises bare første gang man oppretter et prosjekt noensinne (ikke når man åpner eller importerer).
   }
+
+  // Prosjektlisten har ingen egen adresse: etter at man har gått tilbake dit fra et prosjekt, skal ikke fanen (f.eks. #/data-og-koding) stå igjen i adressefeltet.
+  const visesOversikt = aktivtProsjekt === null || oversiktApen
+  useEffect(() => {
+    if (visesOversikt && window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }, [visesOversikt])
 
   if (dbFeil !== null) return <Lagringsfeil melding={dbFeil} arsak={navigator.cookieEnabled === false ? t.lagring.feilInformasjonskapsler : undefined} />
 
@@ -319,7 +313,6 @@ function App() {
         prosjektnavn={aktivtProsjekt.navn}
         lagringsstatus={lagringsstatus}
         mappelagring={mappelagring}
-        harMedie={harMedie && !onboardingTilstand.demo}
         onGiNyttNavn={(navn) => {
           void hentKommandoBehandler()
             .utfor(giProsjektNyttNavn(aktivtProsjekt.id, aktivtProsjekt.navn, navn))

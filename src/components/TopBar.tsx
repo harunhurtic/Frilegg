@@ -14,7 +14,6 @@ export type Lagringsstatus = 'lagret' | 'lagrer' | 'feil'
 interface TopBarProps {
   prosjektnavn: string
   lagringsstatus: Lagringsstatus
-  harMedie: boolean
   onGiNyttNavn: (navn: string) => void
   onTilbakeTilProsjekter: () => void
   onApneInnstillinger: () => void
@@ -51,7 +50,7 @@ function useVistLagringsstatus(status: Lagringsstatus): Lagringsstatus {
   return vist
 }
 
-export function TopBar({ prosjektnavn, lagringsstatus, harMedie, onGiNyttNavn, onTilbakeTilProsjekter, onApneInnstillinger, onApneEndringer, mappelagring }: TopBarProps) {
+export function TopBar({ prosjektnavn, lagringsstatus, onGiNyttNavn, onTilbakeTilProsjekter, onApneInnstillinger, onApneEndringer, mappelagring }: TopBarProps) {
   // Lagres prosjektet også i en mappe, står det én felles status i stedet for to («Lagret på maskinen og i nettleseren»).
   const iMappe = mappelagring?.tilstand === 'lagret' || mappelagring?.tilstand === 'lagrer'
   const samletStatus: Lagringsstatus = lagringsstatus === 'lagret' && mappelagring?.tilstand === 'lagrer' ? 'lagrer' : lagringsstatus
@@ -118,7 +117,7 @@ export function TopBar({ prosjektnavn, lagringsstatus, harMedie, onGiNyttNavn, o
         </Tooltip>
       </div>
       <div className="toppfelt__faner">
-        <HovedfaneListe harMedie={harMedie} />
+        <HovedfaneListe />
       </div>
     </header>
   )
