@@ -299,8 +299,49 @@ export const nb = {
     forLiteVelgMappe: (trengs: string, ledig: string) => `Filene du har valgt er ${trengs}, og det er bare ${ledig} igjen i nettleseren. Koble prosjektet til en mappe på maskinen, så lagres opptakene der i stedet. Eller fjern opptak du ikke trenger (Info › Lagring).`,
     forLiteKunNettleser: (trengs: string, ledig: string) => `Filene du har valgt er ${trengs}, og det er bare ${ledig} igjen i nettleseren. Fjern opptak du ikke trenger (Info › Lagring). Med Chrome, Edge eller Opera kan opptakene i stedet lagres rett i en mappe på maskinen, så du slipper dette problemet.`,
   },
+  mobilInfo: {
+    tittel: 'Frilegg er laget for PC',
+    tekst: 'Dataanalyse med transkribering, koding og temaer på et lerret fungerer best på en PC, med stor skjerm, tastatur og mus. Du kan se på og bruke Frilegg på mobil, men opplevelsen er mye bedre på en PC.',
+    tips: 'Åpne frilegg.no på en PC når du skal jobbe med analysen.',
+    fortsett: 'Fortsett på mobil',
+  },
+  oppdatering: {
+    tittel: 'Ny versjon av Frilegg',
+    tekst: 'Oppdater for å få siste versjon. Alt du har gjort er lagret.',
+    oppdater: 'Oppdater nå',
+    senere: 'Senere',
+  },
   installer: {
-    knapp: 'Installer Frilegg',
+    knapp: 'Installer som app',
+    tittel: 'Installer Frilegg som app',
+    ingress: 'Installert får Frilegg eget vindu og kan brukes uten nett, og nettleseren sletter ikke dataene dine like lett.',
+    stegTittel: 'Slik gjør du det',
+    ferdig: 'Ferdig',
+    safariMac: {
+      overskrift: 'I Safari på Mac',
+      steg: ['Velg **Fil** i menylinjen øverst på skjermen.', 'Velg **Legg til i Dock…**.', 'Trykk **Legg til**. Frilegg ligger nå i Dock og åpnes i et eget vindu.'],
+      merknad: 'Krever macOS Sonoma (14) eller nyere.',
+    },
+    ios: {
+      overskrift: 'På iPhone og iPad',
+      steg: ['Trykk på **Del**-knappen {del} (nederst på iPhone, øverst på iPad).', 'Bla ned og velg **Legg til på Hjem-skjerm**.', 'Trykk **Legg til**. Frilegg ligger nå blant appene dine.'],
+      merknad: 'Åpne Frilegg i Safari for best resultat.',
+    },
+    firefoxAndroid: {
+      overskrift: 'I Firefox på Android',
+      steg: ['Trykk på menyen {meny} i Firefox.', 'Velg **Installer**.', 'Bekreft med **Legg til**.'],
+      merknad: '',
+    },
+    chromeAndroid: {
+      overskrift: 'I Chrome, Edge og Opera på Android',
+      steg: ['Trykk på menyen {meny} i nettleseren.', 'Velg **Installer app** (eller **Legg til på startskjermen**).', 'Bekreft med **Installer**. Frilegg ligger nå blant appene dine.'],
+      merknad: '',
+    },
+    nettleserSomStotter: {
+      overskrift: 'I Chrome, Edge og Opera',
+      steg: ['Se etter installeringsikonet ytterst i adressefeltet (en skjerm med pil ned), og trykk på det.', 'Finner du det ikke, åpner du menyen {meny} og velger **Installer Frilegg** (i Chrome: **Lagre og del › Installer side som app**, i Edge: **Apper › Installer dette nettstedet som en app**).', 'Bekreft med **Installer**.'],
+      merknad: '',
+    },
   },
   app: {
     lukk: 'Lukk',

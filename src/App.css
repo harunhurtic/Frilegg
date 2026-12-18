@@ -5165,3 +5165,55 @@ html[data-color-scheme='dark'] select.ds-input:open {
     padding: 10px 16px 16px;
   }
 }
+
+/* Veiledning for å installere Frilegg som app (Safari, Firefox m.fl.). */
+.installer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.installer h3 {
+  margin: 4px 0 0;
+}
+.installer__steg {
+  list-style: none;
+  counter-reset: installer;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.installer__steg li {
+  counter-increment: installer;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.5;
+}
+.installer__steg li::before {
+  content: counter(installer);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ds-color-accent-surface-tinted);
+  border: 1px solid var(--ds-color-accent-border-default);
+  color: var(--ds-color-accent-text-default);
+  font-size: 13px;
+  font-weight: 600;
+}
+.installer__steg li > span {
+  padding-top: 2px;
+}
+.installer__ikon {
+  display: inline-block;
+  vertical-align: -4px;
+  margin-inline: 2px;
+  color: var(--ds-color-accent-text-default);
+}
+.installer__merknad {
+  color: var(--text);
+}

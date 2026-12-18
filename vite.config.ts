@@ -43,6 +43,8 @@ export default defineConfig({
     seo(),
     VitePWA({
       registerType: 'prompt',
+      // Registreringen gjøres i src/components/oppdatering.ts, som også viser «Ny versjon»-varselet.
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Frilegg – Kvalitativ dataanalyse, lokalt i nettleseren',

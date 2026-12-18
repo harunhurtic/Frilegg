@@ -1,5 +1,6 @@
 // Frilegg er en PWA og kan installeres som en egen app (eget vindu, virker uten nett, og nettleseren sletter ikke dataene like lett).
-// Chrome og Edge sender «beforeinstallprompt» som lar oss vise en egen installeringsknapp; i Safari må man bruke menyen.
+// Chrome, Edge og Opera sender «beforeinstallprompt» som lar oss installere direkte fra knappen; i Safari og Firefox finnes ikke det, og knappen
+// viser i stedet en kort veiledning (InstallerDialog) for nettleseren og enheten man bruker.
 import { useEffect, useState } from 'react'
 
 interface InstallerHendelse extends Event {
@@ -32,8 +33,23 @@ export function oppdagNettleser(userAgent: string = navigator.userAgent): Nettle
   return 'chrome'
 }
 
+export type Plattform = 'ios' | 'android' | 'mac' | 'annet'
+
+/** Gjetter enheten (iPadOS oppgir seg som Mac, men har berøringsskjerm). */
+export function oppdagPlattform(userAgent: string = navigator.userAgent, berøringspunkter: number = navigator.maxTouchPoints): Plattform {
+  if (/iphone|ipad|ipod/i.test(userAgent) || (/macintosh/i.test(userAgent) && berøringspunkter > 1)) return 'ios'
+  if (/android/i.test(userAgent)) return 'android'
+  if (/macintosh|mac os x/i.test(userAgent)) return 'mac'
+  return 'annet'
+}
+
 function kjorerSomApp(): boolean {
   return window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+}
+
+/** Nettleseren kan installere nettapper på den enheten (direkte, eller via menyen). Firefox på PC kan det ikke. */
+export function stotterInstallering(nettleser: Nettleser = oppdagNettleser(), plattform: Plattform = oppdagPlattform()): boolean {
+  return !(nettleser === 'firefox' && plattform !== 'android' && plattform !== 'ios')
 }
 
 export function useInstallerApp() {
@@ -50,6 +66,9 @@ export function useInstallerApp() {
     /** Nettleseren har tilbudt å installere Frilegg, så en egen knapp virker. */
     kanInstallere: utsattHendelse !== null,
     nettleser: oppdagNettleser(),
+    plattform: oppdagPlattform(),
+    /** Knappen vises bare der nettleseren kan installere nettapper (ikke i Firefox på PC). */
+    stotterInstallering: stotterInstallering(),
     async installer(): Promise<boolean> {
       const hendelse = utsattHendelse
       if (!hendelse) return false

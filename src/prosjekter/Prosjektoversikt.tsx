@@ -20,6 +20,8 @@ import { lastNedFil } from '../eksport/nedlasting'
 import { ImporterProsjektDialog } from './ImporterProsjektDialog'
 import type { Prosjekt } from '../domain/types'
 import { useInstallerApp } from '../components/useInstallerApp'
+import { InstallerDialog } from '../components/InstallerDialog'
+import { MobilInfoDialog, skalViseMobilInfo } from '../components/MobilInfoDialog'
 import { Button, Dropdown, Heading, Paragraph, Tabs, Tag, Textfield, Tooltip } from '@digdir/designsystemet-react'
 import { ArchiveIcon, CheckmarkCircleIcon, DownloadIcon, FilesIcon, FolderIcon, MenuElipsisVerticalIcon, PencilIcon, PlusIcon, TrashIcon, UploadIcon, InformationSquareIcon } from '@navikt/aksel-icons'
 import { VelgLagringDialog } from './VelgLagringDialog'
@@ -50,6 +52,9 @@ export function Prosjektoversikt({ onProsjektApnet, onApneInfo }: Prosjektoversi
     forsideLogoVist = true
   }, [])
   const installer = useInstallerApp()
+  const [installerVeiledning, setInstallerVeiledning] = useState(false)
+  // Første gang på en mobiltelefon: Frilegg er laget for PC.
+  const [mobilInfo, setMobilInfo] = useState(skalViseMobilInfo)
   const [prosjekter, setProsjekter] = useState<Prosjekt[] | null>(null)
   const [liste, setListe] = useState<'aktive' | 'arkiverte'>('aktive')
   const [nyttNavn, setNyttNavn] = useState('')
@@ -276,8 +281,8 @@ export function Prosjektoversikt({ onProsjektApnet, onApneInfo }: Prosjektoversi
           </Heading>
         </div>
         <div className="prosjektoversikt__verktoy">
-          {installer.kanInstallere && !installer.erInstallert && (
-            <Button type="button" variant="tertiary" data-size="sm" onClick={() => void installer.installer()}>
+          {!installer.erInstallert && installer.stotterInstallering && (
+            <Button type="button" variant="tertiary" data-size="sm" onClick={() => (installer.kanInstallere ? void installer.installer() : setInstallerVeiledning(true))}>
               <DownloadIcon aria-hidden="true" />
               {t.installer.knapp}
             </Button>
@@ -420,6 +425,9 @@ export function Prosjektoversikt({ onProsjektApnet, onApneInfo }: Prosjektoversi
           <Paragraph>{t.prosjektoversikt.bekreftSlett(slettKandidat.navn)}</Paragraph>
         </Dialogvindu>
       )}
+
+      {mobilInfo && <MobilInfoDialog onLukk={() => setMobilInfo(false)} />}
+      {installerVeiledning && <InstallerDialog nettleser={installer.nettleser} plattform={installer.plattform} onLukk={() => setInstallerVeiledning(false)} />}
     </div>
   )
 }

@@ -8,8 +8,10 @@ import './index.css'
 import App from './App.tsx'
 import { startBakgrunnsanvendelse } from './transkribering/bakgrunn'
 import './components/useInstallerApp'
+import { startOppdatering } from './components/oppdatering'
 
 startBakgrunnsanvendelse()
+startOppdatering()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
