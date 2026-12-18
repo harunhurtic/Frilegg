@@ -2,7 +2,6 @@
 import { Button, Heading, Link, Paragraph } from '@digdir/designsystemet-react'
 import { PadlockLockedIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
-import { erMobil } from '../components/MobilInfoDialog'
 
 import designsystemetLisens from '../../node_modules/@digdir/designsystemet-react/LICENSE?raw'
 import reactLisens from '../../node_modules/react/LICENSE?raw'
@@ -92,9 +91,7 @@ export function OnboardingFane({ onVisIntro }: { onVisIntro?: () => void }) {
     <>
       <Heading level={3} data-size="xs">{t.info.onboardingTittel}</Heading>
       <Paragraph>{t.info.onboardingTekst}</Paragraph>
-      {erMobil() ? (
-        <Paragraph data-size="sm">{t.info.onboardingBareForPc}</Paragraph>
-      ) : onVisIntro ? (
+      {onVisIntro ? (
         <div className="info__seksjon">
           <Button type="button" variant="primary" onClick={onVisIntro}>
             {t.info.visIntro}

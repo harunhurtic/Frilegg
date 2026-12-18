@@ -5216,3 +5216,20 @@ html[data-color-scheme='dark'] select.ds-input:open {
 .installer__merknad {
   color: var(--text);
 }
+
+/* Gjennomgangen på telefon: kompakt kort (mindre luft, litt mindre tekst, og lang tekst ruller i stedet for å dekke halve skjermen). */
+@media (max-width: 720px) {
+  .onboarding {
+    padding: 12px 14px;
+    gap: 6px;
+  }
+  .onboarding__tekst {
+    font-size: 13.5px;
+    line-height: 1.4;
+    max-height: 24vh;
+    overflow-y: auto;
+  }
+  .onboarding__teller {
+    font-size: 12px;
+  }
+}

@@ -104,7 +104,6 @@ export const nb = {
     personvernTekst: 'Prosjektene lagres kun på denne maskinen, i nettleseren. Om man velger å bruke transkripsjonsfunksjonen, kjører den også lokalt (språkmodellen lastes bare ned til maskinen din). Eksporter prosjektet (.zip) fra prosjektsiden for å ta sikkerhetskopi av arbeidet eller flytte det.',
     fanerOnboarding: 'Onboarding',
     onboardingTittel: 'Introduksjon til Frilegg',
-    onboardingBareForPc: 'Den guidede gjennomgangen er laget for PC, der den viser deg rundt i appen steg for steg. Åpne Frilegg på en PC for å se den.',
     onboardingTekst: 'En gjennomgang som viser deg hvordan å bruke Frilegg. Velg mellom rask eller detaljert gjennomgang.',
     onboardingKreverProsjekt: 'Åpne et prosjekt for å gå gjennom introduksjonen.',
     visIntro: 'Gå gjennom onboardingen på nytt',
@@ -123,12 +122,15 @@ export const nb = {
     neste: 'Neste',
     ferdig: 'Kom i gang',
     hoppOver: 'Avslutt gjennomgang',
+    /** Tekst som bytter ut stegteksten på en telefon, der grensesnittet er annerledes (f.eks. ingen «Åpne»-knapp). */
+    mobilTekst: { rad: 'Trykk på et datasett for å åpne det.' } as Record<string, string>,
     velgTittel: 'Velkommen til Frilegg!',
     velgTekst: 'Hvordan vil du bli kjent med Frilegg?',
     raskKnapp: 'Rask gjennomgang',
     raskHjelp: 'Kortere gjennomgang for overordnet funksjonalitet.',
     detaljertKnapp: 'Detaljert gjennomgang',
     detaljertHjelp: 'Går gjennom hver del, steg for steg.',
+    mobilNotat: 'Frilegg er laget for PC. Gjennomgangen virker på mobil, men du får best utbytte av den og av appen på en PC.',
     eksempelNotat: 'Begge gjennomgangene viser eksempeldata som fjernes igjen når du er ferdig. Prosjektet ditt berøres ikke.',
     rask: [
       { id: 'velkommen', tittel: 'Rask gjennomgang', tekst: 'Frilegg tar deg fra intervjuer til innsikt. Alt skjer lokalt på maskinen din, og ingenting lastes opp noe sted. Gjennomgangen bruker eksempeldata som fjernes igjen etterpå. Trykk på Neste for å starte.' },

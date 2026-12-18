@@ -175,10 +175,19 @@ let forrigeFane: string | null = null
 
 const lerretListeKnapp = () => alle('label').filter((e) => e.textContent?.trim() === 'Liste')
 const lerretKnapp = () => alle('label').filter((e) => e.textContent?.trim() === 'Lerret')
-const radKnapp = (kode: string) => () =>
-  alle('.intervjuliste tbody tr')
-    .filter((tr) => tr.textContent?.includes(kode))
-    .flatMap((tr) => [...tr.querySelectorAll<HTMLElement>('button')].filter((e) => e.textContent?.trim() === 'Åpne'))
+/** Avspilleren; på mobil, der den ruller ut av bildet mens teksten følger opptaket, i stedet utsagnet som spilles nå (og ellers det første). */
+const spillerEllerAktivRad = () => {
+  if (!erMobilVisning()) return alle('.editor__avspiller').filter(utenKort)
+  const aktiv = alle('li.ytringsrad--aktiv').filter(utenKort)
+  return aktiv.length > 0 ? aktiv : alle('li.ytringsrad').filter(utenKort).slice(0, 1)
+}
+
+const radKnapp = (kode: string) => () => {
+  const rader = alle('.intervjuliste tbody tr').filter((tr) => tr.textContent?.includes(kode))
+  // På mobil er hver rad et kort uten «Åpne»-knapp (man trykker på kortet), så kortet markeres.
+  if (erMobilVisning()) return rader
+  return rader.flatMap((tr) => [...tr.querySelectorAll<HTMLElement>('button')].filter((e) => e.textContent?.trim() === 'Åpne'))
+}
 
 /** Viser at man kan rette teksten: åpner rettingen, endrer en ordlyd bokstav for bokstav og setter den tilbake (ingenting lagres), om og om igjen. */
 function visRetting(ctx: Ctx): () => void {
@@ -848,7 +857,7 @@ const STEG: Record<string, StegInfo> = {
   'gruppe-satt': { fane: 'data-og-koding', lag: 2, sesjon: 'video', merke: velg('.editor__merker') },
   'video-data': { fane: 'data-og-koding', lag: 2, sesjon: 'video', merke: velg('.legg-til-transkripsjon') },
   transkriber: { fane: 'data-og-koding', lag: 2, sesjon: 'video', merke: velg('dialog[open]'), apne: klikk(knapp('Transkriber opptaket')) },
-  'video-ferdig': { fane: 'data-og-koding', lag: 3, sesjon: 'video', merke: velg('.editor__avspiller'), apne: spillOpptak },
+  'video-ferdig': { fane: 'data-og-koding', lag: 3, sesjon: 'video', merke: spillerEllerAktivRad, apne: spillOpptak },
   'spill-utsagn': { fane: 'data-og-koding', lag: 3, sesjon: 'video', merke: forsteSpillKnapp, apne: spillUtsagnLoop },
   'rett-tekst': { fane: 'data-og-koding', lag: 3, sesjon: 'video', merke: forste(velg('textarea.ytringsrad__tekstfelt'), velg('li.ytringsrad p.ytringsrad__tekst')), apne: visRetting },
   marker: { fane: 'data-og-koding', lag: 3, sesjon: 'video', merke: () => (markertTekst ? [markertTekst] : []), apne: holdMarkeringApen, ressurs: 'markering', ressursStart: true },
@@ -860,7 +869,7 @@ const STEG: Record<string, StegInfo> = {
   'legg-til-utsagn': { fane: 'data-og-koding', lag: 5, sesjon: 'video', merke: knapp('Legg til utsagn') },
   'legg-til-utsagn-dialog': { fane: 'data-og-koding', lag: 5, sesjon: 'video', merke: velg('dialog[open]'), apne: apneUtsagnDialog },
   status: { fane: 'data-og-koding', lag: 5, sesjon: 'video', merke: velg('.editor__status') },
-  'lyd-data': { fane: 'data-og-koding', lag: 5, sesjon: 'lyd', merke: velg('.editor__avspiller'), apne: spillOpptak },
+  'lyd-data': { fane: 'data-og-koding', lag: 5, sesjon: 'lyd', merke: spillerEllerAktivRad, apne: spillOpptak },
   'tekst-data': { fane: 'data-og-koding', lag: 5, sesjon: 'tekst', merke: velg('.editor__tekstrulling') },
   'analyse-fane': { fane: 'analyse', lag: 5, merke: hovedfane('Analyse') },
   lerret: { fane: 'analyse', lag: 5, merke: velg('.lerretside'), apne: animFlyttRundt },
@@ -1024,9 +1033,12 @@ function rullMaalInnIFriSone(kort: HTMLElement): boolean {
   if (!maal) return false
   const el = elementFor(maal)
   if (!el) return false
-  // Fastsittende deler (fanelinjen, topplinjen, vinduer) rulles ikke.
+  // Fastsittende deler (fanelinjen, topplinjen) rulles ikke. Ligger målet i innholdet til et vindu som kan rulles, er det innholdet som rulles,
+  // selv om selve vinduet er fastsittende; derfor stopper sjekken ved første rullbare forelder.
   for (let f: HTMLElement | null = el; f; f = f.parentElement) {
-    if (getComputedStyle(f).position === 'fixed') return false
+    const stil = getComputedStyle(f)
+    if ((stil.overflowY === 'auto' || stil.overflowY === 'scroll') && f.scrollHeight > f.clientHeight + 1) break
+    if (stil.position === 'fixed') return false
   }
   // Skjult av en rullbar forelder (klippet bort): rull det frem først, så finner neste forsøk riktig plass.
   if (!synligRamme(maal)) {
@@ -1075,6 +1087,15 @@ function finnPlass(ramme: Ramme | null, b: number, h: number): { left: number; t
     const nede = { left: (vb - b) / 2, top: toppMaks }
     const oppe = { left: (vb - b) / 2, top: topp }
     if (!ramme) return nede
+    const dekker = (k: { left: number; top: number }) => {
+      const bb = Math.max(0, Math.min(k.left + b, ramme.x + ramme.b) - Math.max(k.left, ramme.x))
+      const hh = Math.max(0, Math.min(k.top + h, ramme.y + ramme.h) - Math.max(k.top, ramme.y))
+      return bb * hh
+    }
+    // Kortet står der det dekker minst av det markerte (ved likt: motsatt side av midten, som før).
+    const dOppe = dekker(oppe)
+    const dNede = dekker(nede)
+    if (dOppe !== dNede) return dOppe < dNede ? oppe : nede
     return ramme.y + ramme.h / 2 > (topp + nedre) / 2 ? oppe : nede
   }
   const hjorner = mobil
@@ -1541,6 +1562,11 @@ export function Onboarding({ aktivtProsjekt, byttProsjekt, onLukk }: Props) {
             <Paragraph data-size="sm" className="onboarding__notat">
               {t.onboarding.eksempelNotat}
             </Paragraph>
+            {erMobilVisning() && (
+              <Paragraph data-size="sm" className="onboarding__notat">
+                {t.onboarding.mobilNotat}
+              </Paragraph>
+            )}
             <div className="onboarding__handlinger onboarding__handlinger--midt">
               <Button type="button" variant="tertiary" data-size="sm" onClick={() => void avslutt()}>
                 {t.onboarding.hoppOver}
@@ -1553,7 +1579,7 @@ export function Onboarding({ aktivtProsjekt, byttProsjekt, onLukk }: Props) {
             <Heading level={2} data-size="xs">
               {vist.tittel}
             </Heading>
-            <Paragraph data-size="sm">{vist.tekst}</Paragraph>
+            <Paragraph data-size="sm" className="onboarding__tekst">{(erMobilVisning() && t.onboarding.mobilTekst[vist.id]) || vist.tekst}</Paragraph>
             <div className="onboarding__handlinger">
               {visI > 0 && (
                 <Button type="button" variant="secondary" data-size="sm" onClick={() => setI(i - 1)}>
