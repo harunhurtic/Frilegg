@@ -13,8 +13,9 @@ permissions:
   pages: write
   id-token: write
 
+# Én kjøring om gangen per gren (en ny push avbryter en eldre på samme gren, men dev og prod avbryter ikke hverandre).
 concurrency:
-  group: pages
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -42,6 +43,10 @@ jobs:
     if: github.ref == 'refs/heads/prod'
     needs: bygg-og-test
     runs-on: ubuntu-latest
+    # Publiseringer avbryter aldri hverandre midt i.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

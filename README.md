@@ -48,10 +48,6 @@ npm run lint       # oxlint
 | PWA | Service worker med oppdateringsvarsel, installerbar, fungerer frakoblet |
 | Språk | Norsk bokmål |
 
-## Grener og publisering
-
-- `dev`: utviklingsgrenen. Alt testes (typesjekk, lint, enhetstester, e2e, bygg) ved hver push.
-- `prod`: det som er publisert (GitHub Pages). Publiseres automatisk ved push. Hver publisering får en versjon (tag og GitHub-utgivelse) fra `package.json`.
 
 ## Lisens
 
