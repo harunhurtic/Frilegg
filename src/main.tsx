@@ -9,12 +9,15 @@ import App from './App.tsx'
 import { startBakgrunnsanvendelse } from './transkribering/bakgrunn'
 import './components/useInstallerApp'
 import { startOppdatering } from './components/oppdatering'
+import { Telefonsperre, erTelefon } from './components/Telefonsperre'
 
-startBakgrunnsanvendelse()
+// På en telefon vises bare Telefonsperre: appen, databasen og transkriberingskøen startes ikke.
+const telefon = erTelefon()
+if (!telefon) startBakgrunnsanvendelse()
 startOppdatering()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {telefon ? <Telefonsperre /> : <App />}
   </StrictMode>,
 )

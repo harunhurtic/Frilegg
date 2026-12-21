@@ -1562,11 +1562,6 @@ export function Onboarding({ aktivtProsjekt, byttProsjekt, onLukk }: Props) {
             <Paragraph data-size="sm" className="onboarding__notat">
               {t.onboarding.eksempelNotat}
             </Paragraph>
-            {erMobilVisning() && (
-              <Paragraph data-size="sm" className="onboarding__notat">
-                {t.onboarding.mobilNotat}
-              </Paragraph>
-            )}
             <div className="onboarding__handlinger onboarding__handlinger--midt">
               <Button type="button" variant="tertiary" data-size="sm" onClick={() => void avslutt()}>
                 {t.onboarding.hoppOver}

@@ -130,7 +130,6 @@ export const nb = {
     raskHjelp: 'Kortere gjennomgang for overordnet funksjonalitet.',
     detaljertKnapp: 'Detaljert gjennomgang',
     detaljertHjelp: 'Går gjennom hver del, steg for steg.',
-    mobilNotat: 'Frilegg er laget for PC. Gjennomgangen virker på mobil, men du får best utbytte av den og av appen på en PC.',
     eksempelNotat: 'Begge gjennomgangene viser eksempeldata som fjernes igjen når du er ferdig. Prosjektet ditt berøres ikke.',
     rask: [
       { id: 'velkommen', tittel: 'Rask gjennomgang', tekst: 'Frilegg tar deg fra intervjuer til innsikt. Alt skjer lokalt på maskinen din, og ingenting lastes opp noe sted. Gjennomgangen bruker eksempeldata som fjernes igjen etterpå. Trykk på Neste for å starte.' },
@@ -302,11 +301,14 @@ export const nb = {
     forLiteVelgMappe: (trengs: string, ledig: string) => `Filene du har valgt er ${trengs}, og det er bare ${ledig} igjen i nettleseren. Koble prosjektet til en mappe på maskinen, så lagres opptakene der i stedet. Eller fjern opptak du ikke trenger (Info › Lagring).`,
     forLiteKunNettleser: (trengs: string, ledig: string) => `Filene du har valgt er ${trengs}, og det er bare ${ledig} igjen i nettleseren. Fjern opptak du ikke trenger (Info › Lagring). Med Chrome, Edge eller Opera kan opptakene i stedet lagres rett i en mappe på maskinen, så du slipper dette problemet.`,
   },
-  mobilInfo: {
-    tittel: 'Frilegg er laget for PC',
-    tekst: 'Dataanalyse med transkribering, koding og temaer på et lerret fungerer best på en PC, med stor skjerm, tastatur og mus. Du kan se på og bruke Frilegg på mobil, men opplevelsen er mye bedre på en PC.',
-    tips: 'Åpne frilegg.no på en PC når du skal jobbe med analysen.',
-    fortsett: 'Fortsett på mobil',
+  telefonsperre: {
+    tittel: 'Frilegg fungerer best på PC og nettbrett',
+    ingress: 'Frilegg er laget for dataanalyse på en stor skjerm, og kan ikke brukes på en telefon.',
+    hvorfor: 'Å transkribere, kode og bygge temaer på et lerret krever plass, og går mye bedre med tastatur og mus eller på et nettbrett. Derfor er Frilegg ikke tilgjengelig på mobil.',
+    apneTittel: 'Slik kommer du i gang',
+    apne: ['Åpne frilegg.no på en PC (Chrome, Edge, Opera, Safari eller Firefox), eller på et nettbrett.', 'Kopier adressen under og send den til deg selv, så er den klar når du sitter ved PC-en.'],
+    kopier: 'Kopier adressen',
+    kopiert: 'Adressen er kopiert',
   },
   oppdatering: {
     tittel: 'Ny versjon av Frilegg',
