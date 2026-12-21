@@ -302,13 +302,10 @@ export const nb = {
     forLiteKunNettleser: (trengs: string, ledig: string) => `Filene du har valgt er ${trengs}, og det er bare ${ledig} igjen i nettleseren. Fjern opptak du ikke trenger (Info › Lagring). Med Chrome, Edge eller Opera kan opptakene i stedet lagres rett i en mappe på maskinen, så du slipper dette problemet.`,
   },
   telefonsperre: {
-    tittel: 'Frilegg fungerer best på PC og nettbrett',
-    ingress: 'Frilegg er laget for dataanalyse på en stor skjerm, og kan ikke brukes på en telefon.',
-    hvorfor: 'Å transkribere, kode og bygge temaer på et lerret krever plass, og går mye bedre med tastatur og mus eller på et nettbrett. Derfor er Frilegg ikke tilgjengelig på mobil.',
-    apneTittel: 'Slik kommer du i gang',
-    apne: ['Åpne frilegg.no på en PC (Chrome, Edge, Opera, Safari eller Firefox), eller på et nettbrett.', 'Kopier adressen under og send den til deg selv, så er den klar når du sitter ved PC-en.'],
-    kopier: 'Kopier adressen',
-    kopiert: 'Adressen er kopiert',
+    tittel: 'Frilegg er ikke tilgjengelig på mobil',
+    ingress: 'Frilegg har mange funksjoner som krever plass: transkribering, koding av tekst, temaer på et stort lerret, funn og rapporter.',
+    hvorfor: 'På en liten skjerm hadde ikke brukeropplevelsen blitt god nok, og funksjonene i appen hadde ikke fungert som de skal. Derfor er Frilegg ikke tilgjengelig på mobil.',
+    apne: 'Åpne frilegg.no på en PC eller et nettbrett for å bruke Frilegg.',
   },
   oppdatering: {
     tittel: 'Ny versjon av Frilegg',
