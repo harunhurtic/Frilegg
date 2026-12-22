@@ -19,6 +19,17 @@ export function normalisertSnitt(vektorer: ArrayLike<number>[], vekter?: number[
   return snitt.map((x) => x / norm)
 }
 
+/**
+ * Trekker fra gjennomsnittet av alle vektorene og normaliserer på nytt. Vektorer fra en språkmodell ligger tett sammen (alle tekster ligner litt på alle
+ * andre); uten dette blir forskjellene mellom kodene så små at grupperingen lett samler nesten alt i én stor gruppe.
+ */
+export function sentrer(vektorer: ArrayLike<number>[]): number[][] {
+  if (vektorer.length < 2) return vektorer.map((v) => Array.from(v))
+  const snitt = Array.from(vektorer[0], () => 0)
+  for (const v of vektorer) for (let d = 0; d < snitt.length; d++) snitt[d] += v[d] / vektorer.length
+  return vektorer.map((v) => normalisertSnitt([Array.from(v, (x, d) => x - snitt[d])]))
+}
+
 /** Hvor mange temaer som er et fornuftig utgangspunkt for så mange koder (0 når det er for få til å gruppere). */
 export function foreslaAntallTemaer(antallKoder: number): number {
   if (antallKoder < 4) return 0

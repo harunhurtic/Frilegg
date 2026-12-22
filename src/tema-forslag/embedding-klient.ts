@@ -23,7 +23,7 @@ function erTestmodus(): boolean {
 export function testVektor(tekst: string): number[] {
   const DIM = 128
   const v = new Array<number>(DIM).fill(0)
-  const ren = tekst.replace(/^query:\s*/, '').toLowerCase()
+  const ren = tekst.toLowerCase()
   for (const ord of ren.split(/[^\p{L}\p{N}]+/u).filter((o) => o.length > 2)) {
     const med = `^${ord}$`
     for (let i = 0; i + 3 <= med.length; i++) {

@@ -1,10 +1,12 @@
 // Tema-forslag: hvilke tekster som beskriver en kode, og hvordan grupperingen gjøres om til temaer. Temaene får navn etter koden som ligger nærmest
 // midten i gruppen, og kodene som står alene får ikke noe tema. Ingen ny tekst lages.
 import type { Kode } from '../domain/types'
-import { foreslaAntallTemaer, grupper, normalisertSnitt, sentralIndeks } from './gruppering'
+import { foreslaAntallTemaer, grupper, normalisertSnitt, sentralIndeks, sentrer } from './gruppering'
 
 /** Modellen som regner ut vektorene (flerspråklig, MIT-lisens), kjørt lokalt i nettleseren. */
-export const TEMAFORSLAG_MODELL = 'Xenova/multilingual-e5-small'
+export const TEMAFORSLAG_MODELL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'
+/** Noen modeller (E5) vil ha en prefiks foran hver tekst; denne gjør ikke det. */
+const PREFIKS = ''
 export const TEMAFORSLAG_STORRELSE_MB = 135
 
 const MAKS_UTDRAG = 6
@@ -15,11 +17,11 @@ export interface KodeMedUtdrag {
   utdrag: string[]
 }
 
-/** Tekstene som beskriver koden: først navn og definisjon, så noen av utdragene den er brukt på. Modellen forventer «query: » foran hver tekst. */
+/** Tekstene som beskriver koden: først navn og definisjon, så noen av utdragene den er brukt på.  */
 export function tekstForKode(k: KodeMedUtdrag): string[] {
   const beskrivelse = [k.kode.navn, k.kode.definisjon].map((s) => s.trim()).filter(Boolean).join('. ')
   const utdrag = [...new Set(k.utdrag.map((u) => u.replace(/\s+/g, ' ').trim()).filter(Boolean))].slice(0, MAKS_UTDRAG)
-  return [beskrivelse, ...utdrag.map((u) => u.slice(0, MAKS_TEGN))].map((t) => `query: ${t}`)
+  return [beskrivelse, ...utdrag.map((u) => u.slice(0, MAKS_TEGN))].map((t) => `${PREFIKS}${t}`)
 }
 
 /** Én vektor per kode: gjennomsnittet av vektorene til tekstene (navn og definisjon teller dobbelt), normalisert. */
@@ -46,8 +48,9 @@ export interface Temaforslag {
   utenTema: string[]
 }
 
-export function lagForslag(koder: Kode[], kodeVektorer: number[][], antallTemaer: number = foreslaAntallTemaer(koder.length)): Temaforslag {
+export function lagForslag(koder: Kode[], rawVektorer: number[][], antallTemaer: number = foreslaAntallTemaer(koder.length)): Temaforslag {
   if (koder.length < 4 || antallTemaer < 1) return { temaer: [], utenTema: koder.map((k) => k.id) }
+  const kodeVektorer = sentrer(rawVektorer)
   const grupperte = grupper(kodeVektorer, antallTemaer)
   const temaer: ForeslattTema[] = []
   const utenTema: string[] = []
