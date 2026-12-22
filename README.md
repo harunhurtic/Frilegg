@@ -3,10 +3,11 @@
 Frilegg er et gratis, lokalt verktøy for kvalitativ dataanalyse (intervjuanalyse). Alt skjer i nettleseren på din egen maskin.
 
 - **Transkribering:** legg inn ferdige transkripsjoner eller tekst, eller la Frilegg transkribere video og lyd lokalt (Whisper, og NB-Whisper for norsk).
-- **Korrektur:** rett teksten med synkronisert video eller lyd, søk og erstatt, og sett status på hvert datasett.
-- **Koding:** kod utsagn, og bygg en kodebok.
-- **Tematisk analyse:** bygg temaer og undertemaer på et visuelt lerret, eller la Frilegg foreslå temaer: en liten språkmodell som kjører lokalt grupperer koder som ligner hverandre i en ny versjon av analysen (ingen chat, og ingen ny tekst lages).
-- **Funn og rapport:** samle funn, og eksporter rapport, PDF og presentasjon.
+- **Korrektur:** rett teksten med synkronisert video eller lyd, søk og erstatt, og sett status på hvert datasett. Deltakere kan ha gruppe og demografi.
+- **Koding:** kod utsagn, bygg en kodebok, og fremhev utsagn som sitater.
+- **Tematisk analyse:** bygg temaer og undertemaer på et visuelt lerret (med status, farge og ikon), og prøv ulike grupperinger i egne versjoner av analysen. Eller la Frilegg foreslå temaer: en liten flerspråklig modell grupperer koder som ligner hverandre, og en lokal språkmodell foreslår navn. Forslagene er merket «KI-Forslag» og kan være feil.
+- **Funn:** samle funn med oppsummering, prioritet, kategori og tiltak, koblet til temaer og sitater, eller la Frilegg foreslå funn ut fra temaene, notatene og sitatene dine. Funn hører til en versjon av analysen.
+- **Rapport:** funnene rangeres etter viktighetsgrad, og rapporten kan lastes ned som PDF, PowerPoint, nettside (HTML), Markdown, regneark (Excel) og visuelt kart (PNG/PDF), alle med forhåndsvisning. Rapporten sier fra når den inneholder KI-forslag som ikke er redigert.
 - **Lagring:** prosjektene lagres i nettleseren, og i tillegg fortløpende til en mappe på maskinen i Chrome, Edge og Opera. Hele prosjektet kan eksporteres og importeres som .zip.
 
 Navnet spiller på arkeologi: å frilegge betyr å grave forsiktig fram noe som faktisk ligger der. Frilegg skal avdekke innsikt som finnes i dataene dine, uten å legge til noe.
@@ -15,7 +16,7 @@ Navnet spiller på arkeologi: å frilegge betyr å grave forsiktig fram noe som 
 
 Frilegg er en statisk nettapp uten egen backend, database eller API. Serveren leverer kun selve applikasjonskoden. Prosjektet ditt (opptak, transkripsjoner, koder, temaer, sitater, funn) lagres lokalt i nettleseren din via [Origin Private File System (OPFS)](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system) og en SQLite-database som kjører som WebAssembly, ikke på en server noe sted.
 
-Den eneste trafikken ut av nettleseren etter at siden er lastet, er engangsnedlastingen av modellene fra Hugging Face, hvis du bruker lokal transkribering, «Foreslå temaer» eller «Foreslå funn». Navn på temaer og utkast til funn skrives av en liten språkmodell (Gemma 3 1B) som kjører på GPU-en i nettleseren din (WebGPU), og de er forslag som kan være feil.
+Den eneste trafikken ut av nettleseren etter at siden er lastet, er engangsnedlastingen av modellene fra Hugging Face, hvis du bruker lokal transkribering, «Foreslå temaer» eller «Foreslå funn». Navn på temaer og utkast til funn skrives av en liten språkmodell (Gemma 3 1B, under [Gemma Terms of Use](https://gemma.ai/resources/terms)) som kjører på GPU-en i nettleseren din (WebGPU), og de er forslag som kan være feil. Teksten du gir modellene blir ikke sendt noe sted.
 
 ### Slik verifiserer du det selv
 
@@ -42,10 +43,13 @@ npm run lint       # oxlint
 
 | Lag | Teknologi |
 | --- | --- |
-| Grensesnitt | React + TypeScript, [Designsystemet](https://designsystemet.no), hash-ruting |
-| Data | SQLite (WebAssembly) på OPFS, i en egen Web Worker |
-| Transkribering | [Transformers.js](https://huggingface.co/docs/transformers.js) (Whisper og NB-Whisper), kjørt lokalt |
-| PWA | Service worker med oppdateringsvarsel, installerbar, fungerer frakoblet |
+| Grensesnitt | [React](https://react.dev) + TypeScript, [Designsystemet](https://designsystemet.no) (Digdir) og [Aksel-ikoner](https://aksel.nav.no) (Nav), hash-ruting |
+| Bygg | [Vite](https://vite.dev) |
+| Data | SQLite ([sqlite-wasm](https://sqlite.org/wasm)) på OPFS, i en egen Web Worker |
+| Transkribering | [Transformers.js](https://huggingface.co/docs/transformers.js) med ONNX Runtime Web: Whisper og NB-Whisper, kjørt lokalt |
+| Forslag til temaer | Embeddings med paraphrase-multilingual-MiniLM-L12-v2 (WebAssembly), og gruppering i koden. Navn og funnutkast skrives av Gemma 3 1B (WebGPU). Modellene lastes ned til nettleseren og kjører lokalt |
+| Eksport | [jsPDF](https://github.com/parallax/jsPDF) (PDF), [PptxGenJS](https://gitbrent.github.io/PptxGenJS/) (PowerPoint), [fflate](https://github.com/101arrowz/fflate) (zip og regneark); HTML og Markdown bygges i koden |
+| PWA | Service worker ([vite-plugin-pwa](https://vite-pwa-org.netlify.app/) og Workbox) med oppdateringsvarsel, installerbar, fungerer frakoblet |
 | Språk | Norsk bokmål |
 
 
