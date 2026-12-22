@@ -68,9 +68,10 @@ export async function hentLerretData(prosjektId: string): Promise<LerretData> {
     hentSegmenterForProsjekt(prosjektId),
     hentSitaterForProsjekt(prosjektId),
   ])
-  const utdragPerKode = new Map<string, { id: string; tekst: string; kilde: string }[]>()
+  const fremhevedeSegmenter = new Set(sitater.filter((s) => s.stjernemerket).map((s) => s.segmentId))
+  const utdragPerKode = new Map<string, { id: string; tekst: string; kilde: string; fremhevet: boolean }[]>()
   for (const seg of [...segmenter].reverse()) {
-    for (const k of seg.koder) utdragPerKode.set(k.id, [...(utdragPerKode.get(k.id) ?? []), { id: seg.id, tekst: seg.tekstutdrag, kilde: medDeltakerInfo(seg.deltakerKoder.join(', ') || seg.taler, seg.gruppe, seg.tagger) }])
+    for (const k of seg.koder) utdragPerKode.set(k.id, [...(utdragPerKode.get(k.id) ?? []), { id: seg.id, tekst: seg.tekstutdrag, kilde: medDeltakerInfo(seg.deltakerKoder.join(', ') || seg.taler, seg.gruppe, seg.tagger), fremhevet: fremhevedeSegmenter.has(seg.id) }])
   }
   const antallSitaterPerTema = new Map<string, number>()
   for (const s of sitater) for (const tm of s.temaer) antallSitaterPerTema.set(tm.id, (antallSitaterPerTema.get(tm.id) ?? 0) + 1)

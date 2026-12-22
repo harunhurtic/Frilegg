@@ -34,6 +34,7 @@ export interface GrunnlagSitat {
 }
 
 export interface GrunnlagFunn extends Omit<RapportFunn, 'sitater'> {
+  id: string
   sitater: { taler: string; gruppe: string | null; startSekund: number; harTid?: boolean; tagger?: Record<string, string>; renskeTekst: string }[]
 }
 
@@ -68,6 +69,8 @@ export interface Rapportvalg {
   modus: 'funn' | 'manuelt'
   ekskluderteTemaer: string[]
   inkluderteSitater: string[]
+  /** Funn som er valgt bort under «Velg selv» (tiltakene deres følger med). */
+  ekskluderteFunn?: string[]
   medMetode: boolean
   /** «Innsiktsarbeid ble utført med X deltakere …»: eget valg, uavhengig av metodeteksten. */
   medOmfang: boolean
@@ -158,6 +161,7 @@ export async function hentRapportgrunnlag(prosjektId: string): Promise<RapportGr
       }
     }),
     funn: alleFunn.map((f) => ({
+      id: f.id,
       tittel: f.tittel,
       innsikt: f.innsikt,
       kategori: f.kategori,
@@ -174,13 +178,14 @@ export async function hentRapportgrunnlag(prosjektId: string): Promise<RapportGr
   }
 }
 
-/** Standardvalg: alle temaer (unntatt forkastede), bare fremhevede sitater, alle valgfrie deler. */
+/** Standardvalg: alle temaer (unntatt forkastede), alle sitater, alle valgfrie deler. */
 export function standardValg(grunnlag: RapportGrunnlag): Rapportvalg {
   return {
     // Rapporten bygges fra funnene som standard; er det ingen funn ennå, forklares det i valgene, og man kan velge selv.
     modus: 'funn',
     ekskluderteTemaer: grunnlag.temaer.filter((t) => t.status === 'forkastet').map((t) => t.id),
-    inkluderteSitater: grunnlag.temaer.flatMap((t) => t.sitater.filter((s) => s.fremhevet).map((s) => s.id)),
+    inkluderteSitater: grunnlag.temaer.flatMap((t) => t.sitater.map((s) => s.id)),
+    ekskluderteFunn: [],
     medMetode: true,
     medOmfang: true,
     medFunn: grunnlag.funn.length > 0,
@@ -239,15 +244,18 @@ export function byggRapportinnhold(grunnlag: RapportGrunnlag, valg: Rapportvalg,
   }
 
   const temaer = bygg(null)
+  // Under «Velg selv» kan enkelte funn velges bort; tiltakene følger funnene som er med (og nummereres etter dem).
+  const ekskluderteFunn = new Set(valg.modus === 'funn' ? [] : (valg.ekskluderteFunn ?? []))
+  const valgteFunn = grunnlag.funn.filter((f) => !ekskluderteFunn.has(f.id))
   return {
     metadata,
     sammendrag: byggSammendrag(metadata, temaer),
     // Antall datakilder og deltakere er et eget valg; metodeteksten tas bare med når den er skrevet (ingen plassholdertekst).
     metodetekst: byggMetodeTekst(metadata, { omfang: valg.medOmfang ?? true, metode: valg.medMetode }),
     temaer,
-    funn: valg.medFunn ? grunnlag.funn.map((f) => ({ ...f, sitater: f.sitater.map((s) => ({ referanse: byggSitatReferanse(s, sitatvisning), renskeTekst: s.renskeTekst })) })) : [],
+    funn: valg.medFunn ? valgteFunn.map(({ id: _id, ...f }) => ({ ...f, sitater: f.sitater.map((s) => ({ referanse: byggSitatReferanse(s, sitatvisning), renskeTekst: s.renskeTekst })) })) : [],
     tiltak: valg.medTiltak
-      ? grunnlag.funn.flatMap((f, i) => (f.anbefalinger.length > 0 ? [{ funnNummer: i + 1, funnTittel: f.tittel, punkter: f.anbefalinger }] : []))
+      ? valgteFunn.flatMap((f, i) => (f.anbefalinger.length > 0 ? [{ funnNummer: i + 1, funnTittel: f.tittel, punkter: f.anbefalinger }] : []))
       : [],
     vedleggKodebok: valg.medKodebok ? grunnlag.kodebok : [],
   }

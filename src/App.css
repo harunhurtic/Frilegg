@@ -2019,6 +2019,18 @@
 .rapport p {
   margin: 0.5rem 0;
 }
+.rapport__innhold ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+.rapport__innhold > ol {
+  list-style: none;
+  padding-left: 0;
+  font-weight: 600;
+}
+.rapport__innhold > ol ol {
+  font-weight: 400;
+}
 .rapport__forside {
   padding-bottom: 12px;
   margin-bottom: 8px;
@@ -4441,6 +4453,24 @@ html[data-color-scheme='dark'] select.ds-input:open {
 }
 .rapporttema__innhold {
   padding-top: 4px;
+}
+.rapporttema__verktoy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.rapporttema__antall {
+  font-size: 13px;
+  color: var(--text);
+}
+.rapportvalg__funnvalg {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0 0 0 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .rapporttema__hint {
   margin: 0;

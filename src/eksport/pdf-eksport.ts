@@ -15,9 +15,18 @@ const GRAA: [number, number, number] = [107, 114, 128]
 const BLAA: [number, number, number] = [11, 98, 89] // logoens teal (navnet er arvet fra en tidligere blå)
 const LINJEHOYDE = 5.6
 
+export interface Oppforing {
+  tekst: string
+  /** 1 = hoveddel (Sammendrag, Temaer, Funn …), 2 = hovedtema eller funn. */
+  niva: 1 | 2
+  /** Sidens nummer i dokumentet (forsiden er side 1). */
+  side: number
+}
+
 class Skriver {
   doc: jsPDF
   y = MARG
+  oppforinger: Oppforing[] = []
   constructor(doc: jsPDF) {
     this.doc = doc
   }
@@ -48,6 +57,11 @@ class Skriver {
     this.y += etter
   }
 
+  /** Tar med en overskrift i innholdsfortegnelsen, på siden vi står på nå. */
+  registrer(tekst: string, niva: 1 | 2): void {
+    this.oppforinger.push({ tekst, niva, side: this.doc.getNumberOfPages() })
+  }
+
   overskrift(tekst: string, niva: 1 | 2 | 3, nummer?: string): void {
     const storrelse = niva === 1 ? 20 : niva === 2 ? 15 : 12.5
     const foran = niva === 1 ? 10 : 7
@@ -57,6 +71,7 @@ class Skriver {
     this.doc.setFontSize(storrelse)
     this.doc.setTextColor(...MORK)
     const full = nummer ? `${nummer}  ${tekst}` : tekst
+    if (niva === 1 || (niva === 2 && nummer)) this.registrer(full, niva)
     const linjer = this.doc.splitTextToSize(full, TEKSTBREDDE) as string[]
     for (const linje of linjer) {
       this.doc.text(linje, MARG, this.y)
@@ -108,8 +123,71 @@ function skrivTema(s: Skriver, tema: RapportTema, nummer: string, niva: 1 | 2 | 
   tema.undertemaer.forEach((under, i) => skrivTema(s, under, `${nummer}.${i + 1}`, niva === 1 ? 2 : 3))
 }
 
-/** Bygger hele rapporten som en jsPDF-instans (brukes også av lerret-eksporten). */
+/** Så mange linjer rommer en side med innholdsfortegnelse. */
+const OPPFORINGER_PER_SIDE = 32
+
+/** Bygger hele rapporten som en jsPDF-instans (brukes også av lerret-eksporten): forside, innholdsfortegnelse på egen side, og så rapporten. */
 export function byggRapportPdfDokument(innhold: Rapportinnhold): jsPDF {
+  const forste = bygg(innhold, 1)
+  const sider = Math.max(1, Math.ceil(forste.oppforinger.length / OPPFORINGER_PER_SIDE))
+  // Trengs mer enn én side til innholdsfortegnelsen, bygges rapporten på nytt med nok sider satt av, så sidetallene stemmer.
+  const { doc, oppforinger } = sider === 1 ? forste : bygg(innhold, sider)
+  skrivInnholdsfortegnelse(doc, oppforinger, sider)
+  // Sidetall på alle sider unntatt forsiden.
+  const antall = doc.getNumberOfPages()
+  for (let i = 2; i <= antall; i++) {
+    doc.setPage(i)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    doc.setTextColor(...GRAA)
+    doc.text(innhold.metadata.prosjektNavn, MARG, SIDEHOYDE - 12)
+    doc.text(`Side ${i - 1} av ${antall - 1}`, SIDEBREDDE - MARG, SIDEHOYDE - 12, { align: 'right' })
+  }
+  return doc
+}
+
+/** Innholdsfortegnelsen på siden(e) rett etter forsiden: overskriftene med sidetall (som i sidetallene nederst). */
+function skrivInnholdsfortegnelse(doc: jsPDF, oppforinger: Oppforing[], sider: number): void {
+  for (let side = 0; side < sider; side++) {
+    doc.setPage(2 + side)
+    let y = MARG + 4
+    if (side === 0) {
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(20)
+      doc.setTextColor(...MORK)
+      doc.text('Innhold', MARG, y + 6)
+      doc.setDrawColor(...BLAA)
+      doc.setLineWidth(0.7)
+      doc.line(MARG, y + 10, MARG + 32, y + 10)
+      y += 24
+    }
+    for (const o of oppforinger.slice(side * OPPFORINGER_PER_SIDE, (side + 1) * OPPFORINGER_PER_SIDE)) {
+      const hoveddel = o.niva === 1
+      const innrykk = hoveddel ? 0 : 6
+      y += hoveddel ? 2 : 0
+      doc.setFont('helvetica', hoveddel ? 'bold' : 'normal')
+      doc.setFontSize(hoveddel ? 11.5 : 10.5)
+      doc.setTextColor(...MORK)
+      const tekst = doc.splitTextToSize(o.tekst, TEKSTBREDDE - innrykk - 14)[0] as string
+      doc.text(tekst, MARG + innrykk, y)
+      const sidetall = String(o.side - 1)
+      doc.text(sidetall, SIDEBREDDE - MARG, y, { align: 'right' })
+      // Prikker mellom teksten og sidetallet.
+      const start = MARG + innrykk + doc.getTextWidth(tekst) + 2
+      const slutt = SIDEBREDDE - MARG - doc.getTextWidth(sidetall) - 2
+      if (slutt > start) {
+        doc.setDrawColor(...GRAA)
+        doc.setLineWidth(0.2)
+        doc.setLineDashPattern([0.4, 1.2], 0)
+        doc.line(start, y - 0.6, slutt, y - 0.6)
+        doc.setLineDashPattern([], 0)
+      }
+      y += 7
+    }
+  }
+}
+
+function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforinger: Oppforing[] } {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   doc.setProperties({
     title: `${innhold.metadata.prosjektNavn} — rapport`,
@@ -150,6 +228,8 @@ export function byggRapportPdfDokument(innhold: Rapportinnhold): jsPDF {
     SIDEHOYDE - 34,
   )
 
+  // Innholdsfortegnelsen får egne sider rett etter forsiden (skrives til slutt, når sidetallene er kjent); rapporten begynner etter dem.
+  for (let i = 0; i < tocSider; i++) doc.addPage()
   doc.addPage()
   s.y = MARG
 
@@ -176,6 +256,7 @@ export function byggRapportPdfDokument(innhold: Rapportinnhold): jsPDF {
     s.overskrift('Funn', 1)
     innhold.funn.forEach((funn, i) => {
       s.overskrift(`Funn ${i + 1}`, 3)
+      s.registrer(`Funn ${i + 1}: ${funn.tittel}`, 2)
       s.tekst(funn.tittel, { storrelse: 11.5 })
       s.tekst(`${funn.kategori} · prioritet: ${funn.prioritet} · ${funn.antallDeltakere} deltaker(e)`, { storrelse: 9.5, farge: GRAA })
       s.tekst(funn.innsikt)
@@ -204,17 +285,7 @@ export function byggRapportPdfDokument(innhold: Rapportinnhold): jsPDF {
     }
   }
 
-  // Sidetall på alle sider unntatt forsiden.
-  const antall = doc.getNumberOfPages()
-  for (let i = 2; i <= antall; i++) {
-    doc.setPage(i)
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(9)
-    doc.setTextColor(...GRAA)
-    doc.text(innhold.metadata.prosjektNavn, MARG, SIDEHOYDE - 12)
-    doc.text(`Side ${i - 1} av ${antall - 1}`, SIDEBREDDE - MARG, SIDEHOYDE - 12, { align: 'right' })
-  }
-  return doc
+  return { doc, oppforinger: s.oppforinger }
 }
 
 export function genererRapportPdf(innhold: Rapportinnhold): Blob {

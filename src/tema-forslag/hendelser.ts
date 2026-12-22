@@ -7,7 +7,3 @@ export interface ForeslaTemaerDetalj {
   kodeIder: string[]
 }
 
-/** Huskes lokalt når forklaringen av «Foreslå temaer» og «Foreslå funn» er vist (og forslaget startet). */
-export const FORKLART_TEMAER_NOKKEL = 'frilegg:temaforslag-forklart'
-export const FORKLART_FUNN_NOKKEL = 'frilegg:funnforslag-forklart'
-export const FORKLART_NOKLER = [FORKLART_TEMAER_NOKKEL, FORKLART_FUNN_NOKKEL]

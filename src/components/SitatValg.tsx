@@ -25,6 +25,8 @@ interface Props {
   onVelg: (ider: string[], valgt: boolean) => void
   /** Vises når det ikke finnes noen sitater. */
   tomTekst?: string
+  /** Styrer visningen utenfra (alle eller bare de fremhevede); da vises ikke valget «Alle / Fremhevede» her. */
+  visning?: 'alle' | 'fremhevede'
 }
 
 function Rad({ s, valgt, onVelg }: { s: SitatValgItem; valgt: boolean; onVelg: Props['onVelg'] }) {
@@ -50,8 +52,9 @@ function Rad({ s, valgt, onVelg }: { s: SitatValgItem; valgt: boolean; onVelg: P
   )
 }
 
-export function SitatValg({ sitater, valgte, onVelg, tomTekst }: Props) {
-  const [visning, setVisning] = useState<'alle' | 'fremhevede'>('alle')
+export function SitatValg({ sitater, valgte, onVelg, tomTekst, visning: ytreVisning }: Props) {
+  const [indreVisning, setVisning] = useState<'alle' | 'fremhevede'>('alle')
+  const visning = ytreVisning ?? indreVisning
   if (sitater.length === 0) return tomTekst ? <p className="sitatvalg__tom">{tomTekst}</p> : null
   const harFremhevede = sitater.some((s) => s.fremhevet)
   // Fremhevede øverst, ellers i den rekkefølgen de kom i.
@@ -66,7 +69,7 @@ export function SitatValg({ sitater, valgte, onVelg, tomTekst }: Props) {
         <span className="sitatvalg__antall" role="status">
           {t.sitatvalg.antallValgt(antallValgte, sitater.length)}
         </span>
-        {harFremhevede && (
+        {harFremhevede && !ytreVisning && (
           <ToggleGroup value={visning} onChange={(v) => setVisning(v as 'alle' | 'fremhevede')} data-size="sm" aria-label={t.sitatvalg.vis}>
             <ToggleGroup.Item value="alle">{t.sitatvalg.visAlle}</ToggleGroup.Item>
             <ToggleGroup.Item value="fremhevede">

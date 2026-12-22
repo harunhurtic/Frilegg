@@ -14,16 +14,12 @@ import { Button, Paragraph, Spinner, ToggleGroup, Tooltip } from '@digdir/design
 import { Dialogvindu } from '../components/Dialogvindu'
 import { visVarsel } from '../components/varsler'
 import type { Fremdrift } from '../tema-forslag/embedding-klient'
-import { FORKLART_FUNN_NOKKEL } from '../tema-forslag/hendelser'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
 import { IngenGpu } from '../tema-forslag/skriving-klient'
 import { foreslaFunn, IngenSitater, IngenTemaerForFunn, IngenUtkast } from '../tema-forslag/foresla-funn'
 
 type Gruppering = 'kategori' | 'prioritet'
-
-/** Huskes lokalt når forklaringen av «Foreslå funn» er vist og forslaget startet. */
-const FORKLART_NOKKEL = FORKLART_FUNN_NOKKEL
 
 const PRIORITETSREKKEFOLGE: FunnPrioritet[] = ['kritisk', 'hoy', 'middels', 'lav']
 
@@ -75,17 +71,9 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
   const [foreslar, setForeslar] = useState<Fremdrift | null>(null)
 
   const [forklarer, setForklarer] = useState(false)
-  // Første gang forklares forslaget i en dialog; etter at det er startet, kommer den ikke igjen.
+  // Forslaget forklares i en dialog hver gang man trykker på knappen, og starter først når man bekrefter.
   function startForesla() {
-    if (foreslar) return
-    let forklart = false
-    try {
-      forklart = localStorage.getItem(FORKLART_NOKKEL) === '1'
-    } catch {
-      /* lagring ikke tilgjengelig: forklar hver gang */
-    }
-    if (forklart) void foresla()
-    else setForklarer(true)
+    if (!foreslar) setForklarer(true)
   }
 
   async function foresla() {
@@ -215,11 +203,6 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
                 variant="primary"
                 data-color="brand2"
                 onClick={() => {
-                  try {
-                    localStorage.setItem(FORKLART_NOKKEL, '1')
-                  } catch {
-                    /* ignorer */
-                  }
                   setForklarer(false)
                   void foresla()
                 }}

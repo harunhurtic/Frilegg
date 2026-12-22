@@ -25,21 +25,33 @@ interface NodeProps {
   grunnlag: RapportGrunnlag
   valg: Rapportvalg
   onValg: (valg: Rapportvalg) => void
-  apne: Set<string>
-  settApne: (oppdater: (forrige: Set<string>) => Set<string>) => void
+  /** Åpne temaer: viser alle sitatene eller bare de fremhevede. */
+  apne: Map<string, 'alle' | 'fremhevede'>
+  settApne: (oppdater: (forrige: Map<string, 'alle' | 'fremhevede'>) => Map<string, 'alle' | 'fremhevede'>) => void
+  /** Hurtigvalget som gjelder nå; «fremhevede» viser bare de fremhevede sitatene under temaene. */
+  sitatmodus: string
 }
 
 /** Ett tema som en sammenleggbar del: avkrysning for temaet, og sitatene (fremhevede først) når den er åpen. */
-function Node({ tema, grunnlag, valg, onValg, apne, settApne }: NodeProps) {
+function Node({ tema, grunnlag, valg, onValg, apne, settApne, sitatmodus }: NodeProps) {
   const med = erTemaMed(grunnlag, valg, tema.id)
   const egenEkskludert = valg.ekskluderteTemaer.includes(tema.id)
   const barn = grunnlag.temaer.filter((b) => b.overordnetId === tema.id).sort((a, b) => a.navn.localeCompare(b.navn, 'nb'))
   const fremhevede = tema.sitater.filter((s) => s.fremhevet).length
   const inkluderte = new Set(valg.inkluderteSitater)
   const valgteHer = tema.sitater.filter((s) => inkluderte.has(s.id)).length
-  const erApen = apne.has(tema.id)
+  const visning = apne.get(tema.id)
+  const erApen = visning !== undefined
+  const bareFremhevedeModus = sitatmodus === 'fremhevede'
+  function sett(ny: 'alle' | 'fremhevede' | null) {
+    settApne((v) => {
+      const kopi = new Map(v)
+      if (ny) kopi.set(tema.id, ny)
+      else kopi.delete(tema.id)
+      return kopi
+    })
+  }
   const sitater: SitatValgItem[] = tema.sitater.map((s) => ({ id: s.id, tekst: s.tekst, deltaker: s.deltaker, fremhevet: s.fremhevet, gruppe: s.gruppe, tagger: s.tagger, deaktivert: valg.ekskluderteGrupper.includes(s.gruppe ?? '') }))
-  const erIkon = erApen ? <ChevronUpIcon aria-hidden="true" /> : <ChevronDownIcon aria-hidden="true" />
 
   function velg(ider: string[], paa: boolean) {
     const rest = valg.inkluderteSitater.filter((id) => !ider.includes(id))
@@ -55,32 +67,45 @@ function Node({ tema, grunnlag, valg, onValg, apne, settApne }: NodeProps) {
           description={t.rapport.sitaterOgFremhevede(tema.sitater.length, fremhevede)}
           onChange={() => onValg({ ...valg, ekskluderteTemaer: bytt(valg.ekskluderteTemaer, tema.id) })}
         />
-        {med && tema.sitater.length > 0 && (
-          <Button
-            type="button"
-            variant="secondary"
-            data-size="sm"
-            aria-expanded={erApen}
-            aria-label={`${t.rapport.sitaterValgt(valgteHer, tema.sitater.length)} i ${tema.navn}`}
-            onClick={() => settApne((v) => { const ny = new Set(v); if (ny.has(tema.id)) ny.delete(tema.id); else ny.add(tema.id); return ny })}
-          >
-            {t.rapport.sitaterValgt(valgteHer, tema.sitater.length)}
-            {erIkon}
-          </Button>
-        )}
       </div>
       {med && (
         <>
           {tema.sitater.length === 0 && <p className="rapporttema__hint">{t.rapport.ingenSitater}</p>}
+          {tema.sitater.length > 0 && (
+            <div className="rapporttema__verktoy">
+              <span className="rapporttema__antall">{t.rapport.sitaterValgt(valgteHer, tema.sitater.length)}</span>
+              {erApen ? (
+                <Button type="button" variant="tertiary" data-size="sm" aria-expanded onClick={() => sett(null)}>
+                  <ChevronUpIcon aria-hidden="true" />
+                  {t.lerret.skjulUtdrag}
+                </Button>
+              ) : (
+                <>
+                  {!bareFremhevedeModus && (
+                    <Button type="button" variant="tertiary" data-size="sm" aria-expanded={false} onClick={() => sett('alle')}>
+                      <ChevronDownIcon aria-hidden="true" />
+                      {tema.sitater.length === 1 ? t.rapport.visSitatet : t.lerret.visAlleUtdrag(tema.sitater.length)}
+                    </Button>
+                  )}
+                  {fremhevede > 0 && (fremhevede < tema.sitater.length || bareFremhevedeModus) && (
+                    <Button type="button" variant="tertiary" data-size="sm" aria-expanded={false} onClick={() => sett('fremhevede')}>
+                      <ChevronDownIcon aria-hidden="true" />
+                      {t.lerret.temaKort.visSitater(fremhevede)}
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           {erApen && tema.sitater.length > 0 && (
             <div className="rapporttema__innhold">
-              <SitatValg sitater={sitater} valgte={inkluderte} onVelg={velg} />
+              <SitatValg sitater={sitater} valgte={inkluderte} onVelg={velg} visning={bareFremhevedeModus || visning === 'fremhevede' ? 'fremhevede' : 'alle'} />
             </div>
           )}
           {barn.length > 0 && (
             <ul className="rapportvalg__tre rapporttema__barn">
               {barn.map((b) => (
-                <Node key={b.id} tema={b} grunnlag={grunnlag} valg={valg} onValg={onValg} apne={apne} settApne={settApne} />
+                <Node key={b.id} tema={b} grunnlag={grunnlag} valg={valg} onValg={onValg} apne={apne} settApne={settApne} sitatmodus={sitatmodus} />
               ))}
             </ul>
           )}
@@ -138,7 +163,9 @@ function SitatvisningValg({ valg, onValg, taggNavn }: Pick<Props, 'valg' | 'onVa
 
 /** Deler av rapporten som kan velges bort. «Funn» er alltid med når rapporten bygges av funn. */
 function Deler({ grunnlag, valg, onValg }: Props) {
-  const antallTiltak = grunnlag.funn.reduce((sum, f) => sum + f.anbefalinger.length, 0)
+  const ekskluderteFunn = valg.ekskluderteFunn ?? []
+  const valgteFunn = grunnlag.funn.filter((f) => !ekskluderteFunn.includes(f.id))
+  const antallTiltak = valgteFunn.reduce((sum, f) => sum + f.anbefalinger.length, 0)
   return (
     <section className="rapportvalg__gruppe">
       <Heading level={3} data-size="2xs">
@@ -148,14 +175,28 @@ function Deler({ grunnlag, valg, onValg }: Props) {
         checked={valg.medFunn && grunnlag.funn.length > 0}
         disabled={grunnlag.funn.length === 0}
         label={t.rapport.funnDel}
-        description={grunnlag.funn.length === 0 ? t.rapport.ingenFunn : t.rapport.antallFunn(grunnlag.funn.length)}
+        description={grunnlag.funn.length === 0 ? t.rapport.ingenFunn : t.rapport.antallFunnValgt(valgteFunn.length, grunnlag.funn.length)}
         onChange={() => onValg({ ...valg, medFunn: !valg.medFunn })}
       />
+      {valg.medFunn && grunnlag.funn.length > 0 && (
+        <ul className="rapportvalg__funnvalg" aria-label={t.rapport.velgFunn}>
+          {grunnlag.funn.map((f) => (
+            <li key={f.id}>
+              <Checkbox
+                checked={!ekskluderteFunn.includes(f.id)}
+                label={f.tittel}
+                description={t.rapport.funnOppsummering(f.sitater.length, f.anbefalinger.length)}
+                onChange={() => onValg({ ...valg, ekskluderteFunn: bytt(ekskluderteFunn, f.id) })}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       <Checkbox
         checked={valg.medTiltak && antallTiltak > 0}
         disabled={antallTiltak === 0}
         label={t.rapport.tiltakDel}
-        description={antallTiltak === 0 ? t.rapport.ingenTiltak : t.rapport.antallTiltak(antallTiltak)}
+        description={antallTiltak === 0 ? t.rapport.ingenTiltak : t.rapport.tiltakForValgteFunn(antallTiltak)}
         onChange={() => onValg({ ...valg, medTiltak: !valg.medTiltak })}
       />
       <Checkbox checked={valg.medOmfang ?? true} label={t.rapport.omfangDel} description={t.rapport.omfangHjelp} onChange={() => onValg({ ...valg, medOmfang: !(valg.medOmfang ?? true) })} />
@@ -199,7 +240,7 @@ function FunnModus({ grunnlag }: Pick<Props, 'grunnlag'>) {
 }
 
 function ManueltModus({ grunnlag, valg, onValg }: Props) {
-  const [apne, settApne] = useState<Set<string>>(new Set())
+  const [apne, settApne] = useState<Map<string, 'alle' | 'fremhevede'>>(new Map())
   const [sistValgt, setSistValgt] = useState('')
   const alleSitatIder = grunnlag.temaer.flatMap((tm) => tm.sitater.map((s) => s.id))
   const hovedtemaer = grunnlag.temaer.filter((tm) => tm.overordnetId === null).sort((a, b) => a.navn.localeCompare(b.navn, 'nb'))
@@ -238,8 +279,8 @@ function ManueltModus({ grunnlag, valg, onValg }: Props) {
             aria-label={t.rapport.sitatvalgEtikett}
             data-size="sm"
           >
-            <ToggleGroup.Item value="fremhevede">{t.rapport.bareFremhevede}</ToggleGroup.Item>
             <ToggleGroup.Item value="alle">{t.rapport.alleSitater}</ToggleGroup.Item>
+            <ToggleGroup.Item value="fremhevede">{t.rapport.bareFremhevede}</ToggleGroup.Item>
             <ToggleGroup.Item value="ingen">{t.rapport.ingenSitaterKnapp}</ToggleGroup.Item>
           </ToggleGroup>
         </div>
@@ -252,7 +293,7 @@ function ManueltModus({ grunnlag, valg, onValg }: Props) {
         ) : (
           <ul className="rapportvalg__tre">
             {hovedtemaer.map((tm) => (
-              <Node key={tm.id} tema={tm} grunnlag={grunnlag} valg={valg} onValg={onValg} apne={apne} settApne={settApne} />
+              <Node key={tm.id} tema={tm} grunnlag={grunnlag} valg={valg} onValg={onValg} apne={apne} settApne={settApne} sitatmodus={sitatvalg} />
             ))}
           </ul>
         )}

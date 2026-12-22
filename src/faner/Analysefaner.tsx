@@ -17,7 +17,7 @@ import { foreslaTemaer, ForFaaKoder, IngenTemaer, unikt } from '../tema-forslag/
 import type { Fremdrift } from '../tema-forslag/embedding-klient'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
-import { FORESLA_TEMAER, FORKLART_TEMAER_NOKKEL, type ForeslaTemaerDetalj } from '../tema-forslag/hendelser'
+import { FORESLA_TEMAER, type ForeslaTemaerDetalj } from '../tema-forslag/hendelser'
 import { Dialogvindu } from '../components/Dialogvindu'
 
 export const ANALYSE_LAGRINGSNOKKEL = 'frilegg:analyse:'
@@ -26,9 +26,6 @@ interface Props {
   prosjektId: string
   innhold: (analyseId: string) => ReactNode
 }
-
-/** Huskes lokalt når forklaringen av «Foreslå temaer» er vist og forslaget startet. */
-const FORKLART_NOKKEL = FORKLART_TEMAER_NOKKEL
 
 export function Analysefaner({ prosjektId, innhold }: Props) {
   const [analyser, setAnalyser] = useState<Analyse[]>([])
@@ -81,20 +78,13 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
     }
   }
 
-  // Første gang forklares forslaget i en dialog; etter at man har startet det, kommer den ikke igjen.
+  // Forslaget forklares i en dialog hver gang man trykker på knappen (også fra valgmenyen på lerretet), og starter først når man bekrefter.
   const [forklarer, setForklarer] = useState(false)
   const [omfang, setOmfang] = useState<string[] | undefined>(undefined)
   function startForesla(kodeIder?: string[]) {
     if (foreslar) return
     setOmfang(kodeIder)
-    let forklart = false
-    try {
-      forklart = localStorage.getItem(FORKLART_NOKKEL) === '1'
-    } catch {
-      /* lagring ikke tilgjengelig: forklar hver gang */
-    }
-    if (forklart) void foresla(kodeIder)
-    else setForklarer(true)
+    setForklarer(true)
   }
 
   // Lerretet kan be om forslag for bare noen koder (de valgte temaene).
@@ -263,11 +253,6 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
                 variant="primary"
                 data-color="brand2"
                 onClick={() => {
-                  try {
-                    localStorage.setItem(FORKLART_NOKKEL, '1')
-                  } catch {
-                    /* ignorer */
-                  }
                   setForklarer(false)
                   void foresla(omfang)
                 }}

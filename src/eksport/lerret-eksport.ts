@@ -5,7 +5,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { jsPDF } from 'jspdf'
-import { HashtagIcon, HexagonGridIcon } from '@navikt/aksel-icons'
+import { HashtagIcon, HexagonGridIcon, StarFillIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 import { finnIkon, type IkonKomponent } from '../components/ikonvalg-data'
 import type { Kode, Memo, Tema } from '../domain/types'
@@ -16,12 +16,15 @@ const MARG = 48
 const TEMA_BREDDE = 290
 const KODE_BREDDE = 260
 const NOTAT_BREDDE = 200
+const STJERNE = '#b7791f'
 const SKRIFT = 'Inter, Helvetica, Arial, sans-serif'
 
 export interface LerretUtdrag {
   /** Id-en til det kodede utdraget (så samme utdrag ikke telles to ganger i et tema). */
   id?: string
   tekst: string
+  /** Sitatet er fremhevet (stjernemerket); da vises en stjerne ved det på kartet. */
+  fremhevet?: boolean
   /** Hvem som sa det, slik det står på lerretet: deltakerkode, gruppe og demografi («P01, Brukere, Alder: 34»). */
   kilde: string
 }
@@ -145,7 +148,9 @@ function utdragSvg(utdrag: LerretUtdrag[], antall: number, x: number, y: number,
     const hoyde = linjer.length * 18 + kilde.length * 17 + 4
     svg += `<rect x="${x}" y="${y + dy}" width="3" height="${hoyde}" fill="${farge}"/>`
     svg += tekstLinjer(linjer, x + 13, y + dy + 13, 13, TEKST)
-    svg += tekstLinjer(kilde, x + 13, y + dy + linjer.length * 18 + 12, 12, DEMPET)
+    // Fremhevede sitater har stjerne foran kilden, som stjernen på lerretet.
+    if (u.fremhevet) svg += ikon(StarFillIcon, x + 13, y + dy + linjer.length * 18 + 1, 14, STJERNE)
+    svg += tekstLinjer(kilde, x + 13 + (u.fremhevet ? 18 : 0), y + dy + linjer.length * 18 + 12, 12, DEMPET)
     dy += hoyde + 8
   }
   return { svg, hoyde: Math.max(0, dy - 8) }

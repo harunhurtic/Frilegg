@@ -40,6 +40,41 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
         <p className="rapport__meta">{GENERERT_AV}</p>
       </header>
 
+      {/* Innholdsfortegnelsen står på en egen side etter forsiden i PDF-en (med sidetall). */}
+      <nav className="rapport__innhold" aria-label={t.rapport.innholdsfortegnelse}>
+        <h2>{t.rapport.innholdsfortegnelse}</h2>
+        <ol>
+          <li>{t.rapport.sammendrag}</li>
+          {innhold.temaer.length > 0 && (
+            <li>
+              {t.rapport.temaer}
+              <ol>
+                {innhold.temaer.map((tema, i) => (
+                  <li key={tema.id}>
+                    {i + 1} {tema.navn}
+                  </li>
+                ))}
+              </ol>
+            </li>
+          )}
+          {innhold.funn.length > 0 && (
+            <li>
+              {t.rapport.funnDel}
+              <ol>
+                {innhold.funn.map((f, i) => (
+                  <li key={i}>
+                    {t.rapport.funnNr(i + 1)}: {f.tittel}
+                  </li>
+                ))}
+              </ol>
+            </li>
+          )}
+          {innhold.tiltak.length > 0 && <li>{t.rapport.tiltakDel}</li>}
+          {innhold.metodetekst.length > 0 && <li>{t.rapport.metode}</li>}
+          {innhold.vedleggKodebok.length > 0 && <li>{t.rapport.vedleggKodebok}</li>}
+        </ol>
+      </nav>
+
       <h2>{t.rapport.sammendrag}</h2>
       <p>{innhold.sammendrag.innledning}</p>
       {innhold.sammendrag.punkter.length > 0 && (

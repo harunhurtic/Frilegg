@@ -52,16 +52,16 @@ export function RapportSide({ prosjektId, prosjektNavn, versjon }: Props) {
       setGrunnlag(g)
       const nyeFunn = forrigeAntallFunn.current !== null && g.funn.length > forrigeAntallFunn.current
       forrigeAntallFunn.current = g.funn.length
-      // Sitater som er fremhevet siden sist, tas med automatisk.
-      const fremhevede = new Set(g.temaer.flatMap((tm) => tm.sitater.filter((s) => s.fremhevet).map((s) => s.id)))
-      const nyeFremhevede = forrigeFremhevede.current ? [...fremhevede].filter((id) => !forrigeFremhevede.current!.has(id)) : []
-      forrigeFremhevede.current = fremhevede
+      // Sitater som er kommet til siden sist, tas med automatisk.
+      const sitatIder = new Set(g.temaer.flatMap((tm) => tm.sitater.map((s) => s.id)))
+      const nyeSitater = forrigeFremhevede.current ? [...sitatIder].filter((id) => !forrigeFremhevede.current!.has(id)) : []
+      forrigeFremhevede.current = sitatIder
       // Behold brukerens valg ved ny lasting; nye temaer og sitater får standardvalg.
       setValg((forrige) => {
         const standard = standardValg(g)
         if (!forrige) return standard
         const kjente = new Set(g.temaer.flatMap((tm) => tm.sitater.map((s) => s.id)))
-        return { ...forrige, medFunn: nyeFunn ? true : forrige.medFunn, inkluderteSitater: [...new Set([...forrige.inkluderteSitater.filter((id) => kjente.has(id)), ...nyeFremhevede])] }
+        return { ...forrige, medFunn: nyeFunn ? true : forrige.medFunn, inkluderteSitater: [...new Set([...forrige.inkluderteSitater.filter((id) => kjente.has(id)), ...nyeSitater])] }
       })
     })
     return () => {
