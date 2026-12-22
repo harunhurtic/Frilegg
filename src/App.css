@@ -5000,8 +5000,8 @@ html[data-color-scheme='dark'] select.ds-input:open {
 /* Moderator, gruppe og demografi: en egen stripe under toppen, med linjer over og under og tynne skillelinjer mellom gruppene. */
 .editor__merker {
   display: flex;
-  /* Gruppene (moderator, gruppe, demografi) legger seg på neste rad når de ikke får plass, som før. */
-  flex-wrap: wrap;
+  /* Moderator, gruppe og demografi står på samme linje; har demografi flere merker enn det er plass til, brytes bare de overskytende merkene til neste linje. */
+  flex-wrap: nowrap;
   align-items: stretch;
   justify-content: flex-start;
   padding: 0 16px;
@@ -5014,7 +5014,8 @@ html[data-color-scheme='dark'] select.ds-input:open {
   flex-wrap: nowrap;
   min-width: 0;
   max-width: 100%;
-  align-items: center;
+  /* Etiketten står på høyde med første linje med merker, og lar de neste linjene henge under (i stedet for å midtstilles mot alle). */
+  align-items: flex-start;
   gap: 8px;
   min-height: 56px;
   padding: 8px 20px;
@@ -5034,6 +5035,15 @@ html[data-color-scheme='dark'] select.ds-input:open {
 }
 .editor__merker .editor__status-tittel {
   flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+}
+.editor__merker .editor__gruppe {
+  flex: none;
+}
+.editor__merker .editor__gruppe:last-child {
+  flex: 1 1 0;
 }
 
 .editor__verdier {
@@ -5074,8 +5084,12 @@ html[data-color-scheme='dark'] select.ds-input:open {
 /* Nettbrett og mobil: midtstilt, uten skillelinjer mellom gruppene, og med luft under. */
 @media (max-width: 900px) {
   .editor__merker {
+    flex-wrap: wrap;
     justify-content: center;
     padding: 0 12px 10px;
+  }
+  .editor__merker .editor__gruppe:last-child {
+    flex: 0 1 auto;
   }
   .editor__merker .editor__gruppe,
   .editor__merker .editor__gruppe:first-child {
