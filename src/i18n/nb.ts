@@ -83,7 +83,7 @@ export const nb = {
     forklaringTittel: 'Foreslå temaer',
     forklaringTekst: [
       'Frilegg kan gruppere kodene dine og foreslå temaer. Resultatet legges i en ny versjon av analysen, så de andre versjonene dine er uendret.',
-      'Alt kjører på maskinen din, og ingenting av prosjektet sendes noe sted. Første gang lastes to lokale KI-modeller ned (til sammen ca. 970 MB). Navnene på temaene krever en nettleser med GPU-støtte. Språkmodellen Gemma fra Google brukes etter Gemma Terms of Use (ai.google.dev/gemma/terms), som blant annet har regler for forbudt bruk.',
+      'Alt kjører på maskinen din, og ingenting av prosjektet sendes noe sted. Første gang lastes to lokale KI-modeller ned (til sammen ca. 970 MB). Navnene på temaene krever en nettleser med GPU-støtte. Språkmodellen Gemma fra Google brukes etter Gemma Terms of Use (gemma.ai/resources/terms). Når du bruker funksjonen, må du følge bruksreglene for Gemma (gemma.ai/resources/prohibited-use), som blant annet forbyr ulovlig eller skadelig bruk og å gi KI-tekst ut som menneskeskapt. Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.',
       'Forslagene er et utgangspunkt og kan være feil. Du kan flytte og endre alt.',
     ],
     forklaringStart: 'Foreslå temaer',
@@ -1227,7 +1227,7 @@ export const nb = {
     forklaringTittel: 'Foreslå funn',
     forklaringTekst: [
       'Frilegg kan foreslå funn ut fra temaene og sitatene dine. Funn du allerede har lagt til røres ikke; forslagene legges til som nye funn merket «KI-Forslag».',
-      'Alt kjører på maskinen din, og ingenting av prosjektet sendes noe sted. Første gang lastes en lokal KI-modell ned (ca. 835 MB, men ikke på nytt hvis du allerede har foreslått temaer). Den krever en nettleser med GPU-støtte. Språkmodellen Gemma fra Google brukes etter Gemma Terms of Use (ai.google.dev/gemma/terms), som blant annet har regler for forbudt bruk.',
+      'Alt kjører på maskinen din, og ingenting av prosjektet sendes noe sted. Første gang lastes en lokal KI-modell ned (ca. 835 MB, men ikke på nytt hvis du allerede har foreslått temaer). Den krever en nettleser med GPU-støtte. Språkmodellen Gemma fra Google brukes etter Gemma Terms of Use (gemma.ai/resources/terms). Når du bruker funksjonen, må du følge bruksreglene for Gemma (gemma.ai/resources/prohibited-use), som blant annet forbyr ulovlig eller skadelig bruk og å gi KI-tekst ut som menneskeskapt. Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.',
       'Forslagene er et utgangspunkt og kan være feil, så les dem og rett det som ikke stemmer.',
     ],
     forklaringStart: 'Foreslå funn',

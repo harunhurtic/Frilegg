@@ -30,7 +30,7 @@ function Element({ e }: { e: LysbildeElement }) {
     return <span className="lysbilde__figur" aria-hidden="true" style={{ ...stil(e), background: `#${e.farge}` }} />
   }
   return (
-    <div className={`lysbilde__tekst${e.loddrett === 'midten' ? ' lysbilde__tekst--midten' : ''}`} style={{ ...stil(e), color: `#${e.farge}`, fontSize: `${e.storrelse * CQW_PER_PUNKT}cqw` }}>
+    <div className={`lysbilde__tekst${e.loddrett === 'midten' ? ' lysbilde__tekst--midten' : e.loddrett === 'bunn' ? ' lysbilde__tekst--bunn' : ''}`} style={{ ...stil(e), color: `#${e.farge}`, fontSize: `${e.storrelse * CQW_PER_PUNKT}cqw` }}>
       <div>
         {e.avsnitt.map((a, i) => {
           const innhold = a.lenkeTilSide ? (

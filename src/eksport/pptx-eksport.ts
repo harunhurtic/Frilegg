@@ -39,7 +39,7 @@ export interface TekstElement {
   storrelse: number
   farge: string
   /** Loddrett plassering i boksen. */
-  loddrett?: 'topp' | 'midten'
+  loddrett?: 'topp' | 'midten' | 'bunn'
 }
 
 export interface FigurElement {
@@ -165,7 +165,7 @@ function logo(x: number, y: number, hoyde: number): LogoElement[] {
   return [{ type: 'logo', x, y, h: hoyde }]
 }
 
-function tekstEl(x: number, y: number, w: number, h: number, avsnitt: Avsnitt[], storrelse: number, farge = TEKST, loddrett?: 'topp' | 'midten'): TekstElement {
+function tekstEl(x: number, y: number, w: number, h: number, avsnitt: Avsnitt[], storrelse: number, farge = TEKST, loddrett?: 'topp' | 'midten' | 'bunn'): TekstElement {
   return { type: 'tekst', x, y, w, h, avsnitt, storrelse, farge, loddrett }
 }
 
@@ -367,8 +367,9 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
         type: 'kapittel',
         tittel: kapittel.tittel,
         elementer: [
-          { type: 'figur', form: 'rekt', x: 0.5, y: 2.5, w: 1.2, h: 0.06, farge: TEAL },
-          tekstEl(0.5, 2.7, 9, 1.1, [{ tekst: kapittel.tittel, fet: true, etter: 0 }], 32, MORK, 'topp'),
+          // Teksten står over linjen (nederst i boksen, så en tittel på to linjer vokser oppover).
+          tekstEl(0.5, 1.6, 9, 1.2, [{ tekst: kapittel.tittel, fet: true, etter: 0 }], 32, MORK, 'bunn'),
+          { type: 'figur', form: 'rekt', x: 0.5, y: 2.95, w: 1.2, h: 0.06, farge: TEAL },
           ...bunntekst(prosjektNavn, n),
         ],
       })
@@ -381,8 +382,8 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
           type: 'kapittel',
           tittel: seksjon.gruppe,
           elementer: [
-            { type: 'figur', form: 'rekt', x: 0.5, y: 2.5, w: 1.2, h: 0.06, farge: TEAL },
-            tekstEl(0.5, 2.7, 9, 1.1, [{ tekst: seksjon.gruppe, fet: true, etter: 0 }], 28, MORK, 'topp'),
+            tekstEl(0.5, 1.6, 9, 1.2, [{ tekst: seksjon.gruppe, fet: true, etter: 0 }], 28, MORK, 'bunn'),
+            { type: 'figur', form: 'rekt', x: 0.5, y: 2.95, w: 1.2, h: 0.06, farge: TEAL },
             ...bunntekst(prosjektNavn, n),
           ],
         })
@@ -432,7 +433,7 @@ function skrivElement(pptx: PptxGenJS, slide: PptxGenJS.Slide, e: LysbildeElemen
       hyperlink: a.lenkeTilSide ? { slide: a.lenkeTilSide, tooltip: a.tekst } : undefined,
     },
   }))
-  slide.addText(deler, { x: e.x, y: e.y, w: e.w, h: e.h, margin: 0, valign: e.loddrett === 'midten' ? 'middle' : 'top', fit: 'none', fontFace: SKRIFT })
+  slide.addText(deler, { x: e.x, y: e.y, w: e.w, h: e.h, margin: 0, valign: e.loddrett === 'midten' ? 'middle' : e.loddrett === 'bunn' ? 'bottom' : 'top', fit: 'none', fontFace: SKRIFT })
 }
 
 export async function genererRapportPptx(innhold: Rapportinnhold): Promise<Blob> {

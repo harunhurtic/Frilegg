@@ -3051,6 +3051,10 @@
   overflow: hidden;
   line-height: 1.22;
 }
+.lysbilde__tekst--bunn {
+  display: flex;
+  align-items: flex-end;
+}
 .lysbilde__tekst--midten {
   display: flex;
   align-items: center;
