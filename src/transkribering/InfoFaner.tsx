@@ -1,7 +1,7 @@
 // Fanene «Om Frilegg» og «Lisenser» i Info-dialogen.
 import { useState } from 'react'
 import { Button, Heading, Link, Paragraph } from '@digdir/designsystemet-react'
-import { ChatIcon, ChevronDownIcon, ChevronUpIcon, CoffeeFillIcon, ExternalLinkIcon, PadlockLockedIcon } from '@navikt/aksel-icons'
+import { ChatIcon, ChevronDownIcon, CodeIcon, ChevronUpIcon, CoffeeFillIcon, ExternalLinkIcon, PadlockLockedIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 
 import designsystemetLisens from '../../node_modules/@digdir/designsystemet-react/LICENSE?raw'
@@ -77,6 +77,43 @@ export function OmFane() {
           {t.info.lagetAv} (<Link href={t.info.lagetAvLenke} target="_blank" rel="noreferrer">{t.info.lagetAvLenkeTekst}</Link>).
         </Paragraph>
       </section>
+      <section className="info__seksjon">
+        <Heading level={3} data-size="2xs">{t.info.personvernTittel}</Heading>
+        <Paragraph>{t.info.personvernTekst}</Paragraph>
+      </section>
+      <section className="info__seksjon">
+        <Heading level={3} data-size="2xs">{t.info.lisensTittel}</Heading>
+        <Paragraph>{t.info.lisensTekst}</Paragraph>
+      </section>
+    </>
+  )
+}
+
+export function StottFane() {
+  return (
+    <>
+      <Heading level={3} data-size="xs">{t.info.stottFaneTittel}</Heading>
+      <Paragraph>{t.info.stottFaneIngress}</Paragraph>
+      <section className="info__seksjon">
+        <Heading level={3} data-size="2xs">{t.info.tilbakemeldingTittel}</Heading>
+        <Paragraph>{t.info.tilbakemeldingTekst}</Paragraph>
+        <a className="infoknapp" href={t.info.tilbakemeldingLenke} target="_blank" rel="noopener noreferrer">
+          <ChatIcon aria-hidden="true" />
+          {t.info.tilbakemeldingLenkeTekst}
+          <ExternalLinkIcon aria-hidden="true" />
+          <span className="skjult-visuelt">{t.info.nyFane}</span>
+        </a>
+      </section>
+      <section className="info__seksjon">
+        <Heading level={3} data-size="2xs">{t.info.kildekodeTittel}</Heading>
+        <Paragraph>{t.info.kildekodeTekst}</Paragraph>
+        <a className="infoknapp" href={t.info.kildekodeLenke} target="_blank" rel="noopener noreferrer">
+          <CodeIcon aria-hidden="true" />
+          {t.info.kildekodeLenkeTekst}
+          <ExternalLinkIcon aria-hidden="true" />
+          <span className="skjult-visuelt">{t.info.nyFane}</span>
+        </a>
+      </section>
       <section className="info__seksjon info__stott">
         <Heading level={3} data-size="2xs">{t.info.stottTittel}</Heading>
         <Paragraph>{t.info.stottTekst}</Paragraph>
@@ -89,24 +126,6 @@ export function OmFane() {
           <ExternalLinkIcon aria-hidden="true" className="kaffeknapp__ekstern" />
           <span className="skjult-visuelt">{t.info.nyFane}</span>
         </a>
-      </section>
-      <section className="info__seksjon">
-        <Heading level={3} data-size="2xs">{t.info.tilbakemeldingTittel}</Heading>
-        <Paragraph>{t.info.tilbakemeldingTekst}</Paragraph>
-        <a className="infoknapp" href={t.info.tilbakemeldingLenke} target="_blank" rel="noopener noreferrer">
-          <ChatIcon aria-hidden="true" />
-          {t.info.tilbakemeldingLenkeTekst}
-          <ExternalLinkIcon aria-hidden="true" />
-          <span className="skjult-visuelt">{t.info.nyFane}</span>
-        </a>
-      </section>
-      <section className="info__seksjon">
-        <Heading level={3} data-size="2xs">{t.info.personvernTittel}</Heading>
-        <Paragraph>{t.info.personvernTekst}</Paragraph>
-      </section>
-      <section className="info__seksjon">
-        <Heading level={3} data-size="2xs">{t.info.lisensTittel}</Heading>
-        <Paragraph>{t.info.lisensTekst}</Paragraph>
       </section>
     </>
   )
