@@ -1,11 +1,20 @@
-// Teksten på knappen mens et forslag lages (både temaforslag og funnforslag).
+// Teksten på knappen mens et forslag lages: hva som faktisk skjer nå (forbereder, grupperer, navngir/skriver, legger til), med prosent der det finnes.
 import { t } from '../i18n'
 import type { Fremdrift } from './embedding-klient'
 
-export function fremdriftTekst(f: Fremdrift): string {
+export type Forslagstype = 'temaer' | 'funn'
+
+export function fremdriftTekst(f: Fremdrift, type: Forslagstype): string {
+  const k = t.forslagFremdrift
   const prosent = f.andel === null ? null : Math.round(f.andel * 100)
-  if (f.fase === 'laster-modell') return prosent === null ? t.temaforslag.jobberRegner : t.temaforslag.jobberLaster(prosent)
-  if (f.fase === 'laster-skrivemodell') return prosent === null ? t.temaforslag.jobberRegner : t.temaforslag.jobberLasterSkriving(prosent)
-  if (f.fase === 'skriver') return f.nr && f.av ? t.temaforslag.jobberSkriver(f.nr, f.av) : t.temaforslag.jobberRegner
-  return t.temaforslag.jobberRegner
+  if (f.fase === 'lagrer') return type === 'temaer' ? k.leggerTilTemaer : k.leggerTilFunn
+  if (f.fase === 'skriver') {
+    if (!f.nr || !f.av) return type === 'temaer' ? k.navngirTemaer(null, null, null) : k.skriverFunn(null, null, null)
+    const p = Math.round(((f.nr - 1) / f.av) * 100)
+    return type === 'temaer' ? k.navngirTemaer(f.nr, f.av, p) : k.skriverFunn(f.nr, f.av, p)
+  }
+  if (f.fase === 'regner') return k.grupperer(prosent)
+  // Laster modellen (første gang fra nettleserens lager, eller lastet ned): forberedelsen før selve jobben.
+  if (f.fase === 'laster-modell') return k.forberederTemaer(prosent)
+  return type === 'temaer' ? k.forberederNavn(prosent) : k.forberederFunn(prosent)
 }

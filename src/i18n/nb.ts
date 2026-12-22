@@ -59,6 +59,17 @@ export const nb = {
     fjernValg: 'Fjern valg',
     lukk: 'Lukk',
   },
+  // Hva knappen sier mens «Foreslå temaer» og «Foreslå funn» jobber.
+  forslagFremdrift: {
+    forberederTemaer: (prosent: number | null) => (prosent === null ? 'Forbereder temaforslag …' : `Forbereder temaforslag ${prosent} %`),
+    grupperer: (prosent: number | null) => (prosent === null ? 'Grupperer kodene …' : `Grupperer kodene ${prosent} %`),
+    forberederNavn: (prosent: number | null) => (prosent === null ? 'Forbereder temanavn …' : `Forbereder temanavn ${prosent} %`),
+    navngirTemaer: (nr: number | null, av: number | null, prosent: number | null) => (nr === null ? 'Navngir temaer …' : `Navngir temaer ${nr} av ${av} · ${prosent} %`),
+    leggerTilTemaer: 'Legger til temaer …',
+    forberederFunn: (prosent: number | null) => (prosent === null ? 'Forbereder funnforslag …' : `Forbereder funnforslag ${prosent} %`),
+    skriverFunn: (nr: number | null, av: number | null, prosent: number | null) => (nr === null ? 'Skriver funn …' : `Skriver funn ${nr} av ${av} · ${prosent} %`),
+    leggerTilFunn: 'Legger til funn …',
+  },
   temaforslag: {
     knapp: 'Foreslå temaer',
     hjelp: 'Foreslår temaer ut fra kodene dine, i en ny versjon. Kjører lokalt.',
@@ -71,10 +82,6 @@ export const nb = {
     forklaringStart: 'Foreslå temaer',
     standardNavn: 'Forslag fra lokal KI-modell',
     versjonBeskrivelse: 'Temaene er foreslått ved å gruppere koder som ligner hverandre, og er et forslag som kan endres.',
-    jobberLaster: (prosent: number) => `Laster lokal KI-modell ${prosent} %`,
-    jobberRegner: 'Foreslår temaer …',
-    jobberLasterSkriving: (prosent: number) => `Laster lokal KI-modell ${prosent} %`,
-    jobberSkriver: (nr: number, av: number) => `Skriver temanavn ${nr} av ${av}`,
     ferdigTittel: 'Temaer foreslått',
     ferdigTekst: (navn: string, temaer: number, utenTema: number) =>
       `«${navn}» har ${temaer === 1 ? '1 foreslått tema' : `${temaer} foreslåtte temaer`}${utenTema > 0 ? `, og ${utenTema === 1 ? '1 kode' : `${utenTema} koder`} som ikke ligner noen andre nok står løst` : ''}. Du kan flytte og endre alt, og de andre versjonene dine er uendret.`,
@@ -1182,7 +1189,6 @@ export const nb = {
     ],
     forklaringStart: 'Foreslå funn',
     foreslaFunnHjelp: 'Foreslår flere funn ut fra temaene og sitatene. Kjører lokalt.',
-    foreslaFunnJobber: (nr: number, av: number) => `Skriver funn ${nr} av ${av}`,
     forslagMerke: 'KI-Forslag',
     forslagMerkeHjelp: 'Skrevet av en lokal KI-modell. Merket forsvinner når du redigerer funnet.',
     foreslaFerdigTittel: 'Funn foreslått',

@@ -122,7 +122,7 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
           <Tooltip content={t.funn.foreslaFunnHjelp}>
             <Button type="button" variant="secondary" data-color="brand2" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={startForesla}>
               {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
-              {foreslar ? (foreslar.fase === 'skriver' && foreslar.nr && foreslar.av ? t.funn.foreslaFunnJobber(foreslar.nr, foreslar.av) : fremdriftTekst(foreslar)) : t.funn.foreslaFunn}
+              {foreslar ? fremdriftTekst(foreslar, 'funn') : t.funn.foreslaFunn}
             </Button>
           </Tooltip>
           <Button type="button" variant="primary" onClick={onNyttFunn}>

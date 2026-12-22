@@ -45,6 +45,7 @@ export async function foreslaTemaer(prosjektId: string, navn: string, beskrivels
   const forslag = lagForslag(koder, vektorerForKoder(grunnlag, tekstVektorer))
   if (forslag.temaer.length === 0) throw new IngenTemaer()
   const navnResultat = await gaTemaeneNavn(forslag, grunnlag, onFremdrift)
+  onFremdrift({ fase: 'lagrer', andel: null })
   const { kommando, analyseId } = byggForeslaTemaerKommando(prosjektId, navn, beskrivelse, forslag)
   await hentKommandoBehandler().utfor(kommando)
   return { analyseId, navn, antallTemaer: forslag.temaer.length, antallUtenTema: forslag.utenTema.length, navnFraModell: navnResultat.alle, navnFeil: navnResultat.feil }

@@ -133,6 +133,7 @@ export async function foreslaFunn(prosjektId: string, onFremdrift: (f: Fremdrift
     })
   }
   if (forslag.length === 0) throw new IngenUtkast()
+  onFremdrift({ fase: 'lagrer', andel: null })
   // Bare sitatene et funn faktisk bruker lagres.
   const brukte = new Set(forslag.flatMap((f) => f.sitatIder))
   await hentKommandoBehandler().utfor(byggForeslaFunnKommando(prosjektId, forslag, [...nyeSitater.values()].filter((s) => brukte.has(s.id))).kommando)

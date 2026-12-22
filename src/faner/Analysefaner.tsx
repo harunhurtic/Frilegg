@@ -179,7 +179,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
             <Tooltip content={t.temaforslag.hjelp}>
               <Button type="button" variant="secondary" data-color="brand2" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={() => startForesla()}>
                 {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
-                {foreslar ? fremdriftTekst(foreslar) : t.temaforslag.knapp}
+                {foreslar ? fremdriftTekst(foreslar, 'temaer') : t.temaforslag.knapp}
               </Button>
             </Tooltip>
             <Button

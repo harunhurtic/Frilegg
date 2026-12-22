@@ -2,7 +2,7 @@
 import { normalisertSnitt } from './gruppering'
 import { Avbrutt, lagDeltWorker } from './delt-worker'
 
-export type Fase = 'laster-modell' | 'regner' | 'laster-skrivemodell' | 'skriver'
+export type Fase = 'laster-modell' | 'regner' | 'laster-skrivemodell' | 'skriver' | 'lagrer'
 export interface Fremdrift {
   fase: Fase
   /** 0–1, eller null når det ikke er kjent. */
