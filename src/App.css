@@ -1085,8 +1085,13 @@
   flex-wrap: wrap;
 }
 .merke--forslag {
-  color: var(--accent-kontrast);
-  border-color: var(--accent-border);
+  /* Fylt lilla med ikon, så det ikke ligner prioritetsmerkene (som bare har farget kant og tekst). */
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  background: #6d3fd0;
+  border-color: #6d3fd0;
 }
 .funnoversikt__gruppering {
   display: flex;
@@ -2843,7 +2848,14 @@
   min-height: 2lh;
 }
 .rapportside__nedlasting {
-  align-self: flex-end;
+  /* Valget (for kartet) til venstre og «Last ned» til høyre; knappen står øverst i raden, så den ligger likt for alle formater. */
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.rapportside__lastned {
+  margin-left: auto;
 }
 .forhandsvis__ramme {
   width: 100%;

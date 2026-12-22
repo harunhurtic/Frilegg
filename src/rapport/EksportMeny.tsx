@@ -23,6 +23,8 @@ interface Props {
   grunnlag: RapportGrunnlag
   valg: Rapportvalg
   format: Format
+  /** Visuelt kart: ta med sitatene som vises på temaene og kodene. */
+  kartMedSitater?: boolean
 }
 
 function tekstUtvalg(innhold: Rapportinnhold): string[] {
@@ -37,7 +39,7 @@ function tekstUtvalg(innhold: Rapportinnhold): string[] {
   return tekster
 }
 
-export function EksportMeny({ prosjektId, prosjektNavn, grunnlag, valg, format }: Props) {
+export function EksportMeny({ prosjektId, prosjektNavn, grunnlag, valg, format, kartMedSitater = false }: Props) {
   const [venter, setVenter] = useState<boolean>(false)
   const [funn, setFunn] = useState<PersonvernFunn[] | null>(null)
   const [laster, setLaster] = useState(false)
@@ -69,10 +71,10 @@ export function EksportMeny({ prosjektId, prosjektNavn, grunnlag, valg, format }
           lastNedFil(genererXlsx(await hentXlsxArk(prosjektId)), filnavn('data.xlsx'))
           break
         case 'kart-png':
-          lastNedFil(await genererLerretPng(byggLerretSvg(await hentLerretData(prosjektId))), filnavn('visuelt-kart.png'))
+          lastNedFil(await genererLerretPng(byggLerretSvg(await hentLerretData(prosjektId), { medSitater: kartMedSitater })), filnavn('visuelt-kart.png'))
           break
         case 'kart-pdf':
-          lastNedFil(await genererLerretPdf(byggLerretSvg(await hentLerretData(prosjektId))), filnavn('visuelt-kart.pdf'))
+          lastNedFil(await genererLerretPdf(byggLerretSvg(await hentLerretData(prosjektId), { medSitater: kartMedSitater })), filnavn('visuelt-kart.pdf'))
           break
       }
     } catch (e) {

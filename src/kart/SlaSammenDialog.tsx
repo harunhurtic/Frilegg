@@ -5,6 +5,7 @@ import { t } from '../i18n'
 import { hentKommandoBehandler } from '../core/commands'
 import { byggSlaSammenTemaerKommando, byggReposisjonerTemaKommando, type SlaSammenKilde } from '../core/tema-struktur-kommandoer'
 import { hentSitatIderForTema } from '../data/sitat-repo'
+import { tellSitaterITemaer } from '../data/tema-repo'
 import { finnDuplikateKodenavnVedSammenslaing } from './kart-modell'
 import type { Kode, Tema } from '../domain/types'
 import { Button, Field, Label, Paragraph, Textarea, Textfield } from '@digdir/designsystemet-react'
@@ -30,13 +31,20 @@ export function SlaSammenDialog({ prosjektId, kildeTemaer, alleTemaer, alleKoder
     )
   }, [kildeTemaer])
 
+  // Sitatene som følger med: utsagn kodet med kodene i temaene (og undertemaene), og utsagn knyttet til dem for hånd.
+  const [totaltAntallSitater, setTotaltAntallSitater] = useState(0)
+  useEffect(() => {
+    const ider = new Set(kildeTemaer.map((tm) => tm.id))
+    for (const u of alleTemaer) if (u.overordnetTemaId && ider.has(u.overordnetTemaId)) ider.add(u.id)
+    void tellSitaterITemaer([...ider]).then(setTotaltAntallSitater)
+  }, [kildeTemaer, alleTemaer])
+
   const forhandsvisning = kildeTemaer.map((tema) => ({
     tema,
     koder: alleKoder.filter((k) => k.temaId === tema.id),
     undertemaer: alleTemaer.filter((t) => t.overordnetTemaId === tema.id),
   }))
   const duplikater = finnDuplikateKodenavnVedSammenslaing(forhandsvisning)
-  const totaltAntallSitater = new Set(forhandsvisning.flatMap((f) => sitatIderPerTema.get(f.tema.id) ?? [])).size
 
   async function bekreft() {
     if (!navn.trim()) return

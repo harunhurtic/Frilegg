@@ -5,7 +5,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { jsPDF } from 'jspdf'
-import { ChevronDownIcon, ChevronUpIcon, HashtagIcon, HexagonGridIcon } from '@navikt/aksel-icons'
+import { HashtagIcon, HexagonGridIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 import { finnIkon, type IkonKomponent } from '../components/ikonvalg-data'
 import type { Kode, Memo, Tema } from '../domain/types'
@@ -106,7 +106,6 @@ const AKSENT = '#0B6259'
 const NEUTRAL_BAKGRUNN = '#eceff3'
 const INFO_BAKGRUNN = '#dbe9f7'
 const INFO_TEKST = '#1e4a7a'
-const LILLA = '#573874'
 
 /** Et Aksel-ikon som innebygd SVG på gitt sted og størrelse (samme ikoner som på lerretet). */
 function ikon(Komponent: IkonKomponent | typeof HexagonGridIcon, x: number, y: number, storrelse: number, farge: string): string {
@@ -152,15 +151,7 @@ function utdragSvg(utdrag: LerretUtdrag[], antall: number, x: number, y: number,
   return { svg, hoyde: Math.max(0, dy - 8) }
 }
 
-/** Tekstknappen «Vis alle N …» med pil, som under utdragene på lerretet. */
-function tekstknapp(tekst: string, x: number, y: number, opp = false): { svg: string; hoyde: number } {
-  return {
-    svg: ikon(opp ? ChevronUpIcon : ChevronDownIcon, x, y + 4, 16, AKSENT) + tekstLinjer([tekst], x + 22, y + 17, 13, AKSENT, { fet: true }),
-    hoyde: 24,
-  }
-}
-
-function temakort(tema: Tema, data: LerretData, overordnet: Tema | undefined): Tegning {
+function temakort(tema: Tema, data: LerretData, overordnet: Tema | undefined, valg: LerretValg): Tegning {
   const x = tema.posisjonX
   const y = tema.posisjonY
   const farge = tema.farge || AKSENT
@@ -187,9 +178,8 @@ function temakort(tema: Tema, data: LerretData, overordnet: Tema | undefined): T
   // Koder som merkelapper med kodens merke
   const koder = data.koder.filter((k) => k.temaId === tema.id)
   if (koder.length === 0) {
-    svg += `<rect x="${x + 18}" y="${y + dy}" width="${indre}" height="38" rx="8" fill="none" stroke="#b6bcc7" stroke-width="1.5" stroke-dasharray="5 4"/>`
-    svg += `<text x="${x + 18 + indre / 2}" y="${y + dy + 24}" text-anchor="middle" font-family="${SKRIFT}" font-size="13" fill="${DEMPET}">Dra koder hit</text>`
-    dy += 38
+    // Ingen plassholder («Dra koder hit»): kartet er et bilde, og kan ikke tas imot koder.
+    dy -= gap
   } else {
     let kx = 0
     let ky = dy
@@ -230,24 +220,12 @@ function temakort(tema: Tema, data: LerretData, overordnet: Tema | undefined): T
   }
   dy = my + 24
 
-  // Ett utdrag, som på lerretet, og knappene under
-  if (alleUtdrag.length > 0) {
+  // Sitatene vises bare når de er valgt med (alle, ikke bare ett), og uten knapper som «Vis alle»: kartet er et bilde.
+  if (valg.medSitater && alleUtdrag.length > 0) {
     dy += gap
-    const u = utdragSvg(alleUtdrag, 1, x + 18, y + dy, indre, farge)
+    const u = utdragSvg(alleUtdrag, alleUtdrag.length, x + 18, y + dy, indre, farge)
     svg += u.svg
     dy += u.hoyde
-    if (alleUtdrag.length > 1) {
-      dy += 4
-      const k = tekstknapp(t.lerret.visAlleUtdrag(alleUtdrag.length), x + 18, y + dy)
-      svg += k.svg
-      dy += k.hoyde
-    }
-  }
-  if (fremhevede > 0) {
-    dy += gap - 4
-    const k = tekstknapp(t.lerret.temaKort.visSitater(fremhevede), x + 18, y + dy)
-    svg += k.svg
-    dy += k.hoyde
   }
   const h = dy + 18
   // Hvit bunn under, så linjene til undertemaene ikke skinner gjennom kortet.
@@ -255,7 +233,7 @@ function temakort(tema: Tema, data: LerretData, overordnet: Tema | undefined): T
   return { svg: kort + svg, x, y, b: TEMA_BREDDE, h }
 }
 
-function kodekort(kode: Kode, data: LerretData, x: number, y: number): Tegning {
+function kodekort(kode: Kode, data: LerretData, x: number, y: number, valg: LerretValg): Tegning {
   const pad = 12
   const venstre = x + 6 + pad
   const indre = KODE_BREDDE - 6 - pad * 2
@@ -271,25 +249,14 @@ function kodekort(kode: Kode, data: LerretData, x: number, y: number): Tegning {
     dy += eks.length * 18 + 8
   }
   const utdrag = data.utdragPerKode.get(kode.id) ?? []
-  if (utdrag.length > 0) {
-    const u = utdragSvg(utdrag, 2, venstre, y + dy, indre, kode.farge)
+  if (valg.medSitater && utdrag.length > 0) {
+    const u = utdragSvg(utdrag, utdrag.length, venstre, y + dy, indre, kode.farge)
     svg += u.svg
     dy += u.hoyde + 8
-    if (utdrag.length > 2) {
-      const k = tekstknapp(t.lerret.visAlleUtdrag(utdrag.length), venstre, y + dy)
-      svg += k.svg
-      dy += k.hoyde + 8
-    }
   }
   const mk = merkelapp(t.lerret.kodeKort.utdrag(utdrag.length), venstre, y + dy, 'neutral')
   svg += mk.svg
-  dy += 24 + 8
-  // «Gjør til tema»: lilla knapp med omriss, som på lerretet
-  const knappTekst = t.lerret.kodeKort.gjorTilTema
-  const kb = Math.ceil(bredde(knappTekst, 13, true)) + 16 + 20 + 8
-  svg += `<rect x="${venstre}" y="${y + dy}" width="${kb}" height="32" rx="6" fill="#ffffff" stroke="${LILLA}"/>`
-  svg += ikon(HexagonGridIcon, venstre + 10, y + dy + 8, 16, LILLA) + tekstLinjer([knappTekst], venstre + 32, y + dy + 20, 13, LILLA, { fet: true })
-  dy += 32
+  dy += 24
   const h = dy + pad
   const klipp = `klipp-${kode.id.replace(/[^a-zA-Z0-9_-]/g, '')}`
   const kort = `<clipPath id="${klipp}"><rect x="${x}" y="${y}" width="${KODE_BREDDE}" height="${h}" rx="12"/></clipPath><rect x="${x}" y="${y}" width="${KODE_BREDDE}" height="${h}" rx="12" fill="#ffffff"/><rect x="${x}" y="${y}" width="6" height="${h}" fill="${kode.farge}" clip-path="url(#${klipp})"/><rect x="${x + 0.5}" y="${y + 0.5}" width="${KODE_BREDDE - 1}" height="${h - 1}" rx="11.5" fill="none" stroke="${KANT}"/>`
@@ -310,20 +277,25 @@ function notatkort(memo: Memo, x: number, y: number): Tegning {
  * utdrag, frie koder, notater i sin farge og linjene mellom tema og undertema —
  * på lagret posisjon, så kartet ser ut som lerretet, uansett hvor det er zoomet.
  */
-export function byggLerretSvg(data: LerretData): string {
+export interface LerretValg {
+  /** Ta med sitatene som vises på temaene og kodene (alle), ellers bare antallet. */
+  medSitater?: boolean
+}
+
+export function byggLerretSvg(data: LerretData, valg: LerretValg = {}): string {
   const tegninger: Tegning[] = []
   const frieKoder = data.koder.filter((k) => k.temaId === null)
   const uten = frieKoder.filter((k) => k.posisjonX === null || k.posisjonY === null)
   const temaTegning = new Map<string, Tegning>()
 
   for (const tema of data.temaer) {
-    const t = temakort(tema, data, data.temaer.find((o) => o.id === tema.overordnetTemaId))
+    const t = temakort(tema, data, data.temaer.find((o) => o.id === tema.overordnetTemaId), valg)
     temaTegning.set(tema.id, t)
     tegninger.push(t)
   }
   for (const kode of frieKoder) {
     const p = kode.posisjonX !== null && kode.posisjonY !== null ? { x: kode.posisjonX, y: kode.posisjonY } : standardKodePosisjon(Math.max(0, uten.findIndex((k) => k.id === kode.id)))
-    tegninger.push(kodekort(kode, data, p.x, p.y))
+    tegninger.push(kodekort(kode, data, p.x, p.y, valg))
   }
   for (const memo of data.memoer) {
     if (memo.objektType !== 'lerret' || memo.posisjonX === null || memo.posisjonY === null) continue

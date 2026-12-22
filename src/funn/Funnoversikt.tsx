@@ -168,7 +168,10 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
                     {f.tittel}
                     {f.opphav === 'ki' && (
                       <Tooltip content={t.funn.forslagMerkeHjelp}>
-                        <span className="merke merke--forslag">{t.funn.forslagMerke}</span>
+                        <span className="merke merke--forslag">
+                          <SparklesIcon aria-hidden="true" />
+                          {t.funn.forslagMerke}
+                        </span>
                       </Tooltip>
                     )}
                   </strong>

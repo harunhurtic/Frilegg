@@ -66,11 +66,11 @@ function Regneark({ prosjektId }: { prosjektId: string }) {
   )
 }
 
-function Kart({ prosjektId }: { prosjektId: string }) {
+function Kart({ prosjektId, medSitater }: { prosjektId: string; medSitater: boolean }) {
   const [svg, setSvg] = useState<string | null>(null)
   useEffect(() => {
-    hentLerretData(prosjektId).then((d) => setSvg(byggLerretSvg(d)))
-  }, [prosjektId])
+    hentLerretData(prosjektId).then((d) => setSvg(byggLerretSvg(d, { medSitater })))
+  }, [prosjektId, medSitater])
   if (!svg) return <p aria-busy="true">{t.rapport.laster}</p>
   const tom = !/<rect x="[^"]+" y="[^"]+" width="\d+" height="\d+" rx="(12|10|8)"/.test(svg)
   return (
@@ -87,9 +87,10 @@ interface Props {
   format: Format
   innhold: Rapportinnhold
   prosjektId: string
+  kartMedSitater: boolean
 }
 
-export function FormatForhandsvisning({ format, innhold, prosjektId }: Props) {
+export function FormatForhandsvisning({ format, innhold, prosjektId, kartMedSitater }: Props) {
   const html = useMemo(() => (format === 'html' ? genererRapportHtml(innhold) : ''), [format, innhold])
   const markdown = useMemo(() => (format === 'markdown' ? genererRapportMarkdown(innhold) : ''), [format, innhold])
   const lysbilder = useMemo(() => (format === 'pptx' ? byggLysbilder(innhold) : []), [format, innhold])
@@ -98,7 +99,7 @@ export function FormatForhandsvisning({ format, innhold, prosjektId }: Props) {
   if (format === 'html') return <iframe className="forhandsvis__ramme" title={t.rapport.nettsideForhandsvisning} sandbox="" srcDoc={html} />
   if (format === 'markdown') return <pre className="forhandsvis__kode" tabIndex={0} aria-label={t.rapport.markdownForhandsvisning}>{markdown}</pre>
   if (format === 'xlsx') return <Regneark prosjektId={prosjektId} />
-  if (format === 'kart-png' || format === 'kart-pdf') return <Kart prosjektId={prosjektId} />
+  if (format === 'kart-png' || format === 'kart-pdf') return <Kart prosjektId={prosjektId} medSitater={kartMedSitater} />
   return (
     <ol className="forhandsvis__lysbilder" aria-label={t.rapport.lysbilder}>
       {lysbilder.map((b, i) => (

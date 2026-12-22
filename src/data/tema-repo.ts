@@ -46,6 +46,31 @@ export async function hentTemaer(prosjektId: string): Promise<Tema[]> {
   return rader.map(tilTema)
 }
 
+/**
+ * Antall ulike sitater (kodede utsagn) som hører til temaene: utsagn kodet med kodene i dem, og utsagn som er knyttet til temaene for hånd.
+ * Brukes når temaer slås sammen, så tallet stemmer med sitatene som vises på temakortene.
+ */
+export async function tellSitaterITemaer(temaIder: string[]): Promise<number> {
+  if (temaIder.length === 0) return 0
+  const plassholdere = temaIder.map(() => '?').join(', ')
+  const rader = await hentDb().select<{ antall: number }>(
+    `SELECT COUNT(*) AS antall FROM (
+       SELECT seg.id AS id
+       FROM segment_kode sk
+       JOIN segment seg ON seg.id = sk.segment_id AND seg.slettet = 0
+       JOIN kode k ON k.id = sk.kode_id AND k.slettet = 0
+       JOIN analyse_kode ak ON ak.kode_id = k.id AND ak.analyse_id = ? AND ak.tema_id IN (${plassholdere})
+       UNION
+       SELECT si.segment_id AS id
+       FROM sitat_tema st
+       JOIN sitat si ON si.id = st.sitat_id AND si.slettet = 0
+       WHERE st.tema_id IN (${plassholdere})
+     )`,
+    [hentAktivAnalyseId(), ...temaIder, ...temaIder],
+  )
+  return rader[0]?.antall ?? 0
+}
+
 export interface TemaTelling {
   totalt: number
   perDeltaker: Record<string, number>

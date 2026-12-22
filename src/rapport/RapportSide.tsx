@@ -2,7 +2,7 @@
 // (høyre), og last ned. Rapporten bygges automatisk av temaene, sitatene og
 // undertemaene i prosjektet — ingenting settes sammen for hånd.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Field, Heading, Label, Paragraph, Select, ToggleGroup } from '@digdir/designsystemet-react'
+import { Checkbox, Field, Heading, Label, Paragraph, Select, ToggleGroup } from '@digdir/designsystemet-react'
 import { hentAktivAnalyseId, settAktivAnalyseId } from '../core/analyse-kontekst'
 import { sikreAnalyser } from '../data/analyse-repo'
 import { ANALYSE_LAGRINGSNOKKEL } from '../faner/Analysefaner'
@@ -27,6 +27,7 @@ export function RapportSide({ prosjektId, prosjektNavn, versjon }: Props) {
   const forrigeAntallFunn = useRef<number | null>(null)
   const forrigeFremhevede = useRef<Set<string> | null>(null)
   const [format, setFormat] = useState<Format>('pdf')
+  const [kartMedSitater, setKartMedSitater] = useState(false)
   const [analyser, setAnalyser] = useState<Analyse[]>([])
   const [analyseId, setAnalyseId] = useState(hentAktivAnalyseId())
   const [lesPaaNytt, setLesPaaNytt] = useState(0)
@@ -130,10 +131,20 @@ export function RapportSide({ prosjektId, prosjektNavn, versjon }: Props) {
               {!formatInfo(format).brukerValg && ` · ${t.rapport.gjelderHeleProsjektet}`}
             </Paragraph>
             <div className="rapportside__nedlasting">
-              <EksportMeny prosjektId={prosjektId} prosjektNavn={prosjektNavn} grunnlag={grunnlag} valg={bygge} format={format} />
+              {(format === 'kart-png' || format === 'kart-pdf') && (
+                <Checkbox
+                  checked={kartMedSitater}
+                  onChange={(e) => setKartMedSitater(e.target.checked)}
+                  label={t.rapport.kartMedSitater}
+                  description={t.rapport.kartMedSitaterHjelp}
+                />
+              )}
+              <div className="rapportside__lastned">
+                <EksportMeny prosjektId={prosjektId} prosjektNavn={prosjektNavn} grunnlag={grunnlag} valg={bygge} format={format} kartMedSitater={kartMedSitater} />
+              </div>
             </div>
           </div>
-          <FormatForhandsvisning format={format} innhold={innhold} prosjektId={prosjektId} />
+          <FormatForhandsvisning format={format} innhold={innhold} prosjektId={prosjektId} kartMedSitater={kartMedSitater} />
         </section>
       </div>
     </div>
