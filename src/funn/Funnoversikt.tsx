@@ -165,8 +165,9 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
             {(grupper.get(navn) ?? []).map((f) => (
               <li key={f.id} className="funnkort">
                 <div className="funnkort__header">
-                  <strong>
-                    {f.tittel}
+                  {/* Merkene står over tittelen, så lange titler brytes fritt og merkene aldri havner utenfor kortet. */}
+                  <div className="funnkort__merker">
+                    <span className={`merke merke--prioritet-${f.prioritet}`}>{t.funn.prioritetNavn[f.prioritet]}</span>
                     {f.opphav === 'ki' && (
                       <Tooltip content={t.funn.forslagMerkeHjelp}>
                         <span className="merke merke--forslag">
@@ -175,8 +176,8 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
                         </span>
                       </Tooltip>
                     )}
-                  </strong>
-                  <span className={`merke merke--prioritet-${f.prioritet}`}>{t.funn.prioritetNavn[f.prioritet]}</span>
+                  </div>
+                  <strong className="funnkort__tittel">{f.tittel}</strong>
                 </div>
                 {f.innsikt && <p className="funnkort__innsikt">{f.innsikt}</p>}
                 <p className="funnkort__meta">

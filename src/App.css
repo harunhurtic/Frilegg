@@ -1119,11 +1119,30 @@
   flex-direction: column;
   gap: 8px;
 }
+.funnkort {
+  min-width: 0;
+}
 .funnkort__header {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 8px;
+  min-width: 0;
+}
+.funnkort__merker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.funnkort__merker .merke {
+  margin-left: 0;
+  white-space: nowrap;
+}
+.funnkort__tittel {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .funnkort__innsikt {
   margin: 0;

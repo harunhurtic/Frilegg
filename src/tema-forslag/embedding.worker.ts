@@ -9,23 +9,43 @@ interface Melding {
 
 const BIT = 8
 
+// Modellen leses inn én gang og beholdes så lenge workeren lever, så neste forslag slipper å laste den på nytt.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let motorLofte: Promise<any> | null = null
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function hentMotor(): Promise<any> {
+  if (!motorLofte) {
+    motorLofte = lastMotor().catch((e) => {
+      motorLofte = null
+      throw e
+    })
+  }
+  return motorLofte
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function lastMotor(): Promise<any> {
+  const { pipeline } = await lastTransformers()
+  const filer = new Map<string, { loaded: number; total: number }>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (pipeline as any)('feature-extraction', TEMAFORSLAG_MODELL, {
+    device: 'wasm',
+    dtype: 'q8',
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    progress_callback: (d: any) => {
+      if (d.status === 'progress' && d.file) {
+        filer.set(d.file, { loaded: d.loaded ?? 0, total: d.total ?? 0 })
+        const sum = [...filer.values()].reduce((s, f) => ({ loaded: s.loaded + f.loaded, total: s.total + f.total }), { loaded: 0, total: 0 })
+        self.postMessage({ type: 'fremdrift', fase: 'laster-modell', andel: sum.total > 0 ? sum.loaded / sum.total : null })
+      }
+    },
+  })
+}
+
 self.onmessage = async (ev: MessageEvent<Melding>) => {
   try {
-    const { pipeline } = await lastTransformers()
-    const filer = new Map<string, { loaded: number; total: number }>()
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const motor = await (pipeline as any)('feature-extraction', TEMAFORSLAG_MODELL, {
-      device: 'wasm',
-      dtype: 'q8',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      progress_callback: (d: any) => {
-        if (d.status === 'progress' && d.file) {
-          filer.set(d.file, { loaded: d.loaded ?? 0, total: d.total ?? 0 })
-          const sum = [...filer.values()].reduce((s, f) => ({ loaded: s.loaded + f.loaded, total: s.total + f.total }), { loaded: 0, total: 0 })
-          self.postMessage({ type: 'fremdrift', fase: 'laster-modell', andel: sum.total > 0 ? sum.loaded / sum.total : null })
-        }
-      },
-    })
+    const motor = await hentMotor()
     const { tekster } = ev.data
     const vektorer: number[][] = []
     self.postMessage({ type: 'fremdrift', fase: 'regner', andel: 0 })

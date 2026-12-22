@@ -1,5 +1,6 @@
 // Henter vektorene for en liste tekster: fra modellen i en worker, eller (bare i tester) fra en enkel lokal motor som ikke trenger modellen.
 import { normalisertSnitt } from './gruppering'
+import { Avbrutt, lagDeltWorker } from './delt-worker'
 
 export type Fase = 'laster-modell' | 'regner' | 'laster-skrivemodell' | 'skriver'
 export interface Fremdrift {
@@ -38,7 +39,9 @@ export function testVektor(tekst: string): number[] {
   return normalisertSnitt([v])
 }
 
-export class Avbrutt extends Error {}
+export { Avbrutt }
+
+const embeddingWorker = lagDeltWorker(() => new Worker(new URL('./embedding.worker.ts', import.meta.url), { type: 'module' }))
 
 export function beregnVektorer(tekster: string[], onFremdrift: (f: Fremdrift) => void, signal?: AbortSignal): Promise<number[][]> {
   if (erTestmodus()) {
@@ -54,28 +57,13 @@ export function beregnVektorer(tekster: string[], onFremdrift: (f: Fremdrift) =>
       })
     })
   }
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./embedding.worker.ts', import.meta.url), { type: 'module' })
-    const rydd = () => worker.terminate()
-    signal?.addEventListener('abort', () => {
-      rydd()
-      reject(new Avbrutt())
-    })
-    worker.onmessage = (ev: MessageEvent<{ type: string; fase?: Fase; andel?: number | null; vektorer?: number[][]; melding?: string }>) => {
-      const m = ev.data
-      if (m.type === 'fremdrift') onFremdrift({ fase: m.fase!, andel: m.andel ?? null })
-      else if (m.type === 'ferdig') {
-        rydd()
-        resolve(m.vektorer!)
-      } else if (m.type === 'feil') {
-        rydd()
-        reject(new Error(m.melding))
-      }
-    }
-    worker.onerror = (e) => {
-      rydd()
-      reject(new Error(e.message || 'Modellen kunne ikke startes'))
-    }
-    worker.postMessage({ tekster })
-  })
+  return embeddingWorker.kjor<number[][]>(
+    { tekster },
+    (m, ferdig, feil) => {
+      if (m.type === 'fremdrift') onFremdrift({ fase: m.fase as Fase, andel: m.andel ?? null })
+      else if (m.type === 'ferdig') ferdig(m.vektorer)
+      else if (m.type === 'feil') feil(new Error(m.melding))
+    },
+    signal,
+  )
 }
