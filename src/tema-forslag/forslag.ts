@@ -1,7 +1,7 @@
 // Tema-forslag: hvilke tekster som beskriver en kode, og hvordan grupperingen gjøres om til temaer. Temaene får navn etter koden som ligger nærmest
 // midten i gruppen, og kodene som står alene får ikke noe tema. Ingen ny tekst lages.
 import type { Kode } from '../domain/types'
-import { foreslaAntallTemaer, grupper, normalisertSnitt, sentralIndeks, sentrer } from './gruppering'
+import { grupper, normalisertSnitt, sentralIndeks, sentrer, velgAntallTemaer } from './gruppering'
 
 /** Modellen som regner ut vektorene (flerspråklig, MIT-lisens), kjørt lokalt i nettleseren. */
 export const TEMAFORSLAG_MODELL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'
@@ -48,9 +48,12 @@ export interface Temaforslag {
   utenTema: string[]
 }
 
-export function lagForslag(koder: Kode[], rawVektorer: number[][], antallTemaer: number = foreslaAntallTemaer(koder.length)): Temaforslag {
-  if (koder.length < 4 || antallTemaer < 1) return { temaer: [], utenTema: koder.map((k) => k.id) }
+/** Antall temaer velges automatisk ut fra hva som skiller kodene best, med mindre `antallTemaer` oppgis. */
+export function lagForslag(koder: Kode[], rawVektorer: number[][], antallTemaer?: number): Temaforslag {
+  if (koder.length < 4) return { temaer: [], utenTema: koder.map((k) => k.id) }
   const kodeVektorer = sentrer(rawVektorer)
+  antallTemaer = antallTemaer ?? velgAntallTemaer(kodeVektorer)
+  if (antallTemaer < 1) return { temaer: [], utenTema: koder.map((k) => k.id) }
   const grupperte = grupper(kodeVektorer, antallTemaer)
   const temaer: ForeslattTema[] = []
   const utenTema: string[] = []

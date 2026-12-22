@@ -30,12 +30,6 @@ export function sentrer(vektorer: ArrayLike<number>[]): number[][] {
   return vektorer.map((v) => normalisertSnitt([Array.from(v, (x, d) => x - snitt[d])]))
 }
 
-/** Hvor mange temaer som er et fornuftig utgangspunkt for så mange koder (0 når det er for få til å gruppere). */
-export function foreslaAntallTemaer(antallKoder: number): number {
-  if (antallKoder < 4) return 0
-  return Math.max(2, Math.min(12, Math.round(Math.sqrt(antallKoder * 0.8))))
-}
-
 /**
  * Slår sammen de to gruppene som ligner mest (gjennomsnittlig likhet mellom alle par), om og om igjen, til det er `antall` grupper igjen.
  * Gir gruppene som lister av indekser, største gruppe først, og indeksene i hver gruppe i opprinnelig rekkefølge.
@@ -82,6 +76,42 @@ export function sentralIndeks(medlemmer: number[], vektorer: ArrayLike<number>[]
     if (sum > besteSum) {
       besteSum = sum
       beste = i
+    }
+  }
+  return beste
+}
+
+/** Hvor godt en inndeling i grupper passer (silhuettmål, -1 til 1): høyt når hver kode ligner sin egen gruppe mer enn nærmeste andre gruppe. */
+export function silhuett(vektorer: ArrayLike<number>[], grupper: number[][]): number {
+  const n = vektorer.length
+  if (n < 2 || grupper.length < 2) return -1
+  const avstand = (i: number, j: number) => 1 - likhet(vektorer[i], vektorer[j])
+  let sum = 0
+  for (const g of grupper) {
+    for (const i of g) {
+      if (g.length === 1) continue // en kode alene får verdi 0
+      const a = g.filter((j) => j !== i).reduce((s, j) => s + avstand(i, j), 0) / (g.length - 1)
+      const b = Math.min(...grupper.filter((h) => h !== g).map((h) => h.reduce((s, j) => s + avstand(i, j), 0) / h.length))
+      sum += (b - a) / Math.max(a, b, 1e-9)
+    }
+  }
+  return sum / n
+}
+
+/**
+ * Velger selv hvor mange temaer som passer best med kodene: prøver 2 til 12 grupper (høyst halvparten så mange som koder) og tar inndelingen
+ * som skiller kodene best (høyest silhuettmål). Gir 0 når det er for få koder (under fire) til å gruppere.
+ */
+export function velgAntallTemaer(vektorer: ArrayLike<number>[]): number {
+  const n = vektorer.length
+  if (n < 4) return 0
+  let beste = 2
+  let besteVerdi = -Infinity
+  for (let k = 2; k <= Math.max(2, Math.min(12, Math.floor(n / 2))); k++) {
+    const verdi = silhuett(vektorer, grupper(vektorer, k))
+    if (verdi > besteVerdi + 1e-9) {
+      besteVerdi = verdi
+      beste = k
     }
   }
   return beste

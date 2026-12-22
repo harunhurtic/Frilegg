@@ -10,7 +10,6 @@ import { hentSegmenterForProsjekt } from '../data/segment-repo'
 import type { Kode } from '../domain/types'
 import { Avbrutt, beregnVektorer, type Fremdrift } from './embedding-klient'
 import { lagForslag, TEMAFORSLAG_STORRELSE_MB, tekstForKode, vektorerForKoder, type KodeMedUtdrag, type Temaforslag } from './forslag'
-import { foreslaAntallTemaer } from './gruppering'
 import { byggForeslaTemaerKommando } from './forslag-kommando'
 
 interface Props {
@@ -27,7 +26,6 @@ export function ForeslaaTemaerDialog({ prosjektId, onLukk, onFerdig }: Props) {
   const [koder, setKoder] = useState<Kode[] | null>(null)
   const [utdragPerKode, setUtdragPerKode] = useState<Map<string, string[]>>(new Map())
   const [tilstand, setTilstand] = useState<Tilstand>('start')
-  const [antall, setAntall] = useState(0)
   const [navn, setNavn] = useState<string>(f.standardNavn)
   const [fremdrift, setFremdrift] = useState<Fremdrift | null>(null)
   const [forslag, setForslag] = useState<Temaforslag | null>(null)
@@ -44,7 +42,6 @@ export function ForeslaaTemaerDialog({ prosjektId, onLukk, onFerdig }: Props) {
       for (const s of segmenter) for (const kode of s.koder) kart.set(kode.id, [...(kart.get(kode.id) ?? []), s.tekstutdrag])
       setUtdragPerKode(kart)
       setKoder(k)
-      setAntall(foreslaAntallTemaer(k.length))
     })()
     return () => {
       avbrutt = true
@@ -66,7 +63,7 @@ export function ForeslaaTemaerDialog({ prosjektId, onLukk, onFerdig }: Props) {
       const grunnlag: KodeMedUtdrag[] = koder.map((kode) => ({ kode, utdrag: utdragPerKode.get(kode.id) ?? [] }))
       const tekster = grunnlag.flatMap(tekstForKode)
       const tekstVektorer = await beregnVektorer(tekster, setFremdrift, styring.signal)
-      setForslag(lagForslag(koder, vektorerForKoder(grunnlag, tekstVektorer), antall))
+      setForslag(lagForslag(koder, vektorerForKoder(grunnlag, tekstVektorer)))
       setTilstand('resultat')
     } catch (e) {
       if (e instanceof Avbrutt) return
@@ -98,7 +95,7 @@ export function ForeslaaTemaerDialog({ prosjektId, onLukk, onFerdig }: Props) {
   const handlinger =
     tilstand === 'start' ? (
       <>
-        <Button type="button" variant="primary" disabled={!koder || faaKoder || antall < 1} onClick={() => void kjor()}>
+        <Button type="button" variant="primary" disabled={!koder || faaKoder} onClick={() => void kjor()}>
           {f.foreslaKnapp}
         </Button>
         <Button type="button" variant="secondary" onClick={lukk}>
@@ -148,7 +145,6 @@ export function ForeslaaTemaerDialog({ prosjektId, onLukk, onFerdig }: Props) {
               <>
                 <Paragraph data-size="sm">{f.grunnlag(koder.length, [...utdragPerKode.values()].reduce((s, u) => s + u.length, 0))}</Paragraph>
                 <div className="temaforslag__felt">
-                  <Textfield label={f.antallTemaer} description={f.antallHjelp} type="number" min={2} max={Math.max(2, Math.floor(koder.length / 2))} value={String(antall)} onChange={(e) => setAntall(Math.max(1, Number(e.target.value) || 1))} />
                   <Textfield label={f.versjonsnavn} value={navn} onChange={(e) => setNavn(e.target.value)} />
                 </div>
               </>
