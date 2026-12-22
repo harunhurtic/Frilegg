@@ -1093,18 +1093,40 @@
   color: var(--ds-color-brand2-text-default);
   font-weight: 500;
   overflow: hidden;
+  /* Samme høyde som knappen den erstatter (ingen hopp når forslaget starter). */
+  box-sizing: border-box;
+  height: 48px;
 }
 .forslagknapp__tekst {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 0 14px;
-  min-height: 46px;
+  min-height: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .forslagknapp__tekst {
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 0.9rem;
+  }
+}
+.forslagknapp__tekst svg,
+.forslagknapp__tekst [role='img'] {
+  flex: none;
 }
 .forslagknapp__avbryt {
+  flex: none;
+  width: 46px;
+  min-width: 46px;
+  height: 100%;
+  padding: 0;
   border-radius: 0;
   border-left: 1px solid var(--ds-color-brand2-border-default);
-  min-height: 46px;
+  min-height: 0;
 }
 .temaforslag__forklaring {
   display: flex;

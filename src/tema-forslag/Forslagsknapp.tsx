@@ -28,7 +28,7 @@ export function Forslagsknapp({ type, tekst, hjelp, fremdrift, onStart, onAvbryt
   return (
     <div className="forslagknapp" role="group" aria-label={tekst} aria-busy="true">
       <span className="forslagknapp__tekst" role="status">
-        <Spinner aria-hidden="true" />
+        <Spinner aria-hidden="true" data-size="sm" />
         {fremdriftTekst(fremdrift, type)}
       </span>
       {fremdrift.fase !== 'lagrer' && (
