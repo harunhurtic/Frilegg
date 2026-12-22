@@ -1208,6 +1208,9 @@ export const nb = {
     tittelFelt: 'Tittel',
     innsiktFelt: 'Oppsummering av funn',
     kategoriFelt: 'Kategori',
+    ingenKategori: 'Ingen kategori',
+    nyKategori: 'Ny kategori …',
+    nyKategoriNavn: 'Navn på ny kategori',
     kategoriPlaceholder: 'F.eks. Brukervennlighet, Tillit, Motivasjon',
     prioritetFelt: 'Prioritet',
     prioritetNavn: {

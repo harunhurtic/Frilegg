@@ -381,6 +381,8 @@
   justify-content: center;
   gap: 6px;
   padding: 6px 10px;
+  /* Den høyeste bredden gjelder hele menyen (med polstring), så den aldri blir bredere enn plassen ved siden av verktøylinjen. */
+  box-sizing: border-box;
   /* Akkurat så bred som innholdet; left:50% ville ellers halvert tilgjengelig bredde og brutt knappene i to rader. */
   width: max-content;
   max-width: calc(100% - 380px);

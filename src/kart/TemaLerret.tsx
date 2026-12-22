@@ -803,8 +803,8 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
                 {t.lerret.handlinger.somUndertema(valgteTemaer[1].navn, valgteTemaer[0].navn)}
               </Button>
             )}
-          {/* Foreslår nye temaer ut fra kodene i de valgte temaene, i en ny versjon. */}
-          {valgteTemaer.length >= 2 && valgteKoder.length === 0 && (
+          {/* Foreslår nye temaer ut fra de valgte kodene og kodene i de valgte temaene, i en ny versjon. */}
+          {(valgteKoder.length > 0 || valgteTemaer.length >= 2) && valgteNotater.length === 0 && (
             <Button
               type="button"
               variant="secondary"
@@ -812,7 +812,8 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
               data-size="sm"
               onClick={() => {
                 const valgteIder = new Set(valgteTemaer.map((tm) => tm.id))
-                const detail: ForeslaTemaerDetalj = { kodeIder: koder.filter((k) => k.temaId && valgteIder.has(k.temaId)).map((k) => k.id) }
+                const kodeIder = new Set([...valgteKoder.map((k) => k.id), ...koder.filter((k) => k.temaId && valgteIder.has(k.temaId)).map((k) => k.id)])
+                const detail: ForeslaTemaerDetalj = { kodeIder: [...kodeIder] }
                 window.dispatchEvent(new CustomEvent(FORESLA_TEMAER, { detail }))
               }}
             >
