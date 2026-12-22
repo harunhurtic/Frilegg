@@ -1,7 +1,7 @@
 // Temaets detaljpanel: delt i tre faner så det ikke blir en lang
 // rullegardin — Oversikt (navn, beskrivelse, koder, fordeling), Sitater og
 // Notater. All redigering har tydelig «Lagre» og «Avbryt».
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Heading, Paragraph, Tabs, Tag } from '@digdir/designsystemet-react'
 import { KodeTagg } from '../components/KodeMerke'
 import { medDeltakerInfo } from '../domain/tagger'
@@ -56,6 +56,8 @@ export function TemaDetaljpanel({ prosjektId, temaId, versjon, onLukk, onEndret,
 
   useEffect(lastInn, [prosjektId, temaId, versjon])
 
+  // Mens man drar i fargehjulet, vises fargen på temaet med en gang (uten å havne i angre-historikken); valget lagres når hjulet slippes, med fargen fra før som angre-tilstand.
+  const fargeForhandsvisning = useRef<{ opprinnelig: Tema; pagar: boolean; neste: string | null } | null>(null)
   const tema = temaer.find((x) => x.id === temaId)
   if (!tema) return null
   const gjeldende: Tema = tema
@@ -90,6 +92,30 @@ export function TemaDetaljpanel({ prosjektId, temaId, versjon, onLukk, onEndret,
 
   async function settUtseende(farge: string, ikon: string | null) {
     await hentKommandoBehandler().utfor(byggSettTemaUtseendeKommando(prosjektId, gjeldende, farge, ikon))
+    endret()
+  }
+
+  async function forhandsvisFarge(farge: string) {
+    const st = (fargeForhandsvisning.current ??= { opprinnelig: gjeldende, pagar: false, neste: null })
+    st.neste = farge
+    if (st.pagar) return
+    st.pagar = true
+    while (st.neste) {
+      const verdi = st.neste
+      st.neste = null
+      await hentKommandoBehandler().forhandsvis(byggSettTemaUtseendeKommando(prosjektId, st.opprinnelig, verdi, st.opprinnelig.ikon))
+      // Er valget lagret i mellomtiden, er det den lagrede fargen som gjelder.
+      if (fargeForhandsvisning.current !== st) break
+      endret()
+    }
+    st.pagar = false
+  }
+  async function lagreFarge(farge: string) {
+    const st = fargeForhandsvisning.current
+    fargeForhandsvisning.current = null
+    if (st) st.neste = null
+    const utgangspunkt = st?.opprinnelig ?? gjeldende
+    await hentKommandoBehandler().utfor(byggSettTemaUtseendeKommando(prosjektId, utgangspunkt, farge, utgangspunkt.ikon))
     endret()
   }
 
@@ -146,7 +172,7 @@ export function TemaDetaljpanel({ prosjektId, temaId, versjon, onLukk, onEndret,
             <Heading level={4} data-size="2xs">
               {t.utseende.tittel}
             </Heading>
-            <UtseendeValg gruppe={`tema-${temaId}`} farge={tema.farge} ikon={tema.ikon} onFarge={(f) => void settUtseende(f, tema.ikon)} onIkon={(i) => void settUtseende(tema.farge, i)} />
+            <UtseendeValg gruppe={`tema-${temaId}`} farge={tema.farge} ikon={tema.ikon} onFarge={(f) => void lagreFarge(f)} onFargeLive={(f) => void forhandsvisFarge(f)} onIkon={(i) => void settUtseende(tema.farge, i)} />
           </section>
 
           <section aria-label={t.kart.koderITema}>

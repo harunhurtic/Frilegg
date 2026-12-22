@@ -204,7 +204,7 @@ export function KodeSkjema({ input, setInput, onLagre, onAvbryt, utenKnapper }: 
         <Field.Description>{t.koding.definisjonHjelp}</Field.Description>
         <Textarea rows={2} value={input.definisjon} onChange={(e) => setInput({ ...input, definisjon: e.target.value })} />
       </Field>
-      <UtseendeValg gruppe="kode" farge={input.farge} ikon={input.ikon} onFarge={(farge) => setInput({ ...input, farge })} onIkon={(ikon) => setInput({ ...input, ikon })} />
+      <UtseendeValg gruppe="kode" farge={input.farge} ikon={input.ikon} onFarge={(farge) => setInput({ ...input, farge })} onFargeLive={(farge) => setInput({ ...input, farge })} onIkon={(ikon) => setInput({ ...input, ikon })} />
       <details className="kodeskjema__mer">
         <summary>{t.koding.flereFelt}</summary>
         <div className="kodeskjema__mer-innhold">

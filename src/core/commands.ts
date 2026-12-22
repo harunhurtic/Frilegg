@@ -86,6 +86,14 @@ class KommandoBehandler {
     this.varsle()
   }
 
+  /**
+   * Utfører en kommando midlertidig, uten å havne i angre-historikken eller endringsloggen: til visning mens man f.eks. drar i et fargehjul.
+   * Valget lagres etterpå med `utfor` (med en kommando som angrer til tilstanden før forhåndsvisningen).
+   */
+  async forhandsvis(kommando: Kommando): Promise<void> {
+    await hentDb().batch(kommando.gjor())
+  }
+
   angreSiste(): Promise<void> {
     if (!this.kanAngre()) return Promise.resolve()
     return this.lagrer(() => this.angreSisteUtenStatus())
