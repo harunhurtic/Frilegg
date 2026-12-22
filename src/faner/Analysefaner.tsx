@@ -199,7 +199,6 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
             </Tooltip>
           </div>
           <div className="analysefaner__knapper">
-            <Forslagsknapp type="temaer" tekst={t.temaforslag.knapp} hjelp={t.temaforslag.hjelp} fremdrift={foreslar} onStart={() => startForesla()} onAvbryt={() => avbrytForslag('temaer')} />
             <Button
               type="button"
               variant="secondary"
@@ -213,6 +212,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
               <PlusIcon aria-hidden="true" />
               {t.analyse.nyVersjon}
             </Button>
+            <Forslagsknapp type="temaer" tekst={t.temaforslag.knapp} hjelp={t.temaforslag.hjelp} fremdrift={foreslar} onStart={() => startForesla()} onAvbryt={() => avbrytForslag('temaer')} />
           </div>
         </div>
         <div className="analysefaner__panel">{innhold(aktiv.id)}</div>

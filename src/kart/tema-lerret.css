@@ -191,11 +191,18 @@
 .temanode__status {
   flex: none;
   margin-left: auto;
-  /* Smal: lange navn som «Under revisjon» brytes på to linjer i stedet for å gjøre merket bredt. */
-  max-width: 86px;
+  /* Smal: lange navn som «Under revisjon» brytes mellom ordene (aldri midt i et ord) i stedet for å gjøre merket bredt. */
+  width: min-content;
   white-space: normal;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  hyphens: none;
   text-align: center;
   line-height: 1.15;
+}
+/* Initielt har ikke ikon: merket er stiplet som rammen rundt temaet. */
+.temanode__status--initielt {
+  border: 1.5px dashed currentcolor;
 }
 .temanode__ikon {
   flex: none;

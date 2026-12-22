@@ -133,10 +133,10 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
           <Paragraph data-size="sm">{t.funn.versjonHjelp}</Paragraph>
         </div>
         <div className="intervjuliste__topphandlinger">
-          <Forslagsknapp type="funn" tekst={t.funn.foreslaFunn} hjelp={t.funn.foreslaFunnHjelp} fremdrift={foreslar} onStart={startForesla} onAvbryt={() => avbrytForslag('funn')} />
           <Button type="button" variant="primary" onClick={onNyttFunn}>
             <PlusIcon aria-hidden="true" /> {t.funn.nyttFunn}
           </Button>
+          <Forslagsknapp type="funn" tekst={t.funn.foreslaFunn} hjelp={t.funn.foreslaFunnHjelp} fremdrift={foreslar} onStart={startForesla} onAvbryt={() => avbrytForslag('funn')} />
         </div>
       </div>
       {versjonsvelger}

@@ -129,13 +129,13 @@ function kodemerke(x: number, y: number, farge: string, kodeIkon: string | null,
 }
 
 /** En merkelapp (som «3 sitater» eller statusen), med bredde etter teksten. */
-function merkelapp(tekst: string, x: number, y: number, type: 'neutral' | 'info', ikonet?: IkonKomponent | typeof HexagonGridIcon): { svg: string; b: number } {
+function merkelapp(tekst: string, x: number, y: number, type: 'neutral' | 'info', ikonet?: IkonKomponent | typeof HexagonGridIcon | null, stiplet = false): { svg: string; b: number } {
   const plassTilIkon = ikonet ? 18 : 0
   const b = Math.ceil(bredde(tekst, 12, true)) + 16 + plassTilIkon
   const bakgrunn = type === 'info' ? INFO_BAKGRUNN : NEUTRAL_BAKGRUNN
   const farge = type === 'info' ? INFO_TEKST : TEKST
   return {
-    svg: `<rect x="${x}" y="${y}" width="${b}" height="24" rx="6" fill="${bakgrunn}"/>${ikonet ? ikon(ikonet, x + 7, y + 6, 12, farge) : ''}${tekstLinjer([tekst], x + 8 + plassTilIkon, y + 16, 12, farge, { fet: true })}`,
+    svg: `<rect x="${x}" y="${y}" width="${b}" height="24" rx="6" fill="${bakgrunn}"${stiplet ? ` stroke="${farge}" stroke-width="1.5" stroke-dasharray="4 3"` : ''}/>${ikonet ? ikon(ikonet, x + 7, y + 6, 12, farge) : ''}${tekstLinjer([tekst], x + 8 + plassTilIkon, y + 16, 12, farge, { fet: true })}`,
     b,
   }
 }
@@ -175,14 +175,14 @@ function temakort(tema: Tema, data: LerretData, overordnet: Tema | undefined, va
   let dy = 18
   let svg = ''
   // Ikon og navn
-  const statusMerke = merkelapp(t.koding.temaStatus[tema.status], 0, 0, 'info', STATUSIKON[tema.status])
+  const statusMerke = merkelapp(t.koding.temaStatus[tema.status], 0, 0, 'info', STATUSIKON[tema.status], tema.status === 'initielt')
   const tittel = brytTekst(tema.navn, indre - 30 - statusMerke.b - 8, 17, true, 3)
   const toppHoyde = Math.max(22, tittel.length * 24 - 2)
   const temaIkon = finnIkon(tema.ikon)
   svg += ikon(temaIkon ?? HexagonGridIcon, x + 18, y + dy + (toppHoyde - 22) / 2, 22, farge)
   svg += tekstLinjer(tittel, x + 18 + 30, y + dy + 18 + (toppHoyde - tittel.length * 24 + 2) / 2, 17, TEKST, { fet: true })
   // Statusen øverst til høyre, som på lerretet.
-  svg += merkelapp(t.koding.temaStatus[tema.status], x + TEMA_BREDDE - 18 - 2 - statusMerke.b, y + dy + (toppHoyde - 24) / 2, 'info', STATUSIKON[tema.status]).svg
+  svg += merkelapp(t.koding.temaStatus[tema.status], x + TEMA_BREDDE - 18 - 2 - statusMerke.b, y + dy + (toppHoyde - 24) / 2, 'info', STATUSIKON[tema.status], tema.status === 'initielt').svg
   dy += toppHoyde
   if (overordnet) {
     svg += tekstLinjer([`Undertema av «${overordnet.navn}»`], x + 18, y + dy + 14, 12, DEMPET)

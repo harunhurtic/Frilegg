@@ -187,6 +187,8 @@ function skrivInnholdsfortegnelse(doc: jsPDF, oppforinger: Oppforing[], sider: n
       doc.setTextColor(...MORK)
       const tekst = doc.splitTextToSize(o.tekst, TEKSTBREDDE - innrykk - 14)[0] as string
       doc.text(tekst, MARG + innrykk, y)
+      // Hele linjen er en lenke til siden overskriften står på.
+      doc.link(MARG, y - 5, TEKSTBREDDE, 7, { pageNumber: o.side })
       const sidetall = String(o.side - 1)
       doc.text(sidetall, SIDEBREDDE - MARG, y, { align: 'right' })
       // Prikker mellom teksten og sidetallet.

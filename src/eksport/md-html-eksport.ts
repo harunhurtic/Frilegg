@@ -1,6 +1,50 @@
 // Eksport til Markdown og HTML, fra samme nøytrale Rapportinnhold som PDF og
 // PowerPoint bruker: temaer med beskrivelse, koder, sitater og undertemaer.
+import { logoSvg } from './logo'
 import type { Rapportinnhold, RapportTema } from './rapport-modell'
+
+/** Anker som i GitHub og de fleste Markdown-visere: små bokstaver, uten tegnsetting, mellomrom blir bindestrek. */
+export function ankerFor(tekst: string): string {
+  return tekst
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .trim()
+    .replace(/\s+/g, '-')
+}
+
+/** Deler ut unike anker i den rekkefølgen overskriftene står (som Markdown-visere gjør: «-1», «-2» på gjentakelser). */
+export function ankerTeller(): (tekst: string) => string {
+  const brukt = new Map<string, number>()
+  return (tekst) => {
+    const grunn = ankerFor(tekst)
+    const n = brukt.get(grunn) ?? 0
+    brukt.set(grunn, n + 1)
+    return n === 0 ? grunn : `${grunn}-${n}`
+  }
+}
+
+interface Innholdsoppforing {
+  tekst: string
+  niva: 1 | 2
+}
+
+/** Innholdsfortegnelsen: hovedkapitlene, funnene og temaene, som i PDF-en. */
+function innholdsoppforinger(innhold: Rapportinnhold): Innholdsoppforing[] {
+  const ut: Innholdsoppforing[] = [{ tekst: 'Sammendrag', niva: 1 }]
+  if (innhold.metodetekst.length > 0) ut.push({ tekst: 'Metode og dokumentasjon', niva: 1 })
+  if (innhold.funn.length > 0) {
+    ut.push({ tekst: 'Funn', niva: 1 })
+    innhold.funn.forEach((f, i) => ut.push({ tekst: `Funn ${i + 1}: ${f.tittel}`, niva: 2 }))
+  }
+  if (innhold.temaer.length > 0) {
+    ut.push({ tekst: innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer', niva: 1 })
+    innhold.temaer.forEach((t, i) => ut.push({ tekst: `${i + 1} ${t.navn}`, niva: 2 }))
+  }
+  if (innhold.tiltak.length > 0) ut.push({ tekst: 'Tiltak', niva: 1 })
+  if (innhold.vedleggTemaer.length > 0) ut.push({ tekst: 'Vedlegg: alle temaer', niva: 1 })
+  if (innhold.vedleggKodebok.length > 0) ut.push({ tekst: 'Vedlegg: kodebok', niva: 1 })
+  return ut
+}
 
 function escapeHtml(tekst: string): string {
   return tekst.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -27,6 +71,13 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
   linjer.push(`# ${innhold.metadata.prosjektNavn}`, '')
   if (innhold.metadata.forskningssporsmal) linjer.push(`*${innhold.metadata.forskningssporsmal}*`, '')
   linjer.push(dato(innhold), '')
+
+  // Innholdsfortegnelse med lenker til kapitlene (anker som Markdown-visere lager av overskriftene).
+  linjer.push('## Innhold', '')
+  const oppforinger = innholdsoppforinger(innhold)
+  // Tiltakskapitlet og vedleggene har egne overskrifter; funnene og temaene lenkes til første forekomst.
+  for (const o of oppforinger) linjer.push(`${o.niva === 2 ? '  ' : ''}- [${o.tekst}](#${ankerFor(o.tekst)})`)
+  linjer.push('')
 
   linjer.push('## Sammendrag', '', innhold.sammendrag.innledning, '')
   for (const p of innhold.sammendrag.punkter) linjer.push(`- **${p.tittel}:** ${p.tekst}`)
@@ -78,66 +129,82 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
   return linjer.join('\n')
 }
 
-function htmlTema(deler: string[], t: RapportTema, niva: number, nummer: string): void {
+type IdFor = (tekst: string) => string
+
+function htmlTema(deler: string[], t: RapportTema, niva: number, nummer: string, idFor: IdFor): void {
   const h = Math.min(niva, 6)
-  deler.push(`<section><h${h}>${nummer} ${escapeHtml(t.navn)}</h${h}>`)
+  const tittel = `${nummer} ${t.navn}`
+  deler.push(`<section><h${h} id="${idFor(tittel)}">${escapeHtml(tittel)}</h${h}>`)
   if (t.beskrivelse.trim()) deler.push(`<p>${escapeHtml(t.beskrivelse.trim())}</p>`)
   deler.push(`<p><small>${escapeHtml(utdragTekst(t))}${t.koder.length > 0 ? ` · Koder: ${escapeHtml(t.koder.join(', '))}` : ''}</small></p>`)
   for (const s of t.sitater) deler.push(`<blockquote>${escapeHtml(s.tekst)}${s.referanse ? ` — ${escapeHtml(s.referanse)}` : ''}</blockquote>`)
-  t.undertemaer.forEach((u, i) => htmlTema(deler, u, niva + 1, `${nummer}.${i + 1}`))
+  t.undertemaer.forEach((u, i) => htmlTema(deler, u, niva + 1, `${nummer}.${i + 1}`, idFor))
   deler.push('</section>')
 }
 
 export function genererRapportHtml(innhold: Rapportinnhold): string {
   const deler: string[] = []
-  deler.push(`<h1>${escapeHtml(innhold.metadata.prosjektNavn)}</h1>`)
-  if (innhold.metadata.forskningssporsmal) deler.push(`<p><em>${escapeHtml(innhold.metadata.forskningssporsmal)}</em></p>`)
-  deler.push(`<p>${escapeHtml(dato(innhold))}</p>`)
+  const idFor = ankerTeller()
+  // Forsiden og innholdsfortegnelsen (med lenker til kapitlene) først, som i PDF-en; så rapporten, hvert hovedkapittel på ny side når den skrives ut.
+  deler.push(`<header class="forside">${logoSvg(44)}<h1>${escapeHtml(innhold.metadata.prosjektNavn)}</h1>`)
+  if (innhold.metadata.forskningssporsmal) deler.push(`<p class="sporsmal">${escapeHtml(innhold.metadata.forskningssporsmal)}</p>`)
+  deler.push(`<p class="dato">${escapeHtml(dato(innhold))}</p></header>`)
+  deler.push(`<nav aria-labelledby="${idFor('Innhold')}"><h2 id="innhold">Innhold</h2><ul>`)
+  for (const o of innholdsoppforinger(innhold)) deler.push(`<li class="niva${o.niva}"><a href="#${ankerFor(o.tekst)}">${escapeHtml(o.tekst)}</a></li>`)
+  deler.push('</ul></nav>')
 
-  deler.push(`<h2>Sammendrag</h2><p>${escapeHtml(innhold.sammendrag.innledning)}</p><ul>`)
+  deler.push(`<main><h2 id="${idFor('Sammendrag')}">Sammendrag</h2><p>${escapeHtml(innhold.sammendrag.innledning)}</p><ul>`)
   for (const p of innhold.sammendrag.punkter) deler.push(`<li><strong>${escapeHtml(p.tittel)}:</strong> ${escapeHtml(p.tekst)}</li>`)
   deler.push('</ul>')
 
   if (innhold.metodetekst.length > 0) {
-    deler.push('<h2>Metode og dokumentasjon</h2>')
+    deler.push(`<h2 id="${idFor('Metode og dokumentasjon')}">Metode og dokumentasjon</h2>`)
     for (const avsnitt of innhold.metodetekst) deler.push(`<p>${escapeHtml(avsnitt)}</p>`)
   }
 
   if (innhold.funn.length > 0) {
-    deler.push('<h2>Funn</h2><p><small>Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.</small></p>')
+    deler.push(`<h2 id="${idFor('Funn')}">Funn</h2><p><small>Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.</small></p>`)
     innhold.funn.forEach((f, i) => {
-      deler.push(`<section><h3>Funn ${i + 1}: ${escapeHtml(f.tittel)}</h3><p><em>${escapeHtml(f.kategori)} · prioritet: ${escapeHtml(f.prioritet)} · ${f.antallDeltakere} deltaker(e)</em></p><p>${escapeHtml(f.innsikt)}</p>`)
+      const tittel = `Funn ${i + 1}: ${f.tittel}`
+      deler.push(`<section><h3 id="${idFor(tittel)}">${escapeHtml(tittel)}</h3><p><em>${escapeHtml(f.kategori)} · prioritet: ${escapeHtml(f.prioritet)} · ${f.antallDeltakere} deltaker(e)</em></p><p>${escapeHtml(f.innsikt)}</p>`)
       if (f.temaer.length > 0) deler.push(`<p><small>Bygger på ${f.temaer.length === 1 ? 'temaet' : 'temaene'}: ${escapeHtml(f.temaer.join(', '))}</small></p>`)
       if (f.anbefalinger.length > 0) deler.push(`<p><strong>Tiltak</strong></p><ul>${f.anbefalinger.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`)
       for (const s of f.sitater) deler.push(`<blockquote>${escapeHtml(s.renskeTekst)}${s.referanse ? ` — ${escapeHtml(s.referanse)}` : ''}</blockquote>`)
-      f.temaDetaljer.forEach((t, j) => htmlTema(deler, t, 4, `${i + 1}.${j + 1}`))
+      f.temaDetaljer.forEach((t, j) => htmlTema(deler, t, 4, `${i + 1}.${j + 1}`, idFor))
       deler.push('</section>')
     })
   }
 
   if (innhold.temaer.length > 0) {
-    deler.push(innhold.funn.length > 0 ? '<h2>Øvrige temaer</h2>' : '<h2>Temaer</h2>')
-    innhold.temaer.forEach((t, i) => htmlTema(deler, t, 3, String(i + 1)))
+    const kapittel = innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer'
+    deler.push(`<h2 id="${idFor(kapittel)}">${kapittel}</h2>`)
+    innhold.temaer.forEach((t, i) => htmlTema(deler, t, 3, String(i + 1), idFor))
   }
 
   if (innhold.tiltak.length > 0) {
-    deler.push('<h2>Tiltak</h2>')
+    deler.push(`<h2 id="${idFor('Tiltak')}">Tiltak</h2>`)
     for (const tl of innhold.tiltak) {
-      deler.push(`<h3>Funn ${tl.funnNummer}: ${escapeHtml(tl.funnTittel)}</h3><ul>${tl.punkter.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`)
+      deler.push(`<h3 id="${idFor(`Funn ${tl.funnNummer}: ${tl.funnTittel}`)}">Funn ${tl.funnNummer}: ${escapeHtml(tl.funnTittel)}</h3><ul>${tl.punkter.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`)
     }
   }
 
   if (innhold.vedleggTemaer.length > 0) {
-    deler.push('<h2>Vedlegg: alle temaer</h2>')
-    innhold.vedleggTemaer.forEach((t, i) => htmlTema(deler, t, 3, String(i + 1)))
+    deler.push(`<h2 id="${idFor('Vedlegg: alle temaer')}">Vedlegg: alle temaer</h2>`)
+    innhold.vedleggTemaer.forEach((t, i) => htmlTema(deler, t, 3, String(i + 1), idFor))
   }
   if (innhold.vedleggKodebok.length > 0) {
-    deler.push('<h2>Vedlegg: kodebok</h2><ul>')
+    deler.push(`<h2 id="${idFor('Vedlegg: kodebok')}">Vedlegg: kodebok</h2><ul>`)
     for (const k of innhold.vedleggKodebok) deler.push(`<li><strong>${escapeHtml(k.navn)}</strong>: ${escapeHtml(k.definisjon)}</li>`)
     deler.push('</ul>')
   }
+  deler.push('</main>')
 
   const stil =
-    'body{font-family:system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#1f2937}blockquote{margin:1rem 0;padding:.25rem 1rem;border-left:4px solid #0B6259;font-style:italic}small{color:#6b7280}'
+    'body{font-family:system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#1f2937}' +
+    'blockquote{margin:1rem 0;padding:.25rem 1rem;border-left:4px solid #0B6259;font-style:italic}small{color:#6b7280}' +
+    'h2{border-bottom:3px solid #224579;padding-bottom:.25rem;margin-top:3rem;break-before:page}' +
+    '.forside{padding:4rem 0 3rem}.forside svg{display:block;height:2.75rem;margin-bottom:2.5rem}.forside h1{margin:0 0 1rem;font-size:2.4rem;line-height:1.15}.sporsmal{font-size:1.15rem;margin:0 0 1rem}.dato{color:#6b7280}' +
+    'nav h2{margin-top:0;break-before:page}nav ul{list-style:none;padding:0}nav li{margin:.2rem 0}nav .niva1{font-weight:700;margin-top:.8rem}nav .niva2{padding-left:1.5rem}nav a{color:#224579;text-decoration:none}nav a:hover{text-decoration:underline}' +
+    'main>h2:first-child{break-before:page}html{scroll-behavior:smooth}'
   return `<!doctype html>\n<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(innhold.metadata.prosjektNavn)}</title><style>${stil}</style></head><body>${deler.join('\n')}</body></html>`
 }

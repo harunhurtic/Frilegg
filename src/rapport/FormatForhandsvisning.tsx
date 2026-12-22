@@ -6,6 +6,8 @@ import { Paragraph, Tabs } from '@digdir/designsystemet-react'
 import { t } from '../i18n'
 import { RapportForhandsvisning } from './RapportForhandsvisning'
 import { PdfForhandsvisning } from './PdfForhandsvisning'
+import { LysbildeForhandsvisning } from './LysbildeForhandsvisning'
+import { MarkdownForhandsvisning } from './MarkdownForhandsvisning'
 import { hentLerretData, hentXlsxArk, type Format } from './format'
 import { byggLysbilder } from '../eksport/pptx-eksport'
 import { genererRapportHtml, genererRapportMarkdown } from '../eksport/md-html-eksport'
@@ -108,29 +110,8 @@ export function FormatForhandsvisning({ format, innhold, prosjektId, kartMedSita
     )
   }
   if (format === 'html') return <iframe className="forhandsvis__ramme" title={t.rapport.nettsideForhandsvisning} sandbox="" srcDoc={html} />
-  if (format === 'markdown') return <pre className="forhandsvis__kode" tabIndex={0} aria-label={t.rapport.markdownForhandsvisning}>{markdown}</pre>
+  if (format === 'markdown') return <MarkdownForhandsvisning markdown={markdown} />
   if (format === 'xlsx') return <Regneark prosjektId={prosjektId} />
   if (format === 'kart-png' || format === 'kart-pdf') return <Kart prosjektId={prosjektId} medSitater={kartMedSitater} />
-  return (
-    <ol className="forhandsvis__lysbilder" aria-label={t.rapport.lysbilder}>
-      {lysbilder.map((b, i) => (
-        <li key={i} className={`lysbilde lysbilde--${b.type}`}>
-          <span className="lysbilde__nr" aria-hidden="true">{i + 1}</span>
-          <h4 className="lysbilde__tittel">{b.tittel}</h4>
-          {b.undertittel && <p className="lysbilde__under">{b.undertittel}</p>}
-          {b.brodtekst && <p className="lysbilde__tekst">{b.brodtekst}</p>}
-          {b.punkter && (
-            <ul className="lysbilde__punkter">
-              {b.punkter.map((p, j) => (
-                <li key={j}>{p}</li>
-              ))}
-            </ul>
-          )}
-          {b.sitater?.map((s, j) => (
-            <p key={j} className="lysbilde__sitat">{s}</p>
-          ))}
-        </li>
-      ))}
-    </ol>
-  )
+  return <LysbildeForhandsvisning lysbilder={lysbilder} />
 }

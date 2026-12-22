@@ -133,16 +133,37 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
       return false
     }
   })
-  // «Skjul demografi» tilbys bare når merkene går over mer enn én linje; er den skjult, kan den alltid vises igjen.
+  // «Skjul demografi» tilbys bare når merkene går over mer enn én linje. Skjult betyr at merkene som får plass på første linje fortsatt vises, og resten skjules.
   const demografiRef = useRef<HTMLDivElement>(null)
   const [demografiOverflyt, setDemografiOverflyt] = useState(false)
+  const [antallSkjulte, setAntallSkjulte] = useState(0)
   useLayoutEffect(() => {
     const el = demografiRef.current
     if (!el) {
       setDemografiOverflyt(false)
       return
     }
-    const maal = () => setDemografiOverflyt(el.scrollHeight > 50)
+    const maal = () => {
+      setDemografiOverflyt(el.scrollHeight > 50)
+      const barn = [...el.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetHeight > 0)
+      const forsteTopp = barn[0]?.offsetTop ?? 0
+      let skjulte = 0
+      let radBunn = 0
+      for (const c of barn) {
+        const nedenfor = demografiSkjult && c.offsetTop > forsteTopp + 2
+        if (nedenfor) {
+          c.setAttribute('inert', '')
+          c.style.visibility = 'hidden'
+          if (c.classList.contains('gruppetagg--satt')) skjulte += 1
+        } else {
+          c.removeAttribute('inert')
+          c.style.visibility = ''
+          radBunn = Math.max(radBunn, c.offsetTop + c.offsetHeight)
+        }
+      }
+      el.style.maxHeight = demografiSkjult && radBunn > 0 ? `${radBunn}px` : ''
+      setAntallSkjulte(skjulte)
+    }
     maal()
     const ro = new ResizeObserver(maal)
     ro.observe(el)
@@ -761,23 +782,14 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
         <div className="editor__gruppe" role="group" aria-label={t.tagger.tittel}>
           <span className="editor__status-tittel">{t.tagger.tittel}</span>
           {/* Demografien kan skjules og vises igjen (valget huskes), så den ikke tar plass hele tiden. */}
-          {demografiSkjult ? (
-            <Button type="button" variant="tertiary" data-size="sm" aria-expanded={false} onClick={() => settDemografiSkjult(false)}>
-              <ChevronDownIcon aria-hidden="true" />
-              {t.tagger.visDemografi(tagger.length)}
+          <div className="editor__verdier" ref={demografiRef}>
+            <TaggVelger tagger={tagger} forslag={taggForslag} onSett={(navn, verdi) => void settTagg(navn, verdi)} />
+          </div>
+          {demografiOverflyt && (
+            <Button type="button" variant="tertiary" data-size="sm" aria-expanded={!demografiSkjult} onClick={() => settDemografiSkjult(!demografiSkjult)}>
+              {demografiSkjult ? <ChevronDownIcon aria-hidden="true" /> : <ChevronUpIcon aria-hidden="true" />}
+              {demografiSkjult ? t.tagger.visDemografi(antallSkjulte) : t.tagger.skjulDemografi}
             </Button>
-          ) : (
-            <>
-              <div className="editor__verdier" ref={demografiRef}>
-                <TaggVelger tagger={tagger} forslag={taggForslag} onSett={(navn, verdi) => void settTagg(navn, verdi)} />
-              </div>
-              {demografiOverflyt && (
-                <Button type="button" variant="tertiary" data-size="sm" aria-expanded onClick={() => settDemografiSkjult(true)}>
-                  <ChevronUpIcon aria-hidden="true" />
-                  {t.tagger.skjulDemografi}
-                </Button>
-              )}
-            </>
           )}
         </div>
       </div>

@@ -58,8 +58,8 @@ export function TemaNode({ tema, overordnet, koder, antallUtdrag, antallNotater,
           <strong className="temanode__navn">{tema.navn}</strong>
         )}
         {!redigerNavn && (
-          <Tag data-size="sm" data-color="info" className="temanode__status">
-            <StatusIkon aria-hidden="true" />
+          <Tag data-size="sm" data-color="info" className={`temanode__status temanode__status--${tema.status}`}>
+            {StatusIkon && <StatusIkon aria-hidden="true" />}
             {t.koding.temaStatus[tema.status]}
           </Tag>
         )}

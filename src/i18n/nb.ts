@@ -1177,6 +1177,10 @@ export const nb = {
     nettsideForhandsvisning: 'Forhåndsvisning av nettsiden',
     markdownForhandsvisning: 'Forhåndsvisning av Markdown-filen',
     lysbilder: 'Lysbilder',
+    markdownVisning: 'Visning av Markdown',
+    markdownGjengitt: 'Slik den ser ut',
+    markdownKode: 'Markdown-kode',
+    lysbildeNr: (nr: number, tittel: string) => `Lysbilde ${nr}: ${tittel}`,
     formater: {
       pdf: 'PDF',
       pdfHjelp: 'Eksporter innsiktsrapport',
@@ -1235,6 +1239,7 @@ export const nb = {
     ingenKategori: 'Ingen kategori',
     nyKategori: 'Ny kategori …',
     nyKategoriNavn: 'Navn på ny kategori',
+    velgFraListen: 'Velg fra listen i stedet',
     kategoriPlaceholder: 'F.eks. Brukervennlighet, Tillit, Motivasjon',
     prioritetFelt: 'Prioritet',
     prioritetNavn: {

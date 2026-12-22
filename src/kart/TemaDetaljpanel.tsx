@@ -2,7 +2,7 @@
 // rullegardin — Oversikt (navn, beskrivelse, koder, fordeling), Sitater og
 // Notater. All redigering har tydelig «Lagre» og «Avbryt».
 import { useEffect, useState } from 'react'
-import { Button, Field, Heading, Label, Paragraph, Select, Tabs, Tag } from '@digdir/designsystemet-react'
+import { Button, Heading, Paragraph, Tabs, Tag } from '@digdir/designsystemet-react'
 import { KodeTagg } from '../components/KodeMerke'
 import { medDeltakerInfo } from '../domain/tagger'
 import { PencilIcon, PlusIcon, StarFillIcon, StarIcon, TrashIcon } from '@navikt/aksel-icons'
@@ -21,9 +21,9 @@ import { regnUtSegmentTellingerRekursivt } from './kart-modell'
 import { RedigerNavn } from '../components/RedigerNavn'
 import { BekreftDialog } from '../components/BekreftDialog'
 import { UtseendeValg } from '../components/ikonvalg'
+import { StatusVelger } from './StatusVelger'
 import type { Kode, Memo, Tema, TemaStatus } from '../domain/types'
 
-const STATUSER: TemaStatus[] = ['initielt', 'under_revisjon', 'endelig', 'forkastet']
 
 interface TemaDetaljpanelProps {
   prosjektId: string
@@ -122,16 +122,7 @@ export function TemaDetaljpanel({ prosjektId, temaId, versjon, onLukk, onEndret,
 
         <Tabs.Panel value="oversikt" className="temadetaljpanel__fane">
           <section aria-label={t.editor.status}>
-            <Field>
-              <Label>{t.editor.status}</Label>
-              <Select data-size="sm" value={tema.status} onChange={(e) => void endreStatus(e.target.value as TemaStatus)}>
-                {STATUSER.map((st) => (
-                  <option key={st} value={st}>
-                    {t.koding.temaStatus[st]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            <StatusVelger liten verdi={tema.status} onEndre={(st) => void endreStatus(st)} />
           </section>
 
           <section aria-label={t.kart.temaBeskrivelse}>

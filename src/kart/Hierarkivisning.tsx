@@ -19,9 +19,9 @@ import { SlaSammenDialog } from './SlaSammenDialog'
 import { SkillUtDialog } from './SkillUtDialog'
 import type { Kode, Tema, TemaStatus } from '../domain/types'
 import { Button, Checkbox, Field, Heading, Label, Select, Tag, Textarea, Textfield } from '@digdir/designsystemet-react'
+import { StatusVelger } from './StatusVelger'
 import { CheckmarkIcon, HexagonGridIcon, PencilIcon, BranchingIcon, XMarkIcon, MinusIcon, TableCellsMergeIcon } from '@navikt/aksel-icons'
 
-const STATUSER: TemaStatus[] = ['initielt', 'under_revisjon', 'endelig', 'forkastet']
 
 interface HierarkivisningProps {
   prosjektId: string
@@ -179,16 +179,7 @@ export function Hierarkivisning({ prosjektId, versjon, valgtTemaId, onVelgTema, 
           {tema.beskrivelse && redigererTemaId !== tema.id && <p className="hierarki__beskrivelse">{tema.beskrivelse}</p>}
 
           <div className="hierarki__felt">
-            <Field>
-              <Label>{t.editor.status}</Label>
-              <Select value={tema.status} onChange={(e) => endreStatus(tema, e.target.value as TemaStatus)}>
-                {STATUSER.map((s) => (
-                  <option key={s} value={s}>
-                    {t.koding.temaStatus[s]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            <StatusVelger verdi={tema.status} onEndre={(s) => endreStatus(tema, s)} />
             <Field>
               <Label>{t.kart.flyttTemaTil}</Label>
               <Select value={tema.overordnetTemaId ?? ''} onChange={(e) => flyttTema(tema, e.target.value)}>

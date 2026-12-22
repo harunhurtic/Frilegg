@@ -3002,58 +3002,56 @@
 }
 .forhandsvis__lysbilder {
   list-style: none;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  max-width: 760px;
 }
 .lysbilde {
   position: relative;
   aspect-ratio: 16 / 9;
+  container-type: inline-size;
   overflow: hidden;
-  padding: 18px 20px;
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: var(--ds-shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: #1f2937;
+  font-family: Arial, Helvetica, sans-serif;
+  scroll-margin-top: 12px;
 }
-.lysbilde__nr {
-  position: absolute;
-  right: 10px;
-  bottom: 6px;
-  font-size: 11px;
-  color: #6b7280;
-}
-.lysbilde__tittel {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.25;
-}
-.lysbilde--tittel {
-  justify-content: center;
-}
-.lysbilde--tittel .lysbilde__tittel {
-  font-size: 20px;
-}
-.lysbilde__under,
 .lysbilde__tekst,
-.lysbilde__sitat,
-.lysbilde__punkter {
+.lysbilde__figur {
+  position: absolute;
+}
+.lysbilde__tekst {
+  overflow: hidden;
+  line-height: 1.22;
+}
+.lysbilde__tekst--midten {
+  display: flex;
+  align-items: center;
+}
+.lysbilde__tekst > div {
+  width: 100%;
+}
+.lysbilde__tekst p {
   margin: 0;
-  font-size: 11.5px;
-  line-height: 1.35;
-  color: #374151;
+  overflow-wrap: break-word;
 }
-.lysbilde__sitat {
-  font-style: italic;
+.lysbilde__tekst a {
+  color: inherit;
+  text-decoration: underline;
 }
-.lysbilde__punkter {
-  padding-left: 16px;
+.lysbilde__punkt {
+  position: relative;
+  padding-left: 2.8cqw;
+}
+.lysbilde__punkt::before {
+  content: '•';
+  position: absolute;
+  left: 0.6cqw;
 }
 
 .hierarki__valgte {
@@ -5462,4 +5460,74 @@ html[data-color-scheme='dark'] select.ds-input:open {
 .temaforslag__feil {
   white-space: pre-wrap;
   font-size: 12px;
+}
+
+/* Statusvelger med ikoner i menyen */
+.statusvelger__knapp {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.statusvelger__valgt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.statusvelger__stiplet {
+  flex: none;
+  width: 1em;
+  height: 0.7em;
+  border: 1.5px dashed currentcolor;
+  border-radius: 3px;
+}
+
+.funnskjema__nykategori {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.funnskjema__nykategori > :first-child {
+  align-self: stretch;
+}
+
+.mdforhandsvis {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mdforhandsvis__side {
+  max-height: 70vh;
+  overflow: auto;
+  padding: 20px 24px;
+  background: #fff;
+  color: #1f2937;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  line-height: 1.6;
+}
+.mdforhandsvis__side h1,
+.mdforhandsvis__side h2,
+.mdforhandsvis__side h3,
+.mdforhandsvis__side h4 {
+  line-height: 1.25;
+  color: #1f2937;
+  margin: 1.4em 0 0.4em;
+}
+.mdforhandsvis__side h2 {
+  border-bottom: 1px solid #d1d5db;
+  padding-bottom: 4px;
+}
+.mdforhandsvis__side blockquote {
+  margin: 8px 0;
+  padding: 2px 14px;
+  border-left: 4px solid #0b6259;
+  font-style: italic;
+}
+.mdforhandsvis__side a {
+  color: #224579;
+}
+.mdforhandsvis__nestet {
+  margin-left: 20px;
 }

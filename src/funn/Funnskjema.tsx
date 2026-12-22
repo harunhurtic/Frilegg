@@ -155,17 +155,16 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
           <Textarea rows={4} value={innsikt} onChange={(e) => setInnsikt(e.target.value)} />
         </Field>
         {/* Kategorier som er brukt fra før velges i en nedtrekksliste (som de andre); en ny kategori skrives inn. Finnes ingen fra før, skrives den bare inn. */}
-        {kategorier.length > 0 && (
+        {kategorier.length > 0 && !nyKategori && (
           <Field>
             <Label>{t.funn.kategoriFelt}</Label>
             <Select
-              value={nyKategori ? NY_KATEGORI : kategori}
+              value={kategori}
               onChange={(e) => {
                 if (e.target.value === NY_KATEGORI) {
                   setNyKategori(true)
                   setKategori('')
                 } else {
-                  setNyKategori(false)
                   setKategori(e.target.value)
                 }
               }}
@@ -180,14 +179,30 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
             </Select>
           </Field>
         )}
+        {/* «Ny kategori» erstatter nedtrekkslisten med et felt (i stedet for å legge et felt under en liste som fortsatt sier «Ny kategori»), med vei tilbake til listen. */}
         {(kategorier.length === 0 || nyKategori) && (
-          <Textfield
-            label={kategorier.length === 0 ? t.funn.kategoriFelt : t.funn.nyKategoriNavn}
-            value={kategori}
-            onChange={(e) => setKategori(e.target.value)}
-            placeholder={t.funn.kategoriPlaceholder}
-            autoFocus={nyKategori}
-          />
+          <div className="funnskjema__nykategori">
+            <Textfield
+              label={kategorier.length === 0 ? t.funn.kategoriFelt : t.funn.nyKategoriNavn}
+              value={kategori}
+              onChange={(e) => setKategori(e.target.value)}
+              placeholder={t.funn.kategoriPlaceholder}
+              autoFocus={nyKategori}
+            />
+            {nyKategori && (
+              <Button
+                type="button"
+                variant="tertiary"
+                data-size="sm"
+                onClick={() => {
+                  setNyKategori(false)
+                  setKategori('')
+                }}
+              >
+                {t.funn.velgFraListen}
+              </Button>
+            )}
+          </div>
         )}
         <Field>
           <Label>{t.funn.prioritetFelt}</Label>
