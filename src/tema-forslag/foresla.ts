@@ -6,6 +6,7 @@ import { hentSegmenterForProsjekt } from '../data/segment-repo'
 import { beregnVektorer, type Fremdrift } from './embedding-klient'
 import { lagForslag, tekstForKode, vektorerForKoder, type KodeMedUtdrag, type Temaforslag } from './forslag'
 import { byggForeslaTemaerKommando } from './forslag-kommando'
+import { feilDetalj } from './feil-tekst'
 import { oppgaveTemanavn, tolkTemanavn } from './skriving'
 import { skrivSvar } from './skriving-klient'
 
@@ -21,6 +22,8 @@ export interface ForslagResultat {
   antallUtenTema: number
   /** Usann når språkmodellen ikke kunne skrive navn (temaene heter da det samme som koden i midten). */
   navnFraModell: boolean
+  /** Hvorfor modellen ikke kunne skrive navn (teknisk, kortet ned), når den feilet. */
+  navnFeil?: string
 }
 
 /** Navnet, med et tall bak hvis en versjon allerede heter det. */
@@ -41,17 +44,17 @@ export async function foreslaTemaer(prosjektId: string, navn: string, beskrivels
   const tekstVektorer = await beregnVektorer(grunnlag.flatMap(tekstForKode), onFremdrift)
   const forslag = lagForslag(koder, vektorerForKoder(grunnlag, tekstVektorer))
   if (forslag.temaer.length === 0) throw new IngenTemaer()
-  const navnFraModell = await gaTemaeneNavn(forslag, grunnlag, onFremdrift)
+  const navnResultat = await gaTemaeneNavn(forslag, grunnlag, onFremdrift)
   const { kommando, analyseId } = byggForeslaTemaerKommando(prosjektId, navn, beskrivelse, forslag)
   await hentKommandoBehandler().utfor(kommando)
-  return { analyseId, navn, antallTemaer: forslag.temaer.length, antallUtenTema: forslag.utenTema.length, navnFraModell }
+  return { analyseId, navn, antallTemaer: forslag.temaer.length, antallUtenTema: forslag.utenTema.length, navnFraModell: navnResultat.alle, navnFeil: navnResultat.feil }
 }
 
 /**
  * Språkmodellen leser kodene i hver gruppe (navn og et utdrag) og finner et navn på temaet; det kan være nytt og ligne på kodenavnene eller ikke.
  * Lykkes det ikke (modellen kan ikke lastes ned, eller svaret er ikke et navn), beholder temaet navnet etter koden i midten.
  */
-async function gaTemaeneNavn(forslag: Temaforslag, grunnlag: KodeMedUtdrag[], onFremdrift: (f: Fremdrift) => void): Promise<boolean> {
+async function gaTemaeneNavn(forslag: Temaforslag, grunnlag: KodeMedUtdrag[], onFremdrift: (f: Fremdrift) => void): Promise<{ alle: boolean; feil?: string }> {
   const perId = new Map(grunnlag.map((g) => [g.kode.id, g]))
   const oppgaver = forslag.temaer.map((tema) => {
     const rekke = [tema.sentralKodeId, ...tema.kodeIder.filter((id) => id !== tema.sentralKodeId)]
@@ -73,7 +76,7 @@ async function gaTemaeneNavn(forslag: Temaforslag, grunnlag: KodeMedUtdrag[], on
     }
   } catch (e) {
     console.warn('Språkmodellen kunne ikke skrive temanavn:', e)
-    return false
+    return { alle: false, feil: feilDetalj(e) }
   }
-  return alleNavn
+  return { alle: alleNavn }
 }

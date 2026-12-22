@@ -117,6 +117,11 @@ export function YtringRad({
     }
   }, [utkast])
 
+  function lagreTaler() {
+    if (talerRedigering !== null && talerRedigering.trim() && talerRedigering.trim() !== ytring.taler) onEndreTaler(talerRedigering.trim())
+    setTalerRedigering(null)
+  }
+
   function lagreTid() {
     const sek = tolkTid(tidUtkast ?? '')
     if (sek === null) return setTidFeil(t.editor.ugyldigTid)
@@ -265,21 +270,25 @@ export function YtringRad({
             </Button>
           </span>
         ) : (
-          <input
-            className="ytringsrad__taler-felt"
-            value={talerRedigering}
-            aria-label={t.editor.nyttTalernavn}
-            autoFocus
-            onChange={(e) => setTalerRedigering(e.target.value)}
-            onBlur={() => {
-              if (talerRedigering.trim() && talerRedigering !== ytring.taler) onEndreTaler(talerRedigering.trim())
-              setTalerRedigering(null)
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur()
-              if (e.key === 'Escape') setTalerRedigering(null)
-            }}
-          />
+          <span className="ytringsrad__tidfelt">
+            <input
+              className="ytringsrad__taler-felt"
+              value={talerRedigering}
+              aria-label={t.editor.nyttTalernavn}
+              autoFocus
+              onChange={(e) => setTalerRedigering(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') lagreTaler()
+                if (e.key === 'Escape') setTalerRedigering(null)
+              }}
+            />
+            <Button type="button" variant="primary" data-size="sm" onClick={lagreTaler}>
+              {t.editor.settTidLagre}
+            </Button>
+            <Button type="button" variant="tertiary" data-size="sm" onClick={() => setTalerRedigering(null)}>
+              {t.app.avbryt}
+            </Button>
+          </span>
         )}
 
         {!redigererFelt && (

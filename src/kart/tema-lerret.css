@@ -420,6 +420,11 @@
   padding: 10px 12px 10px 16px;
   border-bottom: 1px solid var(--ds-color-neutral-border-subtle);
 }
+.flytende__panelhode > h2 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .flytende__panelinnhold {
   flex: 1;
   min-height: 0;

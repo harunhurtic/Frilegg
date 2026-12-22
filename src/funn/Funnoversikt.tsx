@@ -10,14 +10,19 @@ import { taggTekst } from '../domain/tagger'
 import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon, SparklesIcon } from '@navikt/aksel-icons'
 import type { Funn, FunnPrioritet } from '../domain/types'
 import { BekreftDialog } from '../components/BekreftDialog'
-import { Button, Spinner, ToggleGroup, Tooltip } from '@digdir/designsystemet-react'
+import { Button, Paragraph, Spinner, ToggleGroup, Tooltip } from '@digdir/designsystemet-react'
+import { Dialogvindu } from '../components/Dialogvindu'
 import { visVarsel } from '../components/varsler'
 import type { Fremdrift } from '../tema-forslag/embedding-klient'
+import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
 import { IngenGpu } from '../tema-forslag/skriving-klient'
 import { foreslaFunn, AlleHarFunn, IngenSitater, IngenTemaerForFunn, IngenUtkast } from '../tema-forslag/foresla-funn'
 
 type Gruppering = 'kategori' | 'prioritet'
+
+/** Huskes lokalt når forklaringen av «Foreslå funn» er vist og forslaget startet. */
+const FORKLART_NOKKEL = 'frilegg:funnforslag-forklart'
 
 const PRIORITETSREKKEFOLGE: FunnPrioritet[] = ['kritisk', 'hoy', 'middels', 'lav']
 
@@ -68,6 +73,20 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
   const [slettKandidat, setSlettKandidat] = useState<Funn | null>(null)
   const [foreslar, setForeslar] = useState<Fremdrift | null>(null)
 
+  const [forklarer, setForklarer] = useState(false)
+  // Første gang forklares forslaget i en dialog; etter at det er startet, kommer den ikke igjen.
+  function startForesla() {
+    if (foreslar) return
+    let forklart = false
+    try {
+      forklart = localStorage.getItem(FORKLART_NOKKEL) === '1'
+    } catch {
+      /* lagring ikke tilgjengelig: forklar hver gang */
+    }
+    if (forklart) void foresla()
+    else setForklarer(true)
+  }
+
   async function foresla() {
     if (foreslar) return
     setForeslar({ fase: 'laster-skrivemodell', andel: null })
@@ -77,7 +96,8 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
       visVarsel({ tittel: t.funn.foreslaFerdigTittel, tekst: t.funn.foreslaFerdigTekst(r.antall, r.utenGrunnlag) })
     } catch (e) {
       const forklaring = e instanceof IngenTemaerForFunn ? t.funn.foreslaIngenTemaer : e instanceof AlleHarFunn ? t.funn.foreslaAlleHarFunn : e instanceof IngenSitater ? t.funn.foreslaIngenSitater : e instanceof IngenUtkast ? t.funn.foreslaIngenUtkast : e instanceof IngenGpu ? t.funn.foreslaIngenGpu : null
-      visVarsel({ tittel: forklaring ? t.temaforslag.ingenForslagTittel : t.funn.foreslaFeil, tekst: forklaring ?? t.funn.foreslaFeilHjelp, feil: !forklaring })
+      if (!forklaring) console.error('Foreslå funn feilet:', e)
+      visVarsel({ tittel: forklaring ? t.temaforslag.ingenForslagTittel : t.funn.foreslaFeil, tekst: forklaring ?? `${t.funn.foreslaFeilHjelp} (${feilDetalj(e)})`, feil: !forklaring })
     } finally {
       setForeslar(null)
     }
@@ -111,7 +131,7 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
         <h3>{t.funn.oversiktTittel}</h3>
         <div className="funnoversikt__knapper">
           <Tooltip content={t.funn.foreslaFunnHjelp}>
-            <Button type="button" variant="secondary" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={() => void foresla()}>
+            <Button type="button" variant="secondary" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={startForesla}>
               {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
               {foreslar ? (foreslar.fase === 'skriver' && foreslar.nr && foreslar.av ? t.funn.foreslaFunnJobber(foreslar.nr, foreslar.av) : fremdriftTekst(foreslar)) : t.funn.foreslaFunn}
             </Button>
@@ -177,6 +197,43 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
           </ul>
         </section>
       ))}
+
+      {forklarer && (
+        <Dialogvindu
+          tittel={t.funn.forklaringTittel}
+          onLukk={() => setForklarer(false)}
+          liten
+          handlinger={
+            <>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  try {
+                    localStorage.setItem(FORKLART_NOKKEL, '1')
+                  } catch {
+                    /* ignorer */
+                  }
+                  setForklarer(false)
+                  void foresla()
+                }}
+              >
+                <SparklesIcon aria-hidden="true" />
+                {t.funn.forklaringStart}
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setForklarer(false)}>
+                {t.app.avbryt}
+              </Button>
+            </>
+          }
+        >
+          <div className="temaforslag__forklaring">
+            {t.funn.forklaringTekst.map((avsnitt) => (
+              <Paragraph key={avsnitt}>{avsnitt}</Paragraph>
+            ))}
+          </div>
+        </Dialogvindu>
+      )}
 
       {slettKandidat && (
         <BekreftDialog

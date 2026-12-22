@@ -667,9 +667,31 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
           {t.sesjoner.tilbakeTilIntervjuer}
         </Button>
         <div className="editor__tittel">
-          <Heading level={2} data-size="xs" className="editor__sesjonsnavn">
-            {sesjon.deltakerKoder.join(', ') || t.sesjoner.ukjentDeltaker}
-          </Heading>
+          {redigerDeltakerId ? (
+            <RedigerNavn
+              kompakt
+              avbrytVedKlikkUtenfor
+              startverdi={deltakere.find((d) => d.id === redigerDeltakerId)?.kode ?? ''}
+              etikett={t.editor.deltakere}
+              onLagre={(ny) => {
+                const d = deltakere.find((x) => x.id === redigerDeltakerId)
+                if (d) void endreDeltakernavn(d, ny)
+              }}
+              onAvbryt={() => setRedigerDeltakerId(null)}
+            />
+          ) : (
+            <>
+              <Heading level={2} data-size="xs" className="editor__sesjonsnavn">
+                {(deltakere.length > 0 ? deltakere.map((d) => d.kode) : sesjon.deltakerKoder).join(', ') || t.sesjoner.ukjentDeltaker}
+              </Heading>
+              {/* Navnet på deltakeren kan endres etter at dataene er lagt til (ett penn-ikon per deltaker i intervjuet). */}
+              {deltakere.map((d) => (
+                <Button key={d.id} type="button" icon variant="tertiary" data-size="sm" aria-label={t.editor.endreDeltaker(d.kode)} title={t.editor.endreDeltaker(d.kode)} onClick={() => setRedigerDeltakerId(d.id)}>
+                  <PencilIcon aria-hidden="true" />
+                </Button>
+              ))}
+            </>
+          )}
         </div>
         <div className="editor__status" role="group" aria-label={t.editor.status}>
           <span className="editor__status-tittel">{t.editor.status}</span>
@@ -861,22 +883,7 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
           <dl className="editor__fakta">
             <div>
               <dt>{t.editor.deltakere}</dt>
-              <dd>
-                {deltakere.length > 0
-                  ? deltakere.map((d) =>
-                      redigerDeltakerId === d.id ? (
-                        <RedigerNavn key={d.id} kompakt avbrytVedKlikkUtenfor startverdi={d.kode} etikett={t.editor.deltakere} onLagre={(ny) => void endreDeltakernavn(d, ny)} onAvbryt={() => setRedigerDeltakerId(null)} />
-                      ) : (
-                        <span key={d.id} className="editor__deltakernavn">
-                          {d.kode}
-                          <Button type="button" icon variant="tertiary" data-size="sm" aria-label={t.editor.endreDeltaker(d.kode)} title={t.editor.endreDeltaker(d.kode)} onClick={() => setRedigerDeltakerId(d.id)}>
-                            <PencilIcon aria-hidden="true" />
-                          </Button>
-                        </span>
-                      ),
-                    )
-                  : sesjon.deltakerKoder.join(', ') || t.sesjoner.ukjentDeltaker}
-              </dd>
+              <dd>{deltakere.length > 0 ? deltakere.map((d) => d.kode).join(', ') : sesjon.deltakerKoder.join(', ') || t.sesjoner.ukjentDeltaker}</dd>
             </div>
             <div>
               <dt>{t.sesjoner.kildeTittel}</dt>

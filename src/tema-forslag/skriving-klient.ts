@@ -67,5 +67,12 @@ export async function skrivSvar(oppgaver: Oppgave[], onFremdrift: (f: Fremdrift)
   }
   // Språkmodellen er kvantisert og kan bare kjøres på GPU (WebGPU) i nettleseren; uten det kan den ikke brukes.
   if (!(await harBrukbarWebgpu())) throw new IngenGpu()
-  return kjorIWorker(oppgaver, onFremdrift, signal)
+  // En mislykket GPU-oppstart kan skyldes at GPU-en var opptatt eller ble tilbakestilt; en ny, ren worker prøves én gang til før vi gir opp.
+  try {
+    return await kjorIWorker(oppgaver, onFremdrift, signal)
+  } catch (e) {
+    if (e instanceof Avbrutt) throw e
+    console.warn('KI-modellen feilet, prøver på nytt:', e)
+    return kjorIWorker(oppgaver, onFremdrift, signal)
+  }
 }

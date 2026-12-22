@@ -15,6 +15,7 @@ import type { Analyse } from '../domain/types'
 import { visVarsel } from '../components/varsler'
 import { foreslaTemaer, ForFaaKoder, IngenTemaer, unikt } from '../tema-forslag/foresla'
 import type { Fremdrift } from '../tema-forslag/embedding-klient'
+import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
 import { FORESLA_TEMAER, type ForeslaTemaerDetalj } from '../tema-forslag/hendelser'
 import { Dialogvindu } from '../components/Dialogvindu'
@@ -114,9 +115,11 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
       const r = await foreslaTemaer(prosjektId, unikt(t.temaforslag.standardNavn, analyser.map((a) => a.navn)), t.temaforslag.versjonBeskrivelse, setForeslar, kodeIder)
       await last()
       velg(r.analyseId)
-      visVarsel({ tittel: t.temaforslag.ferdigTittel, tekst: t.temaforslag.ferdigTekst(r.navn, r.antallTemaer, r.antallUtenTema) + (r.navnFraModell ? '' : ` ${t.temaforslag.navnFraKoder}`) })
+      visVarsel({ tittel: t.temaforslag.ferdigTittel, tekst: t.temaforslag.ferdigTekst(r.navn, r.antallTemaer, r.antallUtenTema) + (r.navnFraModell ? '' : ` ${t.temaforslag.navnFraKoder}${r.navnFeil ? ` (${r.navnFeil})` : ''}`) })
     } catch (e) {
-      const tekst = e instanceof ForFaaKoder ? t.temaforslag.forFaaKoder : e instanceof IngenTemaer ? t.temaforslag.ingenTemaer : t.temaforslag.feilHjelp
+      const forventet = e instanceof ForFaaKoder || e instanceof IngenTemaer
+      if (!forventet) console.error('Foreslå temaer feilet:', e)
+      const tekst = e instanceof ForFaaKoder ? t.temaforslag.forFaaKoder : e instanceof IngenTemaer ? t.temaforslag.ingenTemaer : `${t.temaforslag.feilHjelp} (${feilDetalj(e)})`
       visVarsel({ tittel: e instanceof ForFaaKoder || e instanceof IngenTemaer ? t.temaforslag.ingenForslagTittel : t.temaforslag.feil, tekst, feil: !(e instanceof ForFaaKoder || e instanceof IngenTemaer) })
     } finally {
       setForeslar(null)
