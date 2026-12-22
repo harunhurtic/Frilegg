@@ -5648,3 +5648,33 @@ html[data-color-scheme='dark'] select.ds-input:open {
   height: min(720px, calc(100dvh - 32px));
   max-height: calc(100dvh - 32px);
 }
+
+/* Info: ingenting flytter seg når man bytter fane (plassen til rullefeltet er alltid reservert), og den valgte fanen er tydelig. */
+.dialogvindu:has(.innstillinger__faner) {
+  scrollbar-gutter: stable;
+}
+.innstillinger__faner [role='tablist'] > [role='tab'] {
+  border-radius: var(--ds-border-radius-md, 8px);
+}
+.innstillinger__faner [role='tablist'] > [role='tab'][aria-selected='true'] {
+  background: var(--ds-color-accent-surface-tinted);
+  color: var(--ds-color-accent-text-default);
+}
+.innstillinger__faner [role='tablist'] > [role='tab'][aria-selected='true']::after {
+  background: var(--ds-color-accent-base-default);
+}
+/* Fet skrift på den valgte fanen bare i den loddrette menyen (i en rad ville den flyttet de andre fanene). */
+@media (min-width: 760px) {
+  .innstillinger__faner [role='tablist'] > [role='tab'][aria-selected='true'] {
+    font-weight: 600;
+  }
+  .innstillinger__faner [role='tablist'] > [role='tab'][aria-selected='true']::after {
+    width: 4px;
+    border-radius: 2px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .innstillinger__faner [role='tablist'] > [role='tab']:not([aria-selected='true']):hover {
+    background: var(--ds-color-neutral-surface-hover);
+  }
+}
