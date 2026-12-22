@@ -5233,3 +5233,37 @@ html[data-color-scheme='dark'] select.ds-input:open {
     font-size: 12px;
   }
 }
+
+/* Foreslå temaer */
+.temaforslag {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.temaforslag__felt {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.temaforslag__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.temaforslag__antall {
+  color: var(--text);
+  font-size: 13px;
+}
+.temaforslag__koder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.temaforslag__feil {
+  white-space: pre-wrap;
+  font-size: 12px;
+}

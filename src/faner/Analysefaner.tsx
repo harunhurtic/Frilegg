@@ -4,7 +4,7 @@
 // slik at man kan prøve ulike måter å gruppere på uten å miste den forrige.
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Button, Field, Label, Paragraph, Select, Textfield, Tooltip } from '@digdir/designsystemet-react'
-import { PlusIcon, PencilIcon, TrashIcon } from '@navikt/aksel-icons'
+import { PlusIcon, PencilIcon, TrashIcon, SparklesIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 import { Angrevarsel } from '../components/Angrevarsel'
 import { Dialogvindu } from '../components/Dialogvindu'
@@ -13,6 +13,7 @@ import { hentKommandoBehandler } from '../core/commands'
 import { hentAktivAnalyseId, settAktivAnalyseId } from '../core/analyse-kontekst'
 import { byggGiAnalyseNyttNavnKommando, byggOpprettAnalyseKommando, byggGjenopprettAnalyseKommando, byggSlettAnalyseKommando, sikreAnalyser } from '../data/analyse-repo'
 import type { Analyse } from '../domain/types'
+import { ForeslaaTemaerDialog } from '../tema-forslag/ForeslaaTemaerDialog'
 
 export const ANALYSE_LAGRINGSNOKKEL = 'frilegg:analyse:'
 
@@ -24,7 +25,7 @@ interface Props {
 export function Analysefaner({ prosjektId, innhold }: Props) {
   const [analyser, setAnalyser] = useState<Analyse[]>([])
   const [aktivId, setAktivId] = useState(hentAktivAnalyseId())
-  const [dialog, setDialog] = useState<'ny' | 'navn' | 'slett' | null>(null)
+  const [dialog, setDialog] = useState<'ny' | 'navn' | 'slett' | 'forslag' | null>(null)
   const [nyttNavn, setNyttNavn] = useState('')
   // «tom», eller id-en til versjonen som skal kopieres.
   const [startFra, setStartFra] = useState<string>('tom')
@@ -143,9 +144,26 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
             <PlusIcon aria-hidden="true" />
             {t.analyse.nyVersjon}
           </Button>
+          <Button type="button" variant="secondary" data-size="sm" onClick={() => setDialog('forslag')}>
+            <SparklesIcon aria-hidden="true" />
+            {t.temaforslag.knapp}
+          </Button>
         </div>
         <div className="analysefaner__panel">{innhold(aktiv.id)}</div>
       </div>
+
+      {dialog === 'forslag' && (
+        <ForeslaaTemaerDialog
+          prosjektId={prosjektId}
+          onLukk={() => setDialog(null)}
+          onFerdig={(id) => {
+            void last().then(() => {
+              velg(id)
+              setDialog(null)
+            })
+          }}
+        />
+      )}
 
       {nyligSlettet && <Angrevarsel melding={t.analyse.slettet(nyligSlettet.navn)} onAngre={() => void angreSletting()} onLukk={() => setNyligSlettet(null)} />}
 
