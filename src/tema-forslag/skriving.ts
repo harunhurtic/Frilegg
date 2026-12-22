@@ -75,16 +75,20 @@ export interface Funnutkast {
   prioritet: FunnPrioritet
 }
 
-/** Oppgaven «skriv ett funn om dette temaet, bare ut fra sitatene». */
-export function oppgaveFunn(temaNavn: string, sitater: string[]): Oppgave {
+/**
+ * Oppgaven «foreslå ett nytt funn om dette temaet, bare ut fra sitatene». Funn som finnes fra før (skrevet av forskeren eller foreslått tidligere) nevnes, så
+ * modellen ikke gjentar dem, men finner noe nytt.
+ */
+export function oppgaveFunn(temaNavn: string, sitater: string[], eksisterende: string[] = []): Oppgave {
   const liste = sitater
     .slice(0, 6)
     .map((s) => `- «${kort(s, 240)}»`)
     .join('\n')
+  const fraFor = eksisterende.length > 0 ? `\n\nFunn som allerede finnes om temaet (ikke gjenta dem, finn noe annet):\n${eksisterende.slice(0, 6).map((e) => `- ${kort(e, 120)}`).join('\n')}` : ''
   return {
     type: 'funn',
     maksTokens: 220,
-    melding: `Tema: ${temaNavn}\n\nSitater fra intervjuer:\n${liste}\n\nSkriv ett funn fra en brukerundersøkelse basert KUN på sitatene. Ikke finn på noe som ikke står i sitatene. Bruk norsk bokmål og ikke bruk fet skrift. Svar nøyaktig i dette formatet:\nTittel: <én setning som sier hva vi fant>\nOppsummering: <to korte setninger>\nTiltakstittel: <kort tittel på ett konkret tiltak, maks seks ord>\nTiltaksbeskrivelse: <én setning som beskriver tiltaket>`,
+    melding: `Tema: ${temaNavn}\n\nSitater fra intervjuer:\n${liste}${fraFor}\n\nSkriv ett${eksisterende.length > 0 ? ' nytt' : ''} funn fra en brukerundersøkelse basert KUN på sitatene. Ikke finn på noe som ikke står i sitatene. Bruk norsk bokmål og ikke bruk fet skrift. Svar nøyaktig i dette formatet:\nTittel: <én setning som sier hva vi fant>\nOppsummering: <to korte setninger>\nTiltakstittel: <kort tittel på ett konkret tiltak, maks seks ord>\nTiltaksbeskrivelse: <én setning som beskriver tiltaket>`,
   }
 }
 

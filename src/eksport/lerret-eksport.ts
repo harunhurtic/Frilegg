@@ -282,25 +282,73 @@ export interface LerretValg {
   medSitater?: boolean
 }
 
+export interface Boks {
+  nokkel: string
+  x: number
+  y: number
+  b: number
+  h: number
+}
+
+/**
+ * Flytter kort nedover til de ikke overlapper (med litt luft imellom). Kortene kan bli høyere enn på lerretet (f.eks. med alle sitatene),
+ * og ville ellers lagt seg oppå naboene under seg. Gir bare de som er flyttet.
+ */
+export function fjernOverlapp(bokser: Boks[], luft = 24): Map<string, { x: number; y: number }> {
+  const sortert = bokser.map((b) => ({ ...b })).sort((a, b) => a.y - b.y || a.x - b.x)
+  const plassert: Boks[] = []
+  const flyttet = new Map<string, { x: number; y: number }>()
+  for (const boks of sortert) {
+    const opprinneligY = boks.y
+    for (let forsok = 0; forsok < 1000; forsok++) {
+      const i = plassert.find((p) => boks.x < p.x + p.b + luft && p.x < boks.x + boks.b + luft && boks.y < p.y + p.h + luft && p.y < boks.y + boks.h + luft)
+      if (!i) break
+      boks.y = i.y + i.h + luft
+    }
+    if (boks.y !== opprinneligY) flyttet.set(boks.nokkel, { x: boks.x, y: boks.y })
+    plassert.push(boks)
+  }
+  return flyttet
+}
+
 export function byggLerretSvg(data: LerretData, valg: LerretValg = {}): string {
-  const tegninger: Tegning[] = []
   const frieKoder = data.koder.filter((k) => k.temaId === null)
   const uten = frieKoder.filter((k) => k.posisjonX === null || k.posisjonY === null)
-  const temaTegning = new Map<string, Tegning>()
 
-  for (const tema of data.temaer) {
-    const t = temakort(tema, data, data.temaer.find((o) => o.id === tema.overordnetTemaId), valg)
-    temaTegning.set(tema.id, t)
-    tegninger.push(t)
+  function tegnAlt(flyttet: Map<string, { x: number; y: number }>): { tegninger: Tegning[]; bokser: Boks[]; temaTegning: Map<string, Tegning> } {
+    const tegninger: Tegning[] = []
+    const bokser: Boks[] = []
+    const temaTegning = new Map<string, Tegning>()
+    const ta = (nokkel: string, t: Tegning) => {
+      tegninger.push(t)
+      bokser.push({ nokkel, x: t.x, y: t.y, b: t.b, h: t.h })
+    }
+    for (const tema of data.temaer) {
+      const nokkel = `tema:${tema.id}`
+      const p = flyttet.get(nokkel)
+      const t = temakort(p ? { ...tema, posisjonX: p.x, posisjonY: p.y } : tema, data, data.temaer.find((o) => o.id === tema.overordnetTemaId), valg)
+      temaTegning.set(tema.id, t)
+      ta(nokkel, t)
+    }
+    for (const kode of frieKoder) {
+      const nokkel = `kode:${kode.id}`
+      const egen = kode.posisjonX !== null && kode.posisjonY !== null ? { x: kode.posisjonX, y: kode.posisjonY } : standardKodePosisjon(Math.max(0, uten.findIndex((k) => k.id === kode.id)))
+      const p = flyttet.get(nokkel) ?? egen
+      ta(nokkel, kodekort(kode, data, p.x, p.y, valg))
+    }
+    for (const memo of data.memoer) {
+      if (memo.objektType !== 'lerret' || memo.posisjonX === null || memo.posisjonY === null) continue
+      const nokkel = `notat:${memo.id}`
+      const p = flyttet.get(nokkel) ?? { x: memo.posisjonX, y: memo.posisjonY }
+      ta(nokkel, notatkort(memo, p.x, p.y))
+    }
+    return { tegninger, bokser, temaTegning }
   }
-  for (const kode of frieKoder) {
-    const p = kode.posisjonX !== null && kode.posisjonY !== null ? { x: kode.posisjonX, y: kode.posisjonY } : standardKodePosisjon(Math.max(0, uten.findIndex((k) => k.id === kode.id)))
-    tegninger.push(kodekort(kode, data, p.x, p.y, valg))
-  }
-  for (const memo of data.memoer) {
-    if (memo.objektType !== 'lerret' || memo.posisjonX === null || memo.posisjonY === null) continue
-    tegninger.push(notatkort(memo, memo.posisjonX, memo.posisjonY))
-  }
+
+  // Først tegnes alt der det ligger, for å se hvor store kortene blir; overlapper noen (f.eks. med alle sitatene), flyttes de nedover og alt tegnes på nytt.
+  const forste = tegnAlt(new Map())
+  const flyttet = fjernOverlapp(forste.bokser)
+  const { tegninger, temaTegning } = flyttet.size > 0 ? tegnAlt(flyttet) : forste
 
   // Linjer fra tema til undertema (som på lerretet).
   const linjer = data.temaer

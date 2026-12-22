@@ -66,8 +66,18 @@ export default defineConfig({
       workbox: {
         // Store medie- og modellfiler håndteres av appen selv (OPFS), ikke av
         // service workerens precache.
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // Databasen (SQLite som WebAssembly) må ligge i precachen, ellers starter ikke appen uten nett. Den store kjøretiden til KI-modellene
+        // (ca. 27 MB) er for stor for precachen og hentes og lagres første gang den brukes (runtimeCaching under).
+        globPatterns: ['**/*.{js,css,html,svg,woff2,wasm}'],
+        globIgnores: ['**/ort-wasm*.wasm'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }: { url: URL }) => url.pathname.endsWith('.wasm'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'wasm', expiration: { maxEntries: 6 }, cacheableResponse: { statuses: [0, 200] } },
+          },
+        ],
       },
     }),
   ],

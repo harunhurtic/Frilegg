@@ -1,5 +1,7 @@
 // Fanene «Om Frilegg» og «Lisenser» i Info-dialogen.
+import { useState } from 'react'
 import { Button, Heading, Link, Paragraph } from '@digdir/designsystemet-react'
+import { FORKLART_NOKLER } from '../tema-forslag/hendelser'
 import { PadlockLockedIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 
@@ -89,6 +91,7 @@ export function OmFane() {
 }
 
 export function OnboardingFane({ onVisIntro }: { onVisIntro?: () => void }) {
+  const [klarert, setKlarert] = useState(false)
   return (
     <>
       <Heading level={3} data-size="xs">{t.info.onboardingTittel}</Heading>
@@ -102,6 +105,29 @@ export function OnboardingFane({ onVisIntro }: { onVisIntro?: () => void }) {
       ) : (
         <Paragraph data-size="sm">{t.info.onboardingKreverProsjekt}</Paragraph>
       )}
+      <section className="info__seksjon">
+        <Heading level={3} data-size="2xs">{t.info.forklaringerTittel}</Heading>
+        <Paragraph>{t.info.forklaringerTekst}</Paragraph>
+        <div>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={klarert}
+            onClick={() => {
+              for (const nokkel of FORKLART_NOKLER) {
+                try {
+                  localStorage.removeItem(nokkel)
+                } catch {
+                  /* ignorer */
+                }
+              }
+              setKlarert(true)
+            }}
+          >
+            {klarert ? t.info.forklaringerNullstilt : t.info.forklaringerKnapp}
+          </Button>
+        </div>
+      </section>
     </>
   )
 }

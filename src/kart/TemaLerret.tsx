@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Button, Paragraph, Heading } from '@digdir/designsystemet-react'
 import { KodeIcon } from '../lerret/ikoner'
 import { APNE_ENDRINGER } from '../components/EndringerDialog'
-import { SparklesIcon, TrashIcon, XMarkIcon, PencilIcon, PlusIcon, HexagonGridIcon, ArrowsSquarepathIcon, InformationSquareIcon, InformationSquareFillIcon, MinusIcon, TableCellsMergeIcon, TenancyIcon, BranchingIcon } from '@navikt/aksel-icons'
+import { SparklesIcon, TrashIcon, XMarkIcon, PencilIcon, PlusIcon, HexagonGridIcon, ArrowsSquarepathIcon, SidebarRightIcon, SidebarRightFillIcon, MinusIcon, TableCellsMergeIcon, TenancyIcon, BranchingIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 import { hentKommandoBehandler, type Kommando } from '../core/commands'
 import { byggFlyttKodeTilTemaKommando, byggFlyttTemaKommando, byggOppdaterTemaKommando, byggReposisjonerTemaKommando } from '../core/tema-struktur-kommandoer'
@@ -808,6 +808,7 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
             <Button
               type="button"
               variant="secondary"
+              data-color="brand2"
               data-size="sm"
               onClick={() => {
                 const valgteIder = new Set(valgteTemaer.map((tm) => tm.id))
@@ -839,7 +840,7 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
                 if (!detaljerPaa) setSitaterApen(false)
                 setDetaljerPaa(!detaljerPaa)
               }}>
-              {detaljerApen ? <InformationSquareFillIcon aria-hidden="true" /> : <InformationSquareIcon aria-hidden="true" />}
+              {detaljerApen ? <SidebarRightFillIcon aria-hidden="true" /> : <SidebarRightIcon aria-hidden="true" />}
               {t.lerret.handlinger.detaljer}
             </Button>
           )}

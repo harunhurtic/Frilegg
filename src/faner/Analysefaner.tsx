@@ -17,7 +17,7 @@ import { foreslaTemaer, ForFaaKoder, IngenTemaer, unikt } from '../tema-forslag/
 import type { Fremdrift } from '../tema-forslag/embedding-klient'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
-import { FORESLA_TEMAER, type ForeslaTemaerDetalj } from '../tema-forslag/hendelser'
+import { FORESLA_TEMAER, FORKLART_TEMAER_NOKKEL, type ForeslaTemaerDetalj } from '../tema-forslag/hendelser'
 import { Dialogvindu } from '../components/Dialogvindu'
 
 export const ANALYSE_LAGRINGSNOKKEL = 'frilegg:analyse:'
@@ -28,7 +28,7 @@ interface Props {
 }
 
 /** Huskes lokalt når forklaringen av «Foreslå temaer» er vist og forslaget startet. */
-const FORKLART_NOKKEL = 'frilegg:temaforslag-forklart'
+const FORKLART_NOKKEL = FORKLART_TEMAER_NOKKEL
 
 export function Analysefaner({ prosjektId, innhold }: Props) {
   const [analyser, setAnalyser] = useState<Analyse[]>([])
@@ -187,7 +187,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
           </div>
           <div className="analysefaner__knapper">
             <Tooltip content={t.temaforslag.hjelp}>
-              <Button type="button" variant="secondary" data-size="sm" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={() => startForesla()}>
+              <Button type="button" variant="secondary" data-color="brand2" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={() => startForesla()}>
                 {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
                 {foreslar ? fremdriftTekst(foreslar) : t.temaforslag.knapp}
               </Button>
@@ -195,7 +195,6 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
             <Button
               type="button"
               variant="secondary"
-              data-size="sm"
               onClick={() => {
                 setNyttNavn(t.analyse.standardNavn(analyser.length + 1))
                 setStartFra(aktiv.id)
@@ -262,6 +261,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
               <Button
                 type="button"
                 variant="primary"
+                data-color="brand2"
                 onClick={() => {
                   try {
                     localStorage.setItem(FORKLART_NOKKEL, '1')
@@ -275,7 +275,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
                 <SparklesIcon aria-hidden="true" />
                 {t.temaforslag.forklaringStart}
               </Button>
-              <Button type="button" variant="secondary" onClick={() => setForklarer(false)}>
+              <Button type="button" variant="secondary" data-color="brand2" onClick={() => setForklarer(false)}>
                 {t.app.avbryt}
               </Button>
             </>

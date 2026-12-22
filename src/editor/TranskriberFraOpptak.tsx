@@ -70,10 +70,10 @@ export function TranskriberFraOpptak({ prosjektId, sesjonId, navn, medie, harTek
       onLukk={onLukk}
       handlinger={
         <>
-          <Button type="button" variant="primary" disabled={starter} onClick={() => void start()}>
+          <Button type="button" variant="primary" data-color="brand2" disabled={starter} onClick={() => void start()}>
             {harTekst ? t.editor.startPaNytt : t.editor.startTranskribering}
           </Button>
-          <Button type="button" variant="secondary" onClick={onLukk}>
+          <Button type="button" variant="secondary" data-color="brand2" onClick={onLukk}>
             {t.app.avbryt}
           </Button>
         </>

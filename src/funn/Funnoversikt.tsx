@@ -14,15 +14,16 @@ import { Button, Paragraph, Spinner, ToggleGroup, Tooltip } from '@digdir/design
 import { Dialogvindu } from '../components/Dialogvindu'
 import { visVarsel } from '../components/varsler'
 import type { Fremdrift } from '../tema-forslag/embedding-klient'
+import { FORKLART_FUNN_NOKKEL } from '../tema-forslag/hendelser'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
 import { IngenGpu } from '../tema-forslag/skriving-klient'
-import { foreslaFunn, AlleHarFunn, IngenSitater, IngenTemaerForFunn, IngenUtkast } from '../tema-forslag/foresla-funn'
+import { foreslaFunn, IngenSitater, IngenTemaerForFunn, IngenUtkast } from '../tema-forslag/foresla-funn'
 
 type Gruppering = 'kategori' | 'prioritet'
 
 /** Huskes lokalt når forklaringen av «Foreslå funn» er vist og forslaget startet. */
-const FORKLART_NOKKEL = 'frilegg:funnforslag-forklart'
+const FORKLART_NOKKEL = FORKLART_FUNN_NOKKEL
 
 const PRIORITETSREKKEFOLGE: FunnPrioritet[] = ['kritisk', 'hoy', 'middels', 'lav']
 
@@ -95,7 +96,7 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
       onEndret()
       visVarsel({ tittel: t.funn.foreslaFerdigTittel, tekst: t.funn.foreslaFerdigTekst(r.antall, r.utenGrunnlag) })
     } catch (e) {
-      const forklaring = e instanceof IngenTemaerForFunn ? t.funn.foreslaIngenTemaer : e instanceof AlleHarFunn ? t.funn.foreslaAlleHarFunn : e instanceof IngenSitater ? t.funn.foreslaIngenSitater : e instanceof IngenUtkast ? t.funn.foreslaIngenUtkast : e instanceof IngenGpu ? t.funn.foreslaIngenGpu : null
+      const forklaring = e instanceof IngenTemaerForFunn ? t.funn.foreslaIngenTemaer : e instanceof IngenSitater ? t.funn.foreslaIngenSitater : e instanceof IngenUtkast ? t.funn.foreslaIngenUtkast : e instanceof IngenGpu ? t.funn.foreslaIngenGpu : null
       if (!forklaring) console.error('Foreslå funn feilet:', e)
       visVarsel({ tittel: forklaring ? t.temaforslag.ingenForslagTittel : t.funn.foreslaFeil, tekst: forklaring ?? `${t.funn.foreslaFeilHjelp} (${feilDetalj(e)})`, feil: !forklaring })
     } finally {
@@ -131,7 +132,7 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
         <h3>{t.funn.oversiktTittel}</h3>
         <div className="funnoversikt__knapper">
           <Tooltip content={t.funn.foreslaFunnHjelp}>
-            <Button type="button" variant="secondary" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={startForesla}>
+            <Button type="button" variant="secondary" data-color="brand2" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={startForesla}>
               {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
               {foreslar ? (foreslar.fase === 'skriver' && foreslar.nr && foreslar.av ? t.funn.foreslaFunnJobber(foreslar.nr, foreslar.av) : fremdriftTekst(foreslar)) : t.funn.foreslaFunn}
             </Button>
@@ -211,6 +212,7 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
               <Button
                 type="button"
                 variant="primary"
+                data-color="brand2"
                 onClick={() => {
                   try {
                     localStorage.setItem(FORKLART_NOKKEL, '1')
@@ -224,7 +226,7 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
                 <SparklesIcon aria-hidden="true" />
                 {t.funn.forklaringStart}
               </Button>
-              <Button type="button" variant="secondary" onClick={() => setForklarer(false)}>
+              <Button type="button" variant="secondary" data-color="brand2" onClick={() => setForklarer(false)}>
                 {t.app.avbryt}
               </Button>
             </>

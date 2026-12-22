@@ -482,6 +482,7 @@
   gap: 12px;
 }
 .editor__tittel {
+  position: relative;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -4999,6 +5000,18 @@ html[data-color-scheme='dark'] select.ds-input:open {
 .editor__modrediger {
   position: absolute;
   inset-block-start: 4px;
+  inset-inline-start: -8px;
+  z-index: 5;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--side-bg, #1e2022);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+/* Redigering av deltakernavnet ligger under tittelen, som for moderatoren, så ikke status og resten flytter seg. */
+.editor__deltakerrediger {
+  position: absolute;
+  inset-block-start: 0;
   inset-inline-start: -8px;
   z-index: 5;
   padding: 8px 12px 10px;

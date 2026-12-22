@@ -55,7 +55,7 @@ export function LeggTilTranskripsjon({ prosjektId, transkripsjonId, onFerdig, on
           {t.editor.lastOppTranskripsjon}
         </Button>
         {onTranskriber && (
-          <Button type="button" variant="primary" disabled={Boolean(jobb && jobb.status !== 'feil')} onClick={onTranskriber}>
+          <Button type="button" variant="secondary" data-color="brand2" disabled={Boolean(jobb && jobb.status !== 'feil')} onClick={onTranskriber}>
             <WaveformIcon aria-hidden="true" />
             {t.editor.transkriberFraOpptak}
           </Button>

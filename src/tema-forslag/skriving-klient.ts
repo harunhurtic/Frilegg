@@ -19,7 +19,10 @@ export function testSvar(o: Oppgave): string {
     return `Nytt tema om ${forste.toLowerCase()}`
   }
   const tema = o.melding.match(/^Tema: (.+)$/m)?.[1] ?? 'temaet'
-  return `Tittel: Funn om ${tema}\nOppsummering: Deltakerne snakker om ${tema}. Det går igjen i flere intervjuer.\nTiltakstittel: Se nærmere på ${tema}\nTiltaksbeskrivelse: Gå gjennom sitatene om ${tema} og vurder hva som bør endres.`
+  // Funn som allerede finnes nevnes i oppgaven; da gir den enkle motoren et annet funn (første og andre omgang, og senere forsøk).
+  const finnes = (o.melding.match(/^- Funn om .+$|^- Mer om .+$/gm) ?? []).length
+  if (finnes >= 2) return 'Beklager, jeg har ikke flere funn.'
+  return `Tittel: ${finnes === 0 ? 'Funn om' : 'Mer om'} ${tema}\nOppsummering: Deltakerne snakker om ${tema}. Det går igjen i flere intervjuer.\nTiltakstittel: Se nærmere på ${tema}\nTiltaksbeskrivelse: Gå gjennom sitatene om ${tema} og vurder hva som bør endres.`
 }
 
 /** Nettleseren har ikke GPU-støtte (WebGPU), som språkmodellen trenger. */

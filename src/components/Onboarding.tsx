@@ -888,12 +888,14 @@ const STEG: Record<string, StegInfo> = {
   'liste-visning': { fane: 'analyse', lag: 10, merke: velg('.listevisning'), apne: klikk(lerretListeKnapp), lukk: klikk(lerretKnapp) },
   versjon: { fane: 'analyse', lag: 10, merke: knapp('Ny versjon') },
   'versjon-dialog': { fane: 'analyse', lag: 10, merke: velg('dialog[open]'), apne: klikk(knapp('Ny versjon')) },
+  'foresla-temaer': { fane: 'analyse', lag: 10, merke: knapp('Foreslå temaer') },
   'funn-fane': { fane: 'funn', lag: 10, merke: hovedfane('Funn') },
   'nytt-funn': { fane: 'funn', lag: 10, merke: knapp('Nytt funn') },
   'nytt-funn-dialog': { fane: 'funn', lag: 10, merke: velg('dialog[open]'), apne: klikk(knapp('Nytt funn')), ressurs: 'funn-skjema', ressursStart: true },
   // Samme dialog som forrige steg: «Lagre» trykkes på ekte, så funnet blir lagt til. Det bygges opp igjen når steget forlates.
   // Kommer man fra skjemaet, lagres funnet på ekte; kommer man tilbake fra et senere steg, er funnet allerede lagt til (og fjernes først når man går tilbake til skjemaet).
   'funn-lagret': { fane: 'funn', lag: 10, lagUtenDelt: 11, merke: velg('.funnkort'), videre: lagreFunnet, ressurs: 'funn-skjema' },
+  'foresla-funn': { fane: 'funn', lag: 11, merke: knapp('Foreslå funn') },
   'rapport-fane': { fane: 'rapport', lag: 11, merke: hovedfane('Rapport') },
   'rapport-formater': { fane: 'rapport', lag: 11, merke: velg('.rapportside__formater') },
   info: { fane: 'data-og-koding', lag: 11, merke: velg('.toppfelt__innstillinger') },

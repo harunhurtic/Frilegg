@@ -667,30 +667,30 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
           {t.sesjoner.tilbakeTilIntervjuer}
         </Button>
         <div className="editor__tittel">
-          {redigerDeltakerId ? (
-            <RedigerNavn
-              kompakt
-              avbrytVedKlikkUtenfor
-              startverdi={deltakere.find((d) => d.id === redigerDeltakerId)?.kode ?? ''}
-              etikett={t.editor.deltakere}
-              onLagre={(ny) => {
-                const d = deltakere.find((x) => x.id === redigerDeltakerId)
-                if (d) void endreDeltakernavn(d, ny)
-              }}
-              onAvbryt={() => setRedigerDeltakerId(null)}
-            />
-          ) : (
-            <>
-              <Heading level={2} data-size="xs" className="editor__sesjonsnavn">
-                {(deltakere.length > 0 ? deltakere.map((d) => d.kode) : sesjon.deltakerKoder).join(', ') || t.sesjoner.ukjentDeltaker}
-              </Heading>
-              {/* Navnet på deltakeren kan endres etter at dataene er lagt til (ett penn-ikon per deltaker i intervjuet). */}
-              {deltakere.map((d) => (
-                <Button key={d.id} type="button" icon variant="tertiary" data-size="sm" aria-label={t.editor.endreDeltaker(d.kode)} title={t.editor.endreDeltaker(d.kode)} onClick={() => setRedigerDeltakerId(d.id)}>
-                  <PencilIcon aria-hidden="true" />
-                </Button>
-              ))}
-            </>
+          {/* Navnet blir stående (usynlig) mens det redigeres, så ingenting flytter seg; redigeringen med «Lagre» og «Avbryt» ligger under, som for moderatoren. */}
+          <Heading level={2} data-size="xs" className="editor__sesjonsnavn" style={redigerDeltakerId ? { visibility: 'hidden' } : undefined} aria-hidden={Boolean(redigerDeltakerId)}>
+            {(deltakere.length > 0 ? deltakere.map((d) => d.kode) : sesjon.deltakerKoder).join(', ') || t.sesjoner.ukjentDeltaker}
+          </Heading>
+          {/* Navnet på deltakeren kan endres etter at dataene er lagt til (ett penn-ikon per deltaker i intervjuet). */}
+          {deltakere.map((d) => (
+            <Button key={d.id} type="button" icon variant="tertiary" data-size="sm" aria-label={t.editor.endreDeltaker(d.kode)} title={t.editor.endreDeltaker(d.kode)} tabIndex={redigerDeltakerId ? -1 : undefined} onClick={() => setRedigerDeltakerId(d.id)}>
+              <PencilIcon aria-hidden="true" />
+            </Button>
+          ))}
+          {redigerDeltakerId && (
+            <div className="editor__deltakerrediger">
+              <RedigerNavn
+                kompakt
+                avbrytVedKlikkUtenfor
+                startverdi={deltakere.find((d) => d.id === redigerDeltakerId)?.kode ?? ''}
+                etikett={t.editor.deltakere}
+                onLagre={(ny) => {
+                  const d = deltakere.find((x) => x.id === redigerDeltakerId)
+                  if (d) void endreDeltakernavn(d, ny)
+                }}
+                onAvbryt={() => setRedigerDeltakerId(null)}
+              />
+            </div>
           )}
         </div>
         <div className="editor__status" role="group" aria-label={t.editor.status}>
@@ -772,7 +772,7 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
               </Dropdown.List>
             </Dropdown>
             {medie && transkripsjon && (ytringer?.length ?? 0) > 0 && (
-              <Button type="button" variant="secondary" disabled={harAktivJobb} onClick={() => setTranskriberApen(true)}>
+              <Button type="button" variant="secondary" data-color="brand2" disabled={harAktivJobb} onClick={() => setTranskriberApen(true)}>
                 <WaveformIcon aria-hidden="true" />
                 <span className="editor__knappetekst">{t.editor.transkriberPaNytt}</span>
               </Button>
