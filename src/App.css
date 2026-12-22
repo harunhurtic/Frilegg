@@ -5504,16 +5504,6 @@ html[data-color-scheme='dark'] select.ds-input:open {
   border-radius: 3px;
 }
 
-.funnskjema__nykategori {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.funnskjema__nykategori > :first-child {
-  align-self: stretch;
-}
-
 .mdforhandsvis {
   display: flex;
   flex-direction: column;

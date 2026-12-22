@@ -1,6 +1,6 @@
 // Opprette/redigere funn — tittel, innsikt, kategori, prioritet,
 // anbefalinger, og kobling til ett eller flere temaer og sitater.
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { t } from '../i18n'
 import { hentKommandoBehandler } from '../core/commands'
 import { byggOpprettFunnKommando, byggOppdaterFunnKommando, type FunnInput } from '../core/funn-kommandoer'
@@ -14,7 +14,6 @@ import { Dialogvindu } from '../components/Dialogvindu'
 import { useOnboardingTilstand } from '../onboarding/styring'
 import { PlusIcon, TrashIcon } from '@navikt/aksel-icons'
 
-const NY_KATEGORI = '__ny__'
 const PRIORITETER: FunnPrioritet[] = ['lav', 'middels', 'hoy', 'kritisk']
 
 interface FunnskjemaProps {
@@ -36,9 +35,7 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
   const [nyTiltakBeskrivelse, setNyTiltakBeskrivelse] = useState('')
 
   const [kategorier, setKategorier] = useState<string[]>([])
-  const [nyKategori, setNyKategori] = useState(false)
-  // Kategoriene som er brukt fra før, og den gjeldende (også når den ikke finnes i listen fra før).
-  const kategorierMedGjeldende = kategori && !kategorier.includes(kategori) && !nyKategori ? [...kategorier, kategori] : kategorier
+  const kategoriListe = useId()
   const [temaer, setTemaer] = useState<Tema[]>([])
   const [sitater, setSitater] = useState<SitatMedKontekst[]>([])
   const [valgteTemaer, setValgteTemaer] = useState<Set<string>>(new Set())
@@ -154,56 +151,21 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
           <Label>{t.funn.innsiktFelt}</Label>
           <Textarea rows={4} value={innsikt} onChange={(e) => setInnsikt(e.target.value)} />
         </Field>
-        {/* Kategorier som er brukt fra før velges i en nedtrekksliste (som de andre); en ny kategori skrives inn. Finnes ingen fra før, skrives den bare inn. */}
-        {kategorier.length > 0 && !nyKategori && (
-          <Field>
-            <Label>{t.funn.kategoriFelt}</Label>
-            <Select
-              value={kategori}
-              onChange={(e) => {
-                if (e.target.value === NY_KATEGORI) {
-                  setNyKategori(true)
-                  setKategori('')
-                } else {
-                  setKategori(e.target.value)
-                }
-              }}
-            >
-              <option value="">{t.funn.ingenKategori}</option>
-              {kategorierMedGjeldende.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-              <option value={NY_KATEGORI}>{t.funn.nyKategori}</option>
-            </Select>
-          </Field>
-        )}
-        {/* «Ny kategori» erstatter nedtrekkslisten med et felt (i stedet for å legge et felt under en liste som fortsatt sier «Ny kategori»), med vei tilbake til listen. */}
-        {(kategorier.length === 0 || nyKategori) && (
-          <div className="funnskjema__nykategori">
-            <Textfield
-              label={kategorier.length === 0 ? t.funn.kategoriFelt : t.funn.nyKategoriNavn}
-              value={kategori}
-              onChange={(e) => setKategori(e.target.value)}
-              placeholder={t.funn.kategoriPlaceholder}
-              autoFocus={nyKategori}
-            />
-            {nyKategori && (
-              <Button
-                type="button"
-                variant="tertiary"
-                data-size="sm"
-                onClick={() => {
-                  setNyKategori(false)
-                  setKategori('')
-                }}
-              >
-                {t.funn.velgFraListen}
-              </Button>
-            )}
-          </div>
-        )}
+        {/* Kategorien skrives inn; kategoriene som er brukt fra før kommer opp som forslag mens man skriver (og kan velges fra listen). */}
+        <Textfield
+          label={t.funn.kategoriFelt}
+          description={kategorier.length > 0 ? t.funn.kategoriHjelp : undefined}
+          value={kategori}
+          onChange={(e) => setKategori(e.target.value)}
+          placeholder={t.funn.kategoriPlaceholder}
+          list={kategoriListe}
+          autoComplete="off"
+        />
+        <datalist id={kategoriListe}>
+          {kategorier.map((k) => (
+            <option key={k} value={k} />
+          ))}
+        </datalist>
         <Field>
           <Label>{t.funn.prioritetFelt}</Label>
           <Select value={prioritet} onChange={(e) => setPrioritet(e.target.value as FunnPrioritet)}>

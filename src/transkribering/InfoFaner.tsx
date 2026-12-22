@@ -78,6 +78,20 @@ export function OmFane() {
         </Paragraph>
       </section>
       <section className="info__seksjon">
+        <Heading level={3} data-size="2xs">{t.info.stottTittel}</Heading>
+        <Paragraph>{t.info.stottTekst}</Paragraph>
+        <Paragraph data-size="sm">
+          <Link href={t.info.stottLenke} target="_blank" rel="noopener noreferrer">{t.info.stottLenkeTekst}</Link>
+        </Paragraph>
+      </section>
+      <section className="info__seksjon">
+        <Heading level={3} data-size="2xs">{t.info.tilbakemeldingTittel}</Heading>
+        <Paragraph>{t.info.tilbakemeldingTekst}</Paragraph>
+        <Paragraph data-size="sm">
+          <Link href={t.info.tilbakemeldingLenke} target="_blank" rel="noopener noreferrer">{t.info.tilbakemeldingLenkeTekst}</Link>
+        </Paragraph>
+      </section>
+      <section className="info__seksjon">
         <Heading level={3} data-size="2xs">{t.info.personvernTittel}</Heading>
         <Paragraph>{t.info.personvernTekst}</Paragraph>
       </section>
