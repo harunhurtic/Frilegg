@@ -3050,6 +3050,12 @@
 .analysefaner__topp [role='tablist'] {
   border-bottom: 0;
 }
+.analysefaner__knapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .analysefaner__velger {
   display: flex;
   align-items: center;

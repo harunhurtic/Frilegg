@@ -130,24 +130,26 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
               </Button>
             </Tooltip>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            data-size="sm"
-            onClick={() => {
-              setNyttNavn(t.analyse.standardNavn(analyser.length + 1))
-              setStartFra(aktiv.id)
-              setFeil(null)
-              setDialog('ny')
-            }}
-          >
-            <PlusIcon aria-hidden="true" />
-            {t.analyse.nyVersjon}
-          </Button>
-          <Button type="button" variant="secondary" data-size="sm" onClick={() => setDialog('forslag')}>
-            <SparklesIcon aria-hidden="true" />
-            {t.temaforslag.knapp}
-          </Button>
+          <div className="analysefaner__knapper">
+            <Button type="button" variant="secondary" data-size="sm" onClick={() => setDialog('forslag')}>
+              <SparklesIcon aria-hidden="true" />
+              {t.temaforslag.knapp}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              data-size="sm"
+              onClick={() => {
+                setNyttNavn(t.analyse.standardNavn(analyser.length + 1))
+                setStartFra(aktiv.id)
+                setFeil(null)
+                setDialog('ny')
+              }}
+            >
+              <PlusIcon aria-hidden="true" />
+              {t.analyse.nyVersjon}
+            </Button>
+          </div>
         </div>
         <div className="analysefaner__panel">{innhold(aktiv.id)}</div>
       </div>
