@@ -160,6 +160,8 @@ export interface Funn extends Sporbar {
   kategori: string
   prioritet: FunnPrioritet
   anbefalinger: Tiltak[]
+  /** Analyseversjonen funnet hører til. Slettes versjonen, slettes funnene den har. */
+  analyseId: string
 }
 
 export interface Rapportkapittel extends Sporbar {

@@ -1,7 +1,6 @@
 // Forhåndsvisning av rapporten slik den blir i PDF-en: samme rekkefølge og
 // overskrifter, bygget av samme innhold. Oppdateres med en gang valgene endres.
 import { RAPPORTNAVN, GENERERT_AV } from '../eksport/rapport-tekster'
-import { Fragment } from 'react'
 import { t } from '../i18n'
 import type { Rapportinnhold, RapportTema } from '../eksport/rapport-modell'
 
@@ -45,18 +44,6 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
         <h2>{t.rapport.innholdsfortegnelse}</h2>
         <ol>
           <li>{t.rapport.sammendrag}</li>
-          {innhold.temaer.length > 0 && (
-            <li>
-              {t.rapport.temaer}
-              <ol>
-                {innhold.temaer.map((tema, i) => (
-                  <li key={tema.id}>
-                    {i + 1} {tema.navn}
-                  </li>
-                ))}
-              </ol>
-            </li>
-          )}
           {innhold.funn.length > 0 && (
             <li>
               {t.rapport.funnDel}
@@ -69,7 +56,18 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
               </ol>
             </li>
           )}
-          {innhold.tiltak.length > 0 && <li>{t.rapport.tiltakDel}</li>}
+          {innhold.temaer.length > 0 && (
+            <li>
+              {innhold.funn.length > 0 ? t.rapport.ovrigeTemaer : t.rapport.temaer}
+              <ol>
+                {innhold.temaer.map((tema, i) => (
+                  <li key={tema.id}>
+                    {i + 1} {tema.navn}
+                  </li>
+                ))}
+              </ol>
+            </li>
+          )}
           {innhold.metodetekst.length > 0 && <li>{t.rapport.metode}</li>}
           {innhold.vedleggKodebok.length > 0 && <li>{t.rapport.vedleggKodebok}</li>}
         </ol>
@@ -87,45 +85,49 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
         </ul>
       )}
 
-      {innhold.temaer.length > 0 && (
-        <>
-          <h2>{t.rapport.temaer}</h2>
-          {innhold.temaer.map((tema, i) => (
-            <Tema key={tema.id} tema={tema} nummer={String(i + 1)} niva={3} />
-          ))}
-        </>
-      )}
-
+      {/* Funnene er fundamentet: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitater) under hvert funn. */}
       {innhold.funn.length > 0 && (
         <>
           <h2>{t.rapport.funnDel}</h2>
           {innhold.funn.map((f, i) => (
-            <Fragment key={i}>
-              <h3>{t.rapport.funnNr(i + 1)}</h3>
-              <p>
-                <strong>{f.tittel}</strong>
-              </p>
+            <section key={i} className="rapport__funn">
+              <h3>
+                <span className="rapport__nummer">{t.rapport.funnNr(i + 1)}:</span> {f.tittel}
+              </h3>
               <p className="rapport__meta">
-                {f.kategori} · {t.rapport.prioritet}: {t.funn.prioritetNavn[f.prioritet]}
+                {f.kategori && `${f.kategori} · `}
+                {t.rapport.prioritet}: {t.funn.prioritetNavn[f.prioritet]}
               </p>
               <p>{f.innsikt}</p>
-            </Fragment>
+              {f.anbefalinger.length > 0 && (
+                <>
+                  <h4>{t.rapport.tiltakDel}</h4>
+                  <ul>
+                    {f.anbefalinger.map((a, j) => (
+                      <li key={j}>{a}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {f.sitater.map((s, j) => (
+                <blockquote key={j} className="rapport__sitat">
+                  <p>«{s.renskeTekst}»</p>
+                  {s.referanse && <cite>{s.referanse}</cite>}
+                </blockquote>
+              ))}
+              {f.temaDetaljer.map((tema, j) => (
+                <Tema key={tema.id} tema={tema} nummer={`${i + 1}.${j + 1}`} niva={4} />
+              ))}
+            </section>
           ))}
         </>
       )}
 
-      {innhold.tiltak.length > 0 && (
+      {innhold.temaer.length > 0 && (
         <>
-          <h2>{t.rapport.tiltakDel}</h2>
-          {innhold.tiltak.map((tl) => (
-            <Fragment key={tl.funnNummer}>
-              <h3>{t.rapport.tiltakForFunn(tl.funnNummer, tl.funnTittel)}</h3>
-              <ul>
-                {tl.punkter.map((a, j) => (
-                  <li key={j}>{a}</li>
-                ))}
-              </ul>
-            </Fragment>
+          <h2>{innhold.funn.length > 0 ? t.rapport.ovrigeTemaer : t.rapport.temaer}</h2>
+          {innhold.temaer.map((tema, i) => (
+            <Tema key={tema.id} tema={tema} nummer={String(i + 1)} niva={3} />
           ))}
         </>
       )}

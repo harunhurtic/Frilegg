@@ -1,5 +1,6 @@
 // Funn: broen mellom analyse og leveranse.
 import { hentDb } from './db-client'
+import { hentAktivAnalyseId } from '../core/analyse-kontekst'
 import type { Funn, FunnPrioritet } from '../domain/types'
 import { tolkTiltak } from '../domain/tiltak'
 
@@ -15,6 +16,7 @@ interface FunnRad {
   kategori: string
   prioritet: string
   anbefalinger: string
+  analyse_id: string
 }
 
 function tilFunn(r: FunnRad): Funn {
@@ -30,13 +32,15 @@ function tilFunn(r: FunnRad): Funn {
     kategori: r.kategori,
     prioritet: r.prioritet as FunnPrioritet,
     anbefalinger: tolkTiltak(r.anbefalinger),
+    analyseId: r.analyse_id,
   }
 }
 
-export async function hentFunn(prosjektId: string): Promise<Funn[]> {
+/** Funnene i en analyseversjon (som standard den som er åpen). Funn hører til én versjon. */
+export async function hentFunn(prosjektId: string, analyseId: string = hentAktivAnalyseId()): Promise<Funn[]> {
   const rader = await hentDb().select<FunnRad>(
-    'SELECT * FROM funn WHERE prosjekt_id = ? AND slettet = 0 ORDER BY opprettet DESC',
-    [prosjektId],
+    'SELECT * FROM funn WHERE prosjekt_id = ? AND analyse_id = ? AND slettet = 0 ORDER BY opprettet DESC',
+    [prosjektId, analyseId],
   )
   return rader.map(tilFunn)
 }

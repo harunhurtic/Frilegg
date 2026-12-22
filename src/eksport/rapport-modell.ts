@@ -42,15 +42,12 @@ export interface RapportFunn {
   prioritet: FunnPrioritet
   antallDeltakere: number
   temaer: string[]
+  /** Sitater som er koblet til funnet, men som ikke står under et av temaene under (de står under temaene). */
   sitater: { referanse: string; renskeTekst: string }[]
+  /** Tiltakene som «Tittel: beskrivelse»; tom når tiltak er valgt bort. */
   anbefalinger: string[]
-}
-
-/** Tiltakene til ett funn; «Funn 1» osv. gjør det tydelig hvilket funn tiltakene hører til. */
-export interface RapportTiltak {
-  funnNummer: number
-  funnTittel: string
-  punkter: string[]
+  /** Temaene funnet bygger på, med beskrivelse og sitater (står under funnet i rapporten). */
+  temaDetaljer: RapportTema[]
 }
 
 export interface RapportSammendrag {
@@ -64,10 +61,10 @@ export interface Rapportinnhold {
   sammendrag: RapportSammendrag
   /** Tom når metodeavsnittet er valgt bort. */
   metodetekst: string[]
+  /** Temaer som ikke står under et funn (hele temalisten når rapporten ikke har funn). */
   temaer: RapportTema[]
+  /** Funnene er fundamentet i rapporten: tittel, beskrivelse, tiltak og temaene med sitater under hvert funn. */
   funn: RapportFunn[]
-  /** Egen del av rapporten, adskilt fra funnene. */
-  tiltak: RapportTiltak[]
   vedleggKodebok: { navn: string; definisjon: string }[]
 }
 

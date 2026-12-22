@@ -29,6 +29,7 @@ const KOLONNE_MIGRASJONER: KolonneMigrasjon[] = [
   { tabell: 'tema', kolonne: 'analyse_id', definisjon: "TEXT NOT NULL DEFAULT ''" },
   { tabell: 'memo', kolonne: 'analyse_id', definisjon: "TEXT NOT NULL DEFAULT ''" },
   { tabell: 'memo', kolonne: 'farge', definisjon: "TEXT NOT NULL DEFAULT ''" },
+  { tabell: 'funn', kolonne: 'analyse_id', definisjon: "TEXT NOT NULL DEFAULT ''" },
   { tabell: 'endringslogg', kolonne: 'angret', definisjon: 'INTEGER NOT NULL DEFAULT 0' },
 ]
 

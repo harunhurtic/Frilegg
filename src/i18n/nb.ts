@@ -115,7 +115,8 @@ export const nb = {
     slettVersjonPaa: (navn: string) => `Slett versjonen «${navn}»`,
     giNyttNavnPaa: (navn: string) => `Gi versjonen «${navn}» nytt navn`,
     slettTittel: (navn: string) => `Slette «${navn}»?`,
-    slettTekst: 'Versjonen skjules sammen med temaene og notatene i den. Transkripsjon og koding berøres ikke. Du kan angre rett etterpå.',
+    slettTekst: (funn: number) =>
+      `Versjonen skjules sammen med temaene og notatene i den. ${funn === 0 ? 'Ingen funn hører til versjonen.' : funn === 1 ? 'Funnet som hører til versjonen slettes også.' : `De ${funn} funnene som hører til versjonen slettes også.`} Transkripsjon og koding berøres ikke. Du kan angre rett etterpå.`,
     slettBekreft: 'Slett versjonen',
   },
   info: {
@@ -1143,6 +1144,7 @@ export const nb = {
     visAndre: (n: number) => `Vis ${n} ${n === 1 ? 'annet sitat' : 'andre sitater'}`,
     skjulAndre: 'Skjul andre sitater',
     innholdsfortegnelse: 'Innhold',
+    ovrigeTemaer: 'Øvrige temaer',
     sammendrag: 'Sammendrag',
     temaer: 'Temaer',
     koder: 'Koder',
@@ -1183,6 +1185,8 @@ export const nb = {
     personvernBekreft: 'Last ned likevel',
   },
   funn: {
+    versjonAvAnalysen: 'Versjon av analysen',
+    versjonHjelp: 'Funnene hører til denne versjonen av analysen. Slettes versjonen, slettes funnene som hører til den også.',
     foreslaFunn: 'Foreslå funn',
     forklaringTittel: 'Foreslå funn',
     forklaringTekst: [
@@ -1217,7 +1221,6 @@ export const nb = {
     innsiktFelt: 'Oppsummering av funn',
     kategoriFelt: 'Kategori',
     ingenKategori: 'Ingen kategori',
-    temaFraVersjon: (versjon: string) => `Temaet hører til versjonen «${versjon}» av analysen`,
     nyKategori: 'Ny kategori …',
     nyKategoriNavn: 'Navn på ny kategori',
     kategoriPlaceholder: 'F.eks. Brukervennlighet, Tillit, Motivasjon',

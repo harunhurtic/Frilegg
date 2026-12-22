@@ -1,7 +1,7 @@
 // Transkripsjonseditor med synkronisert video/lyd.
 // Tre felt: avspiller og verktøylinje øverst, transkripsjon i midten,
 // sidepanel med deltakerinfo til høyre.
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { hentKommandoBehandler } from '../core/commands'
 import { Angrevarsel } from '../components/Angrevarsel'
@@ -133,6 +133,21 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
       return false
     }
   })
+  // «Skjul demografi» tilbys bare når merkene går over mer enn én linje; er den skjult, kan den alltid vises igjen.
+  const demografiRef = useRef<HTMLDivElement>(null)
+  const [demografiOverflyt, setDemografiOverflyt] = useState(false)
+  useLayoutEffect(() => {
+    const el = demografiRef.current
+    if (!el) {
+      setDemografiOverflyt(false)
+      return
+    }
+    const maal = () => setDemografiOverflyt(el.scrollHeight > 50)
+    maal()
+    const ro = new ResizeObserver(maal)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [demografiSkjult, tagger])
   function settDemografiSkjult(skjult: boolean) {
     setDemografiSkjultState(skjult)
     try {
@@ -753,12 +768,14 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
             </Button>
           ) : (
             <>
-              <div className="editor__verdier">
+              <div className="editor__verdier" ref={demografiRef}>
                 <TaggVelger tagger={tagger} forslag={taggForslag} onSett={(navn, verdi) => void settTagg(navn, verdi)} />
               </div>
-              <Button type="button" icon variant="tertiary" data-size="sm" aria-expanded aria-label={t.tagger.skjulDemografi} title={t.tagger.skjulDemografi} onClick={() => settDemografiSkjult(true)}>
-                <ChevronUpIcon aria-hidden="true" />
-              </Button>
+              {demografiOverflyt && (
+                <Button type="button" icon variant="tertiary" data-size="sm" aria-expanded aria-label={t.tagger.skjulDemografi} title={t.tagger.skjulDemografi} onClick={() => settDemografiSkjult(true)}>
+                  <ChevronUpIcon aria-hidden="true" />
+                </Button>
+              )}
             </>
           )}
         </div>

@@ -241,7 +241,8 @@ CREATE TABLE IF NOT EXISTS funn (
   innsikt TEXT NOT NULL DEFAULT '',
   kategori TEXT NOT NULL DEFAULT '',
   prioritet TEXT NOT NULL DEFAULT 'middels',
-  anbefalinger TEXT NOT NULL DEFAULT '[]'
+  anbefalinger TEXT NOT NULL DEFAULT '[]',
+  analyse_id TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS funn_tema (

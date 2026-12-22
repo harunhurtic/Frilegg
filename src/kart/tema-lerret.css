@@ -913,19 +913,15 @@
   .flytende__vis--verktoy .flytende__kollaps {
     transform: rotate(-90deg);
   }
+  /* Verktøylinjen ligger over fanelinjen nederst (72 px), og knappen som viser den igjen skal ikke havne under fanelinjen. */
   .flytende__vis--verktoy {
     top: auto;
-    bottom: 12px;
+    bottom: 72px;
     left: 12px;
     transform: none;
   }
 }
-@media (max-width: 900px) {
-  /* Panelet fyller bredden: pilen i toppteksten peker nedover. */
-  .flytende__skjul--panel .flytende__kollaps {
-    transform: rotate(90deg);
-  }
-}
+
 
 /* Notatet i redigering: «Avbryt» skal synes mot den lyse notatfargen. */
 .notatnode .redigernavn__knapper .ds-button[data-variant='secondary'] {

@@ -14,6 +14,7 @@ import { byggGiAnalyseNyttNavnKommando, byggOpprettAnalyseKommando, byggGjenoppr
 import type { Analyse } from '../domain/types'
 import { visVarsel } from '../components/varsler'
 import { foreslaTemaer, ForFaaKoder, IngenTemaer, unikt } from '../tema-forslag/foresla'
+import { hentFunn } from '../data/funn-repo'
 import { settFerdigAnalyse, settFremdrift, useFerdigAnalyse, useFremdrift } from '../tema-forslag/forslag-status'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
@@ -34,6 +35,8 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
   // Mens «Foreslå temaer» jobber: hva den gjør nå (vises i knappen).
   const foreslar = useFremdrift('temaer')
   const ferdigAnalyse = useFerdigAnalyse()
+  // Antall funn som slettes sammen med versjonen (vises i slettedialogen).
+  const [funnIVersjonen, setFunnIVersjonen] = useState(0)
   const [nyttNavn, setNyttNavn] = useState('')
   // «tom», eller id-en til versjonen som skal kopieres.
   const [startFra, setStartFra] = useState<string>('tom')
@@ -58,6 +61,11 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
   }, [prosjektId])
 
   const aktiv = analyser.find((a) => a.id === aktivId) ?? analyser[0]
+  const aktivIdForSletting = aktiv?.id
+  useEffect(() => {
+    if (dialog !== 'slett' || !aktivIdForSletting) return
+    void hentFunn(prosjektId, aktivIdForSletting).then((l) => setFunnIVersjonen(l.length))
+  }, [dialog, aktivIdForSletting, prosjektId])
 
   function velg(id: string) {
     settAktivAnalyseId(id)
@@ -305,7 +313,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
             </>
           }
         >
-          <Paragraph>{t.analyse.slettTekst}</Paragraph>
+          <Paragraph>{t.analyse.slettTekst(funnIVersjonen)}</Paragraph>
         </Dialogvindu>
       )}
     </div>

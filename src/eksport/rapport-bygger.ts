@@ -33,9 +33,12 @@ export interface GrunnlagSitat {
   gruppe: string | null
 }
 
-export interface GrunnlagFunn extends Omit<RapportFunn, 'sitater'> {
+export interface GrunnlagFunn extends Omit<RapportFunn, 'sitater' | 'temaDetaljer'> {
   id: string
-  sitater: { taler: string; gruppe: string | null; startSekund: number; harTid?: boolean; tagger?: Record<string, string>; renskeTekst: string }[]
+  /** Temaene funnet er koblet til, og sitatene som er koblet til det. */
+  temaIder: string[]
+  sitatIder: string[]
+  sitater: { id: string; taler: string; gruppe: string | null; startSekund: number; harTid?: boolean; tagger?: Record<string, string>; renskeTekst: string }[]
 }
 
 export interface GrunnlagTema {
@@ -168,7 +171,9 @@ export async function hentRapportgrunnlag(prosjektId: string): Promise<RapportGr
       prioritet: f.prioritet,
       antallDeltakere: deltakerAntallPerFunn.get(f.id) ?? 0,
       temaer: (temaerPerFunn.get(f.id) ?? []).map((t) => t.navn),
-      sitater: (sitaterPerFunn.get(f.id) ?? []).map((s) => ({ taler: s.taler, gruppe: s.gruppe, startSekund: s.startSekund, harTid: s.harTid, tagger: s.tagger, renskeTekst: s.renskeTekst || s.tekst })),
+      temaIder: (temaerPerFunn.get(f.id) ?? []).map((t) => t.id),
+      sitatIder: (sitaterPerFunn.get(f.id) ?? []).map((s) => s.id),
+      sitater: (sitaterPerFunn.get(f.id) ?? []).map((s) => ({ id: s.id, taler: s.taler, gruppe: s.gruppe, startSekund: s.startSekund, harTid: s.harTid, tagger: s.tagger, renskeTekst: s.renskeTekst || s.tekst })),
       anbefalinger: f.anbefalinger.map(tiltakTekst),
     })),
     funnSitatIder: [...new Set([...sitaterPerFunn.values()].flatMap((liste) => liste.map((s) => s.id)))],
@@ -222,41 +227,83 @@ export function erTemaMed(grunnlag: RapportGrunnlag, valg: Rapportvalg, temaId: 
 
 export function byggRapportinnhold(grunnlag: RapportGrunnlag, valg: Rapportvalg, versjon: number | null, dato = new Date()): Rapportinnhold {
   const metadata: RapportMetadata = { ...grunnlag.metadata, genereringsdato: dato.toISOString(), versjon }
+  const funnModus = valg.modus === 'funn'
   // Bygges rapporten av funnene, er sitatene de som er koblet til funnene; ellers de brukeren har valgt.
-  const inkluderteSitater = new Set(valg.modus === 'funn' ? grunnlag.funnSitatIder : valg.inkluderteSitater)
+  const inkluderteSitater = new Set(funnModus ? grunnlag.funnSitatIder : valg.inkluderteSitater)
   const ekskluderteGrupper = new Set(valg.ekskluderteGrupper ?? [])
   const sitatvisning = valg.sitatvisning ?? STANDARD_SITATVISNING
+  const temaPerId = new Map(grunnlag.temaer.map((t) => [t.id, t]))
 
-  function bygg(overordnetId: string | null): RapportTema[] {
-    return grunnlag.temaer
-      .filter((t) => t.overordnetId === overordnetId && erTemaMed(grunnlag, valg, t.id))
-      .sort((a, b) => a.navn.localeCompare(b.navn, 'nb'))
-      .map((t) => ({
-        id: t.id,
-        navn: t.navn,
-        beskrivelse: t.beskrivelse,
-        koder: t.koder,
-        antallUtdrag: t.antallUtdrag,
-        antallDeltakere: t.antallDeltakere,
-        sitater: t.sitater.filter((s) => inkluderteSitater.has(s.id) && !ekskluderteGrupper.has(s.gruppe ?? '')).map((s) => ({ referanse: byggSitatReferanse(s, sitatvisning), tekst: s.tekst, fremhevet: s.fremhevet })),
-        undertemaer: bygg(t.id),
-      }))
+  /** Temaet med sitatene som slipper gjennom, og undertemaene som er med. `brukt` samler id-ene til sitatene som står i treet. */
+  function tre(t: GrunnlagTema, tillatt: (sitatId: string) => boolean, brukt: Set<string>, vist: Set<string>): RapportTema {
+    vist.add(t.id)
+    const sitater = t.sitater.filter((s) => tillatt(s.id) && !ekskluderteGrupper.has(s.gruppe ?? ''))
+    for (const s of sitater) brukt.add(s.id)
+    return {
+      id: t.id,
+      navn: t.navn,
+      beskrivelse: t.beskrivelse,
+      koder: t.koder,
+      antallUtdrag: t.antallUtdrag,
+      antallDeltakere: t.antallDeltakere,
+      sitater: sitater.map((s) => ({ referanse: byggSitatReferanse(s, sitatvisning), tekst: s.tekst, fremhevet: s.fremhevet })),
+      undertemaer: grunnlag.temaer
+        .filter((u) => u.overordnetId === t.id && erTemaMed(grunnlag, valg, u.id))
+        .sort((a, b) => a.navn.localeCompare(b.navn, 'nb'))
+        .map((u) => tre(u, tillatt, brukt, vist)),
+    }
   }
+  const medSitater = (id: string) => inkluderteSitater.has(id)
+  const hovedtemaer = grunnlag.temaer
+    .filter((t) => t.overordnetId === null && erTemaMed(grunnlag, valg, t.id))
+    .sort((a, b) => a.navn.localeCompare(b.navn, 'nb'))
+  // Alle temaene som er med, til sammendraget.
+  const alleTemaer = hovedtemaer.map((t) => tre(t, medSitater, new Set(), new Set()))
 
-  const temaer = bygg(null)
-  // Under «Velg selv» kan enkelte funn velges bort; tiltakene følger funnene som er med (og nummereres etter dem).
-  const ekskluderteFunn = new Set(valg.modus === 'funn' ? [] : (valg.ekskluderteFunn ?? []))
-  const valgteFunn = grunnlag.funn.filter((f) => !ekskluderteFunn.has(f.id))
+  // Funnene er fundamentet: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitatene) under. Under «Velg selv» kan funn velges bort, og da følger
+  // alt som hører til funnet (beskrivelse, tiltak og temaene som bare står under det) med.
+  const ekskluderteFunn = new Set(funnModus ? [] : (valg.ekskluderteFunn ?? []))
+  const valgteFunn = valg.medFunn ? grunnlag.funn.filter((f) => !ekskluderteFunn.has(f.id)) : []
+  const vistUnderFunn = new Set<string>()
+  const funn: RapportFunn[] = valgteFunn.map(({ id: _id, temaIder, sitatIder, ...f }) => {
+    const lenket = temaIder.filter((id) => erTemaMed(grunnlag, valg, id))
+    // Er både et tema og et undertema av det koblet til funnet, står undertemaet under temaet.
+    const harForfader = (id: string) => {
+      let overordnet = temaPerId.get(id)?.overordnetId ?? null
+      const besokt = new Set<string>()
+      while (overordnet && !besokt.has(overordnet)) {
+        if (lenket.includes(overordnet)) return true
+        besokt.add(overordnet)
+        overordnet = temaPerId.get(overordnet)?.overordnetId ?? null
+      }
+      return false
+    }
+    const funnSitater = new Set(sitatIder)
+    const tillatt = (id: string) => (funnModus ? funnSitater.has(id) : inkluderteSitater.has(id))
+    const brukt = new Set<string>()
+    const temaDetaljer = lenket
+      .filter((id) => !harForfader(id) && temaPerId.has(id))
+      .map((id) => tre(temaPerId.get(id)!, tillatt, brukt, vistUnderFunn))
+      .sort((a, b) => a.navn.localeCompare(b.navn, 'nb'))
+    return {
+      ...f,
+      // Sitatene som er koblet til funnet, men ikke står under et av temaene.
+      sitater: f.sitater.filter((s) => !brukt.has(s.id)).map((s) => ({ referanse: byggSitatReferanse(s, sitatvisning), renskeTekst: s.renskeTekst })),
+      anbefalinger: valg.medTiltak ? f.anbefalinger : [],
+      temaDetaljer,
+    }
+  })
+
+  // Temaer som ikke står under et funn: alle når rapporten ikke har funn; ellers de som ikke er brukt (og, når rapporten bygges av funn, bare de med sitater).
+  const harSitater = (t: RapportTema): boolean => t.sitater.length > 0 || t.undertemaer.some(harSitater)
+  const ovrige = alleTemaer.filter((t) => !vistUnderFunn.has(t.id) && (funn.length === 0 ? true : harSitater(t)))
   return {
     metadata,
-    sammendrag: byggSammendrag(metadata, temaer),
+    sammendrag: byggSammendrag(metadata, alleTemaer),
     // Antall datakilder og deltakere er et eget valg; metodeteksten tas bare med når den er skrevet (ingen plassholdertekst).
     metodetekst: byggMetodeTekst(metadata, { omfang: valg.medOmfang ?? true, metode: valg.medMetode }),
-    temaer,
-    funn: valg.medFunn ? valgteFunn.map(({ id: _id, ...f }) => ({ ...f, sitater: f.sitater.map((s) => ({ referanse: byggSitatReferanse(s, sitatvisning), renskeTekst: s.renskeTekst })) })) : [],
-    tiltak: valg.medTiltak
-      ? valgteFunn.flatMap((f, i) => (f.anbefalinger.length > 0 ? [{ funnNummer: i + 1, funnTittel: f.tittel, punkter: f.anbefalinger }] : []))
-      : [],
+    temaer: ovrige,
+    funn,
     vedleggKodebok: valg.medKodebok ? grunnlag.kodebok : [],
   }
 }

@@ -38,19 +38,19 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
       brodtekst: `Versjon ${innhold.metadata.versjon ?? 1} · ${new Date(innhold.metadata.genereringsdato).toLocaleDateString('nb-NO')}`,
     },
     { type: 'tekst', tittel: 'Sammendrag', punkter: [innhold.sammendrag.innledning, ...innhold.sammendrag.punkter.map((p) => `${p.tittel}: ${p.tekst}`)] },
-    ...innhold.temaer.flatMap((t, i) => temaLysbilder(t, String(i + 1))),
   ]
+  // Funnene er fundamentet: ett lysbilde for hvert funn (med tiltak), og så lysbilder for temaene funnet bygger på.
   innhold.funn.forEach((f, i) => {
     bilder.push({
       type: 'funn',
       tittel: `Funn ${i + 1}: ${f.tittel}`,
       undertittel: `${f.kategori} · prioritet: ${f.prioritet} · ${f.antallDeltakere} deltaker(e)`,
       brodtekst: f.innsikt,
+      punkter: f.anbefalinger.length > 0 ? f.anbefalinger : undefined,
     })
+    f.temaDetaljer.forEach((t, j) => bilder.push(...temaLysbilder(t, `${i + 1}.${j + 1}`)))
   })
-  for (const tl of innhold.tiltak) {
-    bilder.push({ type: 'tekst', tittel: `Tiltak – Funn ${tl.funnNummer}: ${tl.funnTittel}`, punkter: tl.punkter })
-  }
+  bilder.push(...innhold.temaer.flatMap((t, i) => temaLysbilder(t, String(i + 1))))
   if (innhold.metodetekst.length > 0) bilder.push({ type: 'tekst', tittel: 'Metode', punkter: innhold.metodetekst })
   return bilder
 }

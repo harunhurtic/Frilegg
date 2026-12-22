@@ -58,6 +58,12 @@ export async function sikreAnalyser(prosjektId: string): Promise<Analyse[]> {
   // Temaer og notater uten analyse (eldre data) hører til den første.
   await db.exec("UPDATE tema SET analyse_id = ? WHERE prosjekt_id = ? AND analyse_id = ''", [analyser[0].id, prosjektId])
   await db.exec("UPDATE memo SET analyse_id = ? WHERE prosjekt_id = ? AND objekt_type = 'lerret' AND analyse_id = ''", [analyser[0].id, prosjektId])
+  // Funn hører til en analyseversjon: eldre funn følger temaet de er koblet til, ellers den første versjonen.
+  await db.exec(
+    `UPDATE funn SET analyse_id = COALESCE((SELECT tm.analyse_id FROM funn_tema ft JOIN tema tm ON tm.id = ft.tema_id WHERE ft.funn_id = funn.id AND tm.analyse_id <> '' LIMIT 1), ?)
+     WHERE prosjekt_id = ? AND analyse_id = ''`,
+    [analyser[0].id, prosjektId],
+  )
   return analyser
 }
 
@@ -79,6 +85,7 @@ export async function byggOpprettAnalyseKommando(prosjektId: string, navn: strin
   const gjor: Setning[] = [innsetting('analyse', { id: analyseId, opprettet: na, endret: na, opphav: 'menneske', slettet: 0, prosjekt_id: prosjektId, navn, beskrivelse: '' })]
   const angre: Setning[] = []
   const kart = new Map<string, string>()
+  const funnIder: string[] = []
 
   if (kilde) {
     const temaer = await db.select<Record<string, unknown>>('SELECT * FROM tema WHERE analyse_id = ? AND slettet = 0', [kilde.id])
@@ -103,7 +110,19 @@ export async function byggOpprettAnalyseKommando(prosjektId: string, navn: strin
       const koblinger = await db.select<{ sitat_id: string }>('SELECT sitat_id FROM sitat_tema WHERE tema_id = ?', [t.id])
       gjor.push(...koblinger.map((k) => ({ sql: 'INSERT OR IGNORE INTO sitat_tema (sitat_id, tema_id) VALUES (?, ?)', parametre: [k.sitat_id, kart.get(t.id as string)] })))
     }
+    // Funnene i versjonen følger med, koblet til de nye temaene.
+    const funnene = await db.select<Record<string, unknown>>('SELECT * FROM funn WHERE analyse_id = ? AND slettet = 0', [kilde.id])
+    for (const f of funnene) {
+      const nyttId = crypto.randomUUID()
+      funnIder.push(nyttId)
+      gjor.push(innsetting('funn', { ...f, id: nyttId, analyse_id: analyseId, opprettet: na, endret: na }))
+      const temaKoblinger = await db.select<{ tema_id: string }>('SELECT tema_id FROM funn_tema WHERE funn_id = ?', [f.id])
+      for (const k of temaKoblinger) if (kart.has(k.tema_id)) gjor.push({ sql: 'INSERT INTO funn_tema (funn_id, tema_id) VALUES (?, ?)', parametre: [nyttId, kart.get(k.tema_id)] })
+      const sitatKoblinger = await db.select<{ sitat_id: string }>('SELECT sitat_id FROM funn_sitat WHERE funn_id = ?', [f.id])
+      for (const k of sitatKoblinger) gjor.push({ sql: 'INSERT INTO funn_sitat (funn_id, sitat_id) VALUES (?, ?)', parametre: [nyttId, k.sitat_id] })
+    }
     for (const nyId of kart.values()) angre.push({ sql: 'DELETE FROM sitat_tema WHERE tema_id = ?', parametre: [nyId] })
+    for (const id of funnIder) angre.push({ sql: 'DELETE FROM funn_tema WHERE funn_id = ?', parametre: [id] }, { sql: 'DELETE FROM funn_sitat WHERE funn_id = ?', parametre: [id] }, { sql: 'DELETE FROM funn WHERE id = ?', parametre: [id] })
     for (const id of notatIder) angre.push({ sql: 'DELETE FROM memo WHERE id = ?', parametre: [id] })
   }
   angre.push({ sql: 'DELETE FROM analyse_kode WHERE analyse_id = ?', parametre: [analyseId] })
@@ -126,14 +145,23 @@ export function byggGiAnalyseNyttNavnKommando(prosjektId: string, analyse: Analy
   }
 }
 
-/** Skjuler en analyseversjon (kan angres). Temaene i den røres ikke. */
+/**
+ * Skjuler en analyseversjon (kan angres). Temaene i den røres ikke, men funnene som hører til versjonen slettes med den (slettet = 2 skiller dem fra
+ * funn man har slettet selv, så bare de kommer tilbake når slettingen angres).
+ */
 export function byggSlettAnalyseKommando(prosjektId: string, analyse: Analyse): Kommando {
   const na = naTidsstempel()
   return {
     etikett: `Slett analysen «${analyse.navn}»`,
     prosjektId,
-    gjor: () => [{ sql: 'UPDATE analyse SET slettet = 1, endret = ? WHERE id = ?', parametre: [na, analyse.id] }],
-    angre: () => [{ sql: 'UPDATE analyse SET slettet = 0, endret = ? WHERE id = ?', parametre: [analyse.endret, analyse.id] }],
+    gjor: () => [
+      { sql: 'UPDATE analyse SET slettet = 1, endret = ? WHERE id = ?', parametre: [na, analyse.id] },
+      { sql: 'UPDATE funn SET slettet = 2, endret = ? WHERE analyse_id = ? AND slettet = 0', parametre: [na, analyse.id] },
+    ],
+    angre: () => [
+      { sql: 'UPDATE analyse SET slettet = 0, endret = ? WHERE id = ?', parametre: [analyse.endret, analyse.id] },
+      { sql: 'UPDATE funn SET slettet = 0 WHERE analyse_id = ? AND slettet = 2', parametre: [analyse.id] },
+    ],
   }
 }
 

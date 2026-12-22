@@ -4,6 +4,7 @@ import type { Kommando } from './commands'
 import { naTidsstempel } from './commands'
 import type { Funn, FunnPrioritet, Tiltak } from '../domain/types'
 import type { Setning } from '../data/db-client'
+import { hentAktivAnalyseId } from './analyse-kontekst'
 
 export interface FunnInput {
   tittel: string
@@ -20,6 +21,7 @@ export function byggOpprettFunnKommando(
   sitatIder: string[],
 ): { kommando: Kommando; funnId: string } {
   const na = naTidsstempel()
+  const analyseId = hentAktivAnalyseId()
   const funnId = crypto.randomUUID()
   return {
     funnId,
@@ -28,9 +30,9 @@ export function byggOpprettFunnKommando(
       prosjektId,
       gjor: () => [
         {
-          sql: `INSERT INTO funn (id, opprettet, endret, opphav, slettet, prosjekt_id, tittel, innsikt, kategori, prioritet, anbefalinger)
-                VALUES (?, ?, ?, 'menneske', 0, ?, ?, ?, ?, ?, ?)`,
-          parametre: [funnId, na, na, prosjektId, input.tittel, input.innsikt, input.kategori, input.prioritet, JSON.stringify(input.anbefalinger)],
+          sql: `INSERT INTO funn (id, opprettet, endret, opphav, slettet, prosjekt_id, tittel, innsikt, kategori, prioritet, anbefalinger, analyse_id)
+                VALUES (?, ?, ?, 'menneske', 0, ?, ?, ?, ?, ?, ?, ?)`,
+          parametre: [funnId, na, na, prosjektId, input.tittel, input.innsikt, input.kategori, input.prioritet, JSON.stringify(input.anbefalinger), analyseId],
         },
         ...temaIder.map((temaId) => ({ sql: 'INSERT INTO funn_tema (funn_id, tema_id) VALUES (?, ?)', parametre: [funnId, temaId] })),
         ...sitatIder.map((sitatId) => ({ sql: 'INSERT INTO funn_sitat (funn_id, sitat_id) VALUES (?, ?)', parametre: [funnId, sitatId] })),
@@ -106,6 +108,7 @@ export interface NyttSitat {
 
 export function byggForeslaFunnKommando(prosjektId: string, forslag: ForeslattFunn[], nyeSitater: NyttSitat[] = []): { kommando: Kommando; funnIder: string[] } {
   const na = naTidsstempel()
+  const analyseId = hentAktivAnalyseId()
   const funnIder = forslag.map(() => crypto.randomUUID())
   const gjor: Setning[] = nyeSitater.map((s) => ({
     sql: `INSERT INTO sitat (id, opprettet, endret, opphav, slettet, segment_id, tekst, renske_tekst, deltaker_id, stjernemerket)
@@ -114,9 +117,9 @@ export function byggForeslaFunnKommando(prosjektId: string, forslag: ForeslattFu
   }))
   forslag.forEach((f, i) => {
     gjor.push({
-      sql: `INSERT INTO funn (id, opprettet, endret, opphav, slettet, prosjekt_id, tittel, innsikt, kategori, prioritet, anbefalinger)
-            VALUES (?, ?, ?, 'ki', 0, ?, ?, ?, ?, ?, ?)`,
-      parametre: [funnIder[i], na, na, prosjektId, f.tittel, f.innsikt, f.kategori, f.prioritet, JSON.stringify(f.anbefalinger)],
+      sql: `INSERT INTO funn (id, opprettet, endret, opphav, slettet, prosjekt_id, tittel, innsikt, kategori, prioritet, anbefalinger, analyse_id)
+            VALUES (?, ?, ?, 'ki', 0, ?, ?, ?, ?, ?, ?, ?)`,
+      parametre: [funnIder[i], na, na, prosjektId, f.tittel, f.innsikt, f.kategori, f.prioritet, JSON.stringify(f.anbefalinger), analyseId],
     })
     gjor.push({ sql: 'INSERT INTO funn_tema (funn_id, tema_id) VALUES (?, ?)', parametre: [funnIder[i], f.temaId] })
     for (const sitatId of f.sitatIder) gjor.push({ sql: 'INSERT INTO funn_sitat (funn_id, sitat_id) VALUES (?, ?)', parametre: [funnIder[i], sitatId] })

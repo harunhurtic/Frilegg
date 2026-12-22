@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 import { hentKommandoBehandler } from '../core/commands'
 import { byggOpprettFunnKommando, byggOppdaterFunnKommando, type FunnInput } from '../core/funn-kommandoer'
-import { hentTemaIderForFunn, hentSitatIderForFunn, hentFunn, hentTemaerPerFunn, type TemaKort } from '../data/funn-repo'
-import { hentAktivAnalyseId } from '../core/analyse-kontekst'
+import { hentTemaIderForFunn, hentSitatIderForFunn, hentFunn } from '../data/funn-repo'
 import { hentTemaer } from '../data/tema-repo'
 import { hentSitaterForProsjekt, type SitatMedKontekst } from '../data/sitat-repo'
 import type { Funn, FunnPrioritet, Tema, Tiltak } from '../domain/types'
@@ -41,8 +40,6 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
   // Kategoriene som er brukt fra før, og den gjeldende (også når den ikke finnes i listen fra før).
   const kategorierMedGjeldende = kategori && !kategorier.includes(kategori) && !nyKategori ? [...kategorier, kategori] : kategorier
   const [temaer, setTemaer] = useState<Tema[]>([])
-  // Temaer funnet er koblet til i andre versjoner av analysen: de vises og er valgt, selv om versjonen som er åpen nå har andre temaer.
-  const [andreTemaer, setAndreTemaer] = useState<TemaKort[]>([])
   const [sitater, setSitater] = useState<SitatMedKontekst[]>([])
   const [valgteTemaer, setValgteTemaer] = useState<Set<string>>(new Set())
   const [valgteSitater, setValgteSitater] = useState<Set<string>>(new Set())
@@ -68,7 +65,6 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
         setForrigeTemaIder(ider)
         setValgteTemaer(new Set(ider))
       })
-      hentTemaerPerFunn([funn.id]).then((kart) => setAndreTemaer((kart.get(funn.id) ?? []).filter((tk) => tk.analyseId && tk.analyseId !== hentAktivAnalyseId())))
       hentSitatIderForFunn(funn.id).then((ider) => {
         setForrigeSitatIder(ider)
         setValgteSitater(new Set(ider))
@@ -255,23 +251,7 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
                 {tema.navn}
               </Button>
             ))}
-            {andreTemaer
-              .filter((tk) => !temaer.some((tm) => tm.id === tk.id))
-              .map((tk) => (
-                <Button
-                  key={tk.id}
-                  type="button"
-                  variant={valgteTemaer.has(tk.id) ? 'primary' : 'secondary'}
-                  data-size="sm"
-                  aria-pressed={valgteTemaer.has(tk.id)}
-                  title={tk.analyseNavn ? t.funn.temaFraVersjon(tk.analyseNavn) : undefined}
-                  onClick={() => toggle(valgteTemaer, setValgteTemaer, tk.id)}
-                >
-                  {tk.navn}
-                  {tk.analyseNavn ? ` (${tk.analyseNavn})` : ''}
-                </Button>
-              ))}
-            {temaer.length === 0 && andreTemaer.length === 0 && <p>{t.funn.ingenTemaerTilgjengelig}</p>}
+            {temaer.length === 0 && <p>{t.funn.ingenTemaerTilgjengelig}</p>}
           </div>
         </Fieldset>
 

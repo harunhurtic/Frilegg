@@ -1064,6 +1064,17 @@
   flex-direction: column;
   gap: 16px;
 }
+.funnfane__versjon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.funnfane__versjon > p {
+  margin: 0;
+  flex: 1 1 260px;
+}
 .funnoversikt__header {
   display: flex;
   align-items: center;

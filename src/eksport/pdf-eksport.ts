@@ -241,8 +241,29 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
     s.tekst(punkt.tekst, { etter: 3, innrykk: 0 })
   }
 
+  // Funnene er fundamentet i rapporten: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitater) under hvert funn.
+  if (innhold.funn.length > 0) {
+    s.overskrift('Funn', 1)
+    innhold.funn.forEach((funn, i) => {
+      if (i > 0 && !s.ledig(70)) {
+        doc.addPage()
+        s.y = MARG
+      }
+      s.overskrift(`Funn ${i + 1}: ${funn.tittel}`, 2)
+      s.registrer(`Funn ${i + 1}: ${funn.tittel}`, 2)
+      s.tekst(`${funn.kategori ? `${funn.kategori} · ` : ''}prioritet: ${funn.prioritet} · ${funn.antallDeltakere} deltaker(e)`, { storrelse: 9.5, farge: GRAA })
+      s.tekst(funn.innsikt)
+      if (funn.anbefalinger.length > 0) {
+        s.tekst('Tiltak', { stil: 'bold', etter: 1 })
+        for (const a of funn.anbefalinger) s.tekst(`•  ${a}`, { innrykk: 3, etter: 1 })
+      }
+      for (const sitat of funn.sitater) s.sitat(sitat.renskeTekst, sitat.referanse, false)
+      funn.temaDetaljer.forEach((tema, j) => skrivTema(s, tema, `${i + 1}.${j + 1}`, 3))
+    })
+  }
+
   if (innhold.temaer.length > 0) {
-    s.overskrift('Temaer', 1)
+    s.overskrift(innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer', 1)
     innhold.temaer.forEach((tema, i) => {
       if (i > 0 && !s.ledig(70)) {
         doc.addPage()
@@ -250,26 +271,6 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
       }
       skrivTema(s, tema, String(i + 1), 2)
     })
-  }
-
-  if (innhold.funn.length > 0) {
-    s.overskrift('Funn', 1)
-    innhold.funn.forEach((funn, i) => {
-      s.overskrift(`Funn ${i + 1}`, 3)
-      s.registrer(`Funn ${i + 1}: ${funn.tittel}`, 2)
-      s.tekst(funn.tittel, { storrelse: 11.5 })
-      s.tekst(`${funn.kategori} · prioritet: ${funn.prioritet} · ${funn.antallDeltakere} deltaker(e)`, { storrelse: 9.5, farge: GRAA })
-      s.tekst(funn.innsikt)
-      for (const sitat of funn.sitater) s.sitat(sitat.renskeTekst, sitat.referanse, false)
-    })
-  }
-
-  if (innhold.tiltak.length > 0) {
-    s.overskrift('Tiltak', 1)
-    for (const tl of innhold.tiltak) {
-      s.overskrift(`Funn ${tl.funnNummer}: ${tl.funnTittel}`, 3)
-      for (const a of tl.punkter) s.tekst(`•  ${a}`, { innrykk: 3, etter: 1 })
-    }
   }
 
   if (innhold.metodetekst.length > 0) {

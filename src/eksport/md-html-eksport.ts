@@ -32,26 +32,24 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
   for (const p of innhold.sammendrag.punkter) linjer.push(`- **${p.tittel}:** ${p.tekst}`)
   if (innhold.sammendrag.punkter.length > 0) linjer.push('')
 
-  if (innhold.temaer.length > 0) {
-    linjer.push('## Temaer', '')
-    innhold.temaer.forEach((t, i) => mdTema(linjer, t, 3, String(i + 1)))
-  }
-
+  // Funnene er fundamentet: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitater) under.
   if (innhold.funn.length > 0) {
     linjer.push('## Funn', '')
     innhold.funn.forEach((f, i) => {
-      linjer.push(`### Funn ${i + 1}`, '', `**${f.tittel}**`, '', `*${f.kategori} · prioritet: ${f.prioritet} · ${f.antallDeltakere} deltaker(e)*`, '', f.innsikt, '')
+      linjer.push(`### Funn ${i + 1}: ${f.tittel}`, '', `*${f.kategori} · prioritet: ${f.prioritet} · ${f.antallDeltakere} deltaker(e)*`, '', f.innsikt, '')
+      if (f.anbefalinger.length > 0) {
+        linjer.push('**Tiltak**', '')
+        for (const a of f.anbefalinger) linjer.push(`- ${a}`)
+        linjer.push('')
+      }
       for (const s of f.sitater) linjer.push(s.referanse ? `> ${s.renskeTekst} — ${s.referanse}` : `> ${s.renskeTekst}`, '')
+      f.temaDetaljer.forEach((t, j) => mdTema(linjer, t, 4, `${i + 1}.${j + 1}`))
     })
   }
 
-  if (innhold.tiltak.length > 0) {
-    linjer.push('## Tiltak', '')
-    for (const tl of innhold.tiltak) {
-      linjer.push(`### Funn ${tl.funnNummer}: ${tl.funnTittel}`, '')
-      for (const a of tl.punkter) linjer.push(`- ${a}`)
-      linjer.push('')
-    }
+  if (innhold.temaer.length > 0) {
+    linjer.push(innhold.funn.length > 0 ? '## Øvrige temaer' : '## Temaer', '')
+    innhold.temaer.forEach((t, i) => mdTema(linjer, t, 3, String(i + 1)))
   }
 
   if (innhold.metodetekst.length > 0) {
@@ -85,24 +83,20 @@ export function genererRapportHtml(innhold: Rapportinnhold): string {
   for (const p of innhold.sammendrag.punkter) deler.push(`<li><strong>${escapeHtml(p.tittel)}:</strong> ${escapeHtml(p.tekst)}</li>`)
   deler.push('</ul>')
 
-  if (innhold.temaer.length > 0) {
-    deler.push('<h2>Temaer</h2>')
-    innhold.temaer.forEach((t, i) => htmlTema(deler, t, 3, String(i + 1)))
-  }
-
   if (innhold.funn.length > 0) {
     deler.push('<h2>Funn</h2>')
     innhold.funn.forEach((f, i) => {
-      deler.push(`<h3>Funn ${i + 1}</h3><p><strong>${escapeHtml(f.tittel)}</strong></p><p><em>${escapeHtml(f.kategori)} · prioritet: ${escapeHtml(f.prioritet)} · ${f.antallDeltakere} deltaker(e)</em></p><p>${escapeHtml(f.innsikt)}</p>`)
+      deler.push(`<section><h3>Funn ${i + 1}: ${escapeHtml(f.tittel)}</h3><p><em>${escapeHtml(f.kategori)} · prioritet: ${escapeHtml(f.prioritet)} · ${f.antallDeltakere} deltaker(e)</em></p><p>${escapeHtml(f.innsikt)}</p>`)
+      if (f.anbefalinger.length > 0) deler.push(`<p><strong>Tiltak</strong></p><ul>${f.anbefalinger.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`)
       for (const s of f.sitater) deler.push(`<blockquote>${escapeHtml(s.renskeTekst)}${s.referanse ? ` — ${escapeHtml(s.referanse)}` : ''}</blockquote>`)
+      f.temaDetaljer.forEach((t, j) => htmlTema(deler, t, 4, `${i + 1}.${j + 1}`))
+      deler.push('</section>')
     })
   }
 
-  if (innhold.tiltak.length > 0) {
-    deler.push('<h2>Tiltak</h2>')
-    for (const tl of innhold.tiltak) {
-      deler.push(`<h3>Funn ${tl.funnNummer}: ${escapeHtml(tl.funnTittel)}</h3><ul>${tl.punkter.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`)
-    }
+  if (innhold.temaer.length > 0) {
+    deler.push(innhold.funn.length > 0 ? '<h2>Øvrige temaer</h2>' : '<h2>Temaer</h2>')
+    innhold.temaer.forEach((t, i) => htmlTema(deler, t, 3, String(i + 1)))
   }
 
   if (innhold.metodetekst.length > 0) {

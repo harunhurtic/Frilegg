@@ -35,7 +35,7 @@ const FK_KOLONNER: Record<string, string[]> = {
   sitat_tema: ['sitat_id', 'tema_id'],
   memo: ['prosjekt_id', 'objekt_id', 'analyse_id'],
   kommentar: ['objekt_id', 'forelder_id'],
-  funn: ['prosjekt_id'],
+  funn: ['prosjekt_id', 'analyse_id'],
   funn_tema: ['funn_id', 'tema_id'],
   funn_sitat: ['funn_id', 'sitat_id'],
   rapportkapittel: ['prosjekt_id'],
