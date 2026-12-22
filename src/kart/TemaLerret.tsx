@@ -6,11 +6,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Button, Paragraph, Heading } from '@digdir/designsystemet-react'
 import { KodeIcon } from '../lerret/ikoner'
 import { APNE_ENDRINGER } from '../components/EndringerDialog'
-import { TrashIcon, XMarkIcon, PencilIcon, PlusIcon, HexagonGridIcon, ArrowsSquarepathIcon, InformationSquareIcon, InformationSquareFillIcon, MinusIcon, TableCellsMergeIcon, TenancyIcon, BranchingIcon } from '@navikt/aksel-icons'
+import { SparklesIcon, TrashIcon, XMarkIcon, PencilIcon, PlusIcon, HexagonGridIcon, ArrowsSquarepathIcon, InformationSquareIcon, InformationSquareFillIcon, MinusIcon, TableCellsMergeIcon, TenancyIcon, BranchingIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 import { hentKommandoBehandler, type Kommando } from '../core/commands'
 import { byggFlyttKodeTilTemaKommando, byggFlyttTemaKommando, byggOppdaterTemaKommando, byggReposisjonerTemaKommando } from '../core/tema-struktur-kommandoer'
 import { byggReposisjonerKodeKommando } from '../core/kode-kommandoer'
+import { FORESLA_TEMAER, type ForeslaTemaerDetalj } from '../tema-forslag/hendelser'
 import { byggFestMemoTilTemaKommando, byggFlyttMemoKommando, byggSettMemoFargeKommando, byggOppdaterMemoKommando, byggOpprettMemoKommando, byggSlettMemoKommando } from '../core/memo-kommandoer'
 import { byggLosKodeFraTemaKommando, byggOpprettTemaPaPosisjonKommando, byggSlettTemaKommando, samleKommandoer } from '../core/lerret-kommandoer'
 import { Lerret, type LerretHandtak, type Verktoy } from '../lerret/Lerret'
@@ -802,6 +803,22 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
                 {t.lerret.handlinger.somUndertema(valgteTemaer[1].navn, valgteTemaer[0].navn)}
               </Button>
             )}
+          {/* Foreslår nye temaer ut fra kodene i de valgte temaene, i en ny versjon. */}
+          {valgteTemaer.length >= 2 && valgteKoder.length === 0 && (
+            <Button
+              type="button"
+              variant="secondary"
+              data-size="sm"
+              onClick={() => {
+                const valgteIder = new Set(valgteTemaer.map((tm) => tm.id))
+                const detail: ForeslaTemaerDetalj = { kodeIder: koder.filter((k) => k.temaId && valgteIder.has(k.temaId)).map((k) => k.id) }
+                window.dispatchEvent(new CustomEvent(FORESLA_TEMAER, { detail }))
+              }}
+            >
+              <SparklesIcon aria-hidden="true" />
+              {t.temaforslag.knapp}
+            </Button>
+          )}
           {valgteNotater.length > 0 && valgteTemaer.length === 0 && valgteKoder.length === 0 && (
             <div className="notatfarger" role="group" aria-label={t.lerret.notatfarge}>
               {NOTATFARGER.map((f) => (

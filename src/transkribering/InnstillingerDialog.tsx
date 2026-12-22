@@ -122,7 +122,7 @@ export function InnstillingerDialog({ onLukk, startFane = 'om', onVisIntro, pros
         </Tabs.Panel>
 
         <Tabs.Panel value="transkribering" className="innstillinger__fane">
-          <Heading level={3} data-size="2xs">{t.innstillinger.standardTittel}</Heading>
+          <Heading level={3} data-size="xs">{t.innstillinger.standardTittel}</Heading>
           <Paragraph data-size="sm">{t.innstillinger.standardHjelp}</Paragraph>
           <div className="innstillinger__felt">
             <Field>

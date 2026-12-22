@@ -2416,6 +2416,17 @@
 .innstillinger__fane p {
   margin: 0;
 }
+/* Alle faner i Info følger «Om Frilegg»: tittelen tett på innholdet under (8 px) og god luft over hver del (24 px), uten ekstra luft øverst. */
+.innstillinger__fane > h3,
+.innstillinger__fane > .info__seksjon {
+  margin-top: 8px;
+}
+.innstillinger__fane > h3 {
+  margin-bottom: -8px;
+}
+.innstillinger__fane > :first-child {
+  margin-top: 0;
+}
 .info__seksjon {
   display: flex;
   flex-direction: column;
@@ -4614,7 +4625,7 @@ html[data-color-scheme='dark'] select.ds-input:open {
 }
 
 .lagringfane__grensetittel {
-  margin-top: 28px;
+  margin-top: 16px;
 }
 
 /* Kolonneoverskrifter som sorterer datalisten: bakgrunnen endres ikke når listen er sortert (pilen viser sorteringen). */
@@ -4934,7 +4945,10 @@ html[data-color-scheme='dark'] select.ds-input:open {
 .editor__merker .editor__gruppe {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
+  /* Etiketten blir stående, og bare taggene brytes til neste linje når det blir mange (ikke hele gruppen). */
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 8px;
   min-height: 56px;
@@ -4953,8 +4967,12 @@ html[data-color-scheme='dark'] select.ds-input:open {
   font-weight: 600;
   color: var(--text-h);
 }
+.editor__merker .editor__status-tittel {
+  flex: none;
+}
 .editor__verdier {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
@@ -5128,10 +5146,6 @@ html[data-color-scheme='dark'] select.ds-input:open {
 }
 
 /* Sikkerhetskopi øverst i Lagring, med god luft ned til «Lagring i nettleser». */
-.lagringfane__sikkerhetskopi {
-  margin-bottom: 32px;
-}
-
 /* Forsiden: firkantene i logoen tennes som piksler (hakkete, med korte steg), og navnet tones inn. Bare når siden lastes, og ikke ved ønske om mindre bevegelse. */
 @media (prefers-reduced-motion: no-preference) {
   .merkevare--animert .merkevare__logo path {

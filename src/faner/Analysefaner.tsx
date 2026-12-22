@@ -2,7 +2,7 @@
 // temaene, plasseringen og notatene hører til hver versjon. «Ny versjon»
 // lager en kopi man kan jobbe videre med (eller en tom start med bare kodene),
 // slik at man kan prøve ulike måter å gruppere på uten å miste den forrige.
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Field, Label, Paragraph, Select, Spinner, Textfield, Tooltip } from '@digdir/designsystemet-react'
 import { PlusIcon, PencilIcon, TrashIcon, SparklesIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
@@ -16,6 +16,7 @@ import { visVarsel } from '../components/varsler'
 import { foreslaTemaer, ForFaaKoder, IngenTemaer, unikt } from '../tema-forslag/foresla'
 import type { Fremdrift } from '../tema-forslag/embedding-klient'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
+import { FORESLA_TEMAER, type ForeslaTemaerDetalj } from '../tema-forslag/hendelser'
 import { Dialogvindu } from '../components/Dialogvindu'
 
 export const ANALYSE_LAGRINGSNOKKEL = 'frilegg:analyse:'
@@ -81,23 +82,36 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
 
   // Første gang forklares forslaget i en dialog; etter at man har startet det, kommer den ikke igjen.
   const [forklarer, setForklarer] = useState(false)
-  function startForesla() {
+  const [omfang, setOmfang] = useState<string[] | undefined>(undefined)
+  function startForesla(kodeIder?: string[]) {
     if (foreslar) return
+    setOmfang(kodeIder)
     let forklart = false
     try {
       forklart = localStorage.getItem(FORKLART_NOKKEL) === '1'
     } catch {
       /* lagring ikke tilgjengelig: forklar hver gang */
     }
-    if (forklart) void foresla()
+    if (forklart) void foresla(kodeIder)
     else setForklarer(true)
   }
 
-  async function foresla() {
+  // Lerretet kan be om forslag for bare noen koder (de valgte temaene).
+  const startForeslaRef = useRef(startForesla)
+  useEffect(() => {
+    startForeslaRef.current = startForesla
+  })
+  useEffect(() => {
+    const lytt = (ev: Event) => startForeslaRef.current((ev as CustomEvent<ForeslaTemaerDetalj>).detail?.kodeIder)
+    window.addEventListener(FORESLA_TEMAER, lytt)
+    return () => window.removeEventListener(FORESLA_TEMAER, lytt)
+  }, [])
+
+  async function foresla(kodeIder?: string[]) {
     if (foreslar) return
     setForeslar({ fase: 'laster-modell', andel: null })
     try {
-      const r = await foreslaTemaer(prosjektId, unikt(t.temaforslag.standardNavn, analyser.map((a) => a.navn)), t.temaforslag.versjonBeskrivelse, setForeslar)
+      const r = await foreslaTemaer(prosjektId, unikt(t.temaforslag.standardNavn, analyser.map((a) => a.navn)), t.temaforslag.versjonBeskrivelse, setForeslar, kodeIder)
       await last()
       velg(r.analyseId)
       visVarsel({ tittel: t.temaforslag.ferdigTittel, tekst: t.temaforslag.ferdigTekst(r.navn, r.antallTemaer, r.antallUtenTema) + (r.navnFraModell ? '' : ` ${t.temaforslag.navnFraKoder}`) })
@@ -170,7 +184,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
           </div>
           <div className="analysefaner__knapper">
             <Tooltip content={t.temaforslag.hjelp}>
-              <Button type="button" variant="secondary" data-size="sm" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={startForesla}>
+              <Button type="button" variant="secondary" data-size="sm" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={() => startForesla()}>
                 {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
                 {foreslar ? fremdriftTekst(foreslar) : t.temaforslag.knapp}
               </Button>
@@ -252,7 +266,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
                     /* ignorer */
                   }
                   setForklarer(false)
-                  void foresla()
+                  void foresla(omfang)
                 }}
               >
                 <SparklesIcon aria-hidden="true" />

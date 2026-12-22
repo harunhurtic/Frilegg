@@ -30,8 +30,10 @@ export function unikt(navn: string, eksisterende: string[]): string {
   for (let n = 2; ; n++) if (!brukt.has(`${navn} ${n}`.toLowerCase())) return `${navn} ${n}`
 }
 
-export async function foreslaTemaer(prosjektId: string, navn: string, beskrivelse: string, onFremdrift: (f: Fremdrift) => void): Promise<ForslagResultat> {
-  const [koder, segmenter] = await Promise.all([hentKoder(prosjektId), hentSegmenterForProsjekt(prosjektId)])
+/** Hvis `kodeIder` er oppgitt, foreslås temaer bare ut fra de kodene (f.eks. kodene i temaene som er valgt på lerretet). */
+export async function foreslaTemaer(prosjektId: string, navn: string, beskrivelse: string, onFremdrift: (f: Fremdrift) => void, kodeIder?: string[]): Promise<ForslagResultat> {
+  const [alleKoder, segmenter] = await Promise.all([hentKoder(prosjektId), hentSegmenterForProsjekt(prosjektId)])
+  const koder = kodeIder ? alleKoder.filter((k) => kodeIder.includes(k.id)) : alleKoder
   if (koder.length < 4) throw new ForFaaKoder()
   const utdrag = new Map<string, string[]>()
   for (const s of segmenter) for (const kode of s.koder) utdrag.set(kode.id, [...(utdrag.get(kode.id) ?? []), s.tekstutdrag])

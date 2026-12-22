@@ -59,12 +59,12 @@ export function LagringFane({ prosjekt }: { prosjekt?: { id: string; navn: strin
   return (
     <>
       <section className="info__seksjon lagringfane__sikkerhetskopi">
-        <Heading level={3} data-size="2xs">{t.lagringFane.sikkerhetskopiTittel}</Heading>
+        <Heading level={3} data-size="xs">{t.lagringFane.sikkerhetskopiTittel}</Heading>
         <Paragraph>{t.lagringFane.sikkerhetskopi}</Paragraph>
         <Paragraph>{t.lagringFane.sikkerhetskopiMappe}</Paragraph>
       </section>
 
-      <Heading level={3} data-size="xs">{t.lagringFane.tittel}</Heading>
+      <Heading level={3} data-size="2xs">{t.lagringFane.tittel}</Heading>
       <Paragraph>{t.lagringFane.ingress}</Paragraph>
 
       <section className="info__seksjon">

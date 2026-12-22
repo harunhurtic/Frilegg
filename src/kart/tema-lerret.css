@@ -875,6 +875,13 @@
   background: var(--ds-color-neutral-background-default);
   box-shadow: var(--ds-shadow-md);
 }
+.flytende__vis:hover:not(:disabled) {
+  background: var(--ds-color-accent-surface-tinted);
+  border-color: var(--ds-color-accent-base-hover, var(--ds-color-accent-base-default));
+}
+.flytende__vis:active:not(:disabled) {
+  background: var(--ds-color-accent-surface-hover);
+}
 .flytende__vis--panel {
   right: 12px;
 }

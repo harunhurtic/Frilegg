@@ -923,7 +923,7 @@ export const nb = {
     visningListe: 'Liste',
     listeTittel: 'Temaer og koder som liste',
     listeHjelp: 'Samme innhold som på lerretet, som lister og skjema. Fungerer med tastatur og skjermleser.',
-    detaljfane: { skjul: 'Skjul panelet', vis: 'Vis panelet' },
+    detaljfane: { skjul: 'Skjul detaljepanel', vis: 'Vis detaljepanel' },
     verktoy: {
       velg: 'Velg og flytt',
       hand: 'Flytt lerretet',
@@ -1144,7 +1144,7 @@ export const nb = {
     lysbilder: 'Lysbilder',
     formater: {
       pdf: 'PDF',
-      pdfHjelp: 'Ferdig rapport, klar til å skrives ut',
+      pdfHjelp: 'Eksporter innsiktsrapport',
       pptx: 'PowerPoint',
       pptxHjelp: 'Ett lysbilde per tema',
       html: 'Nettside (HTML)',
