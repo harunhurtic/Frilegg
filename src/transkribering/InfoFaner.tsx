@@ -1,7 +1,7 @@
 // Fanene «Om Frilegg» og «Lisenser» i Info-dialogen.
 import { useState } from 'react'
 import { Button, Heading, Link, Paragraph } from '@digdir/designsystemet-react'
-import { ChevronDownIcon, ChevronUpIcon, PadlockLockedIcon } from '@navikt/aksel-icons'
+import { ChatIcon, ChevronDownIcon, ChevronUpIcon, CoffeeFillIcon, ExternalLinkIcon, PadlockLockedIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 
 import designsystemetLisens from '../../node_modules/@digdir/designsystemet-react/LICENSE?raw'
@@ -77,19 +77,28 @@ export function OmFane() {
           {t.info.lagetAv} (<Link href={t.info.lagetAvLenke} target="_blank" rel="noreferrer">{t.info.lagetAvLenkeTekst}</Link>).
         </Paragraph>
       </section>
-      <section className="info__seksjon">
+      <section className="info__seksjon info__stott">
         <Heading level={3} data-size="2xs">{t.info.stottTittel}</Heading>
         <Paragraph>{t.info.stottTekst}</Paragraph>
-        <Paragraph data-size="sm">
-          <Link href={t.info.stottLenke} target="_blank" rel="noopener noreferrer">{t.info.stottLenkeTekst}</Link>
-        </Paragraph>
+        <a className="kaffeknapp" href={t.info.stottLenke} target="_blank" rel="noopener noreferrer">
+          <CoffeeFillIcon aria-hidden="true" />
+          <span className="kaffeknapp__tekst">
+            <strong>{t.info.stottLenkeTekst}</strong>
+            <small>{t.info.stottLenkeUnder}</small>
+          </span>
+          <ExternalLinkIcon aria-hidden="true" className="kaffeknapp__ekstern" />
+          <span className="skjult-visuelt">{t.info.nyFane}</span>
+        </a>
       </section>
       <section className="info__seksjon">
         <Heading level={3} data-size="2xs">{t.info.tilbakemeldingTittel}</Heading>
         <Paragraph>{t.info.tilbakemeldingTekst}</Paragraph>
-        <Paragraph data-size="sm">
-          <Link href={t.info.tilbakemeldingLenke} target="_blank" rel="noopener noreferrer">{t.info.tilbakemeldingLenkeTekst}</Link>
-        </Paragraph>
+        <a className="infoknapp" href={t.info.tilbakemeldingLenke} target="_blank" rel="noopener noreferrer">
+          <ChatIcon aria-hidden="true" />
+          {t.info.tilbakemeldingLenkeTekst}
+          <ExternalLinkIcon aria-hidden="true" />
+          <span className="skjult-visuelt">{t.info.nyFane}</span>
+        </a>
       </section>
       <section className="info__seksjon">
         <Heading level={3} data-size="2xs">{t.info.personvernTittel}</Heading>
