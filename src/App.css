@@ -1071,6 +1071,11 @@
   margin: 0;
   margin-right: auto;
 }
+.temaforslag__forklaring {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .funnoversikt__knapper {
   display: flex;
   align-items: center;
@@ -2816,9 +2821,16 @@
 .rapportside__formatlinje {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 10px;
   margin-bottom: 12px;
+}
+.rapportside__formatlinje > p {
+  /* Plass til to linjer, så knappen under står på samme sted uansett hvor lang forklaringen er. */
+  min-height: 2lh;
+}
+.rapportside__nedlasting {
+  align-self: flex-end;
 }
 .forhandsvis__ramme {
   width: 100%;
@@ -2865,13 +2877,6 @@
   top: 0;
   background: var(--ds-color-neutral-surface-tinted, #f4f5f7);
 }
-.forhandsvis__kartverktoy {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
 .forhandsvis__kartramme {
   overflow: auto;
   max-height: 70vh;
@@ -2883,9 +2888,6 @@
   display: block;
   max-width: 100%;
   height: auto;
-}
-.forhandsvis__kartramme--full img {
-  max-width: none;
 }
 .forhandsvis__lysbilder {
   list-style: none;
@@ -3799,8 +3801,13 @@ html[data-color-scheme='dark'] select.ds-input:open {
   align-items: flex-end;
   gap: 8px;
 }
-.funnskjema__nytt-tiltak > :first-child {
+.funnskjema__nytt-tiltak > :first-child,
+.funnskjema__nytt-tiltak > :nth-child(2) {
   flex: 1 1 220px;
+}
+.funnskjema__tiltaksbeskrivelse {
+  display: block;
+  font-size: 14px;
 }
 .funnskjema__sitatvalg li {
   display: flex;
@@ -4889,6 +4896,12 @@ html[data-color-scheme='dark'] select.ds-input:open {
   padding: 2px 4px;
 }
 
+.editor__deltakernavn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+}
 .editor__faktaverdi {
   display: inline-flex;
   align-items: center;

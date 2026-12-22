@@ -19,7 +19,7 @@ export function testSvar(o: Oppgave): string {
     return `Nytt tema om ${forste.toLowerCase()}`
   }
   const tema = o.melding.match(/^Tema: (.+)$/m)?.[1] ?? 'temaet'
-  return `Tittel: Funn om ${tema}\nOppsummering: Deltakerne snakker om ${tema}. Det går igjen i flere intervjuer.\nTiltak: Se nærmere på ${tema}.`
+  return `Tittel: Funn om ${tema}\nOppsummering: Deltakerne snakker om ${tema}. Det går igjen i flere intervjuer.\nTiltakstittel: Se nærmere på ${tema}\nTiltaksbeskrivelse: Gå gjennom sitatene om ${tema} og vurder hva som bør endres.`
 }
 
 /** Nettleseren har ikke GPU-støtte (WebGPU), som språkmodellen trenger. */

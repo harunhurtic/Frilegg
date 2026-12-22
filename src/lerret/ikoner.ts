@@ -16,6 +16,8 @@ export {
   ClockDashedIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  SidebarLeftIcon,
+  SidebarRightIcon,
   ChevronLeftDoubleIcon,
   ChevronRightDoubleIcon,
   // «Kod» bruker brikketegnet (#) fra Aksel.

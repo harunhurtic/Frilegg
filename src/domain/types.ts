@@ -147,13 +147,19 @@ export interface Kommentar extends Sporbar {
 
 export type FunnPrioritet = 'lav' | 'middels' | 'hoy' | 'kritisk'
 
+/** Et tiltak under et funn: en kort tittel og en beskrivelse (så tittelen kan holdes kort). */
+export interface Tiltak {
+  tittel: string
+  beskrivelse: string
+}
+
 export interface Funn extends Sporbar {
   prosjektId: string
   tittel: string
   innsikt: string
   kategori: string
   prioritet: FunnPrioritet
-  anbefalinger: string[]
+  anbefalinger: Tiltak[]
 }
 
 export interface Rapportkapittel extends Sporbar {

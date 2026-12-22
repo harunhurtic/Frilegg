@@ -123,13 +123,15 @@ export function RapportSide({ prosjektId, prosjektNavn, versjon }: Props) {
               </label>
             ))}
           </div>
-          {/* Last ned-knappen står alltid øverst til venstre, med forklaringen under, så den ikke flytter seg når teksten er lang. */}
+          {/* Forklaringen står først, og Last ned-knappen under den til høyre (samme sted for alle formater). */}
           <div className="rapportside__formatlinje">
-            <EksportMeny prosjektId={prosjektId} prosjektNavn={prosjektNavn} grunnlag={grunnlag} valg={bygge} format={format} />
             <Paragraph data-size="sm">
               {formatInfo(format).hjelp}
               {!formatInfo(format).brukerValg && ` · ${t.rapport.gjelderHeleProsjektet}`}
             </Paragraph>
+            <div className="rapportside__nedlasting">
+              <EksportMeny prosjektId={prosjektId} prosjektNavn={prosjektNavn} grunnlag={grunnlag} valg={bygge} format={format} />
+            </div>
           </div>
           <FormatForhandsvisning format={format} innhold={innhold} prosjektId={prosjektId} />
         </section>

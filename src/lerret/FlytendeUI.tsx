@@ -4,7 +4,7 @@
 // sine komponenter og ikoner.
 import { useId, type ReactNode } from 'react'
 import { Button, Tooltip, ToggleGroup, Popover, Heading, Paragraph } from '@digdir/designsystemet-react'
-import { ArrowUndoIcon, ArrowRedoIcon, KodeIcon, NotePencilIcon, PlusIcon, MinusIcon, ExpandIcon, ShrinkIcon, HandIcon, XMarkIcon, QuestionmarkCircleIcon, FitToScreenIcon, HexagonGridIcon, ClockDashedIcon, QuoteIcon, ChevronLeftIcon, ChevronRightIcon } from './ikoner'
+import { ArrowUndoIcon, ArrowRedoIcon, KodeIcon, NotePencilIcon, PlusIcon, MinusIcon, ExpandIcon, ShrinkIcon, HandIcon, XMarkIcon, QuestionmarkCircleIcon, FitToScreenIcon, HexagonGridIcon, ClockDashedIcon, QuoteIcon, SidebarLeftIcon, SidebarRightIcon } from './ikoner'
 import { t } from '../i18n'
 import { lerretTilSkjerm, skjermTilLerret, type Boks, type Kamera } from './kamera'
 import type { NavModus } from './navigasjon'
@@ -43,11 +43,11 @@ interface VerktoylinjeProps {
 }
 
 /**
- * Knapp som skjuler et panel eller verktøylinjen (pil mot kanten det ligger ved). Den står ytterst i panelet og verktøylinjen, så
- * pilen peker dit den går; samme knapp begge steder, bare i hver sin retning.
+ * Knapp som skjuler et panel eller verktøylinjen. Ikonet viser sidepanelet på den siden det ligger (Aksel: SidebarLeft/SidebarRight);
+ * samme knapp begge steder, bare på hver sin side.
  */
 export function SkjulKnapp({ etikett, retning, klasse = '', onClick }: { etikett: string; retning: 'venstre' | 'hoyre'; klasse?: string; onClick: () => void }) {
-  const Ikon = retning === 'venstre' ? ChevronLeftIcon : ChevronRightIcon
+  const Ikon = retning === 'venstre' ? SidebarLeftIcon : SidebarRightIcon
   return (
     <Tooltip content={etikett}>
       <Button type="button" icon variant="secondary" className={`flytende__skjul ${klasse}`} aria-label={etikett} onClick={onClick}>
@@ -59,7 +59,8 @@ export function SkjulKnapp({ etikett, retning, klasse = '', onClick }: { etikett
 
 /** Knappen ved lerretets kant som viser et skjult panel eller en skjult verktøylinje igjen: samme avrundede firkant som skjul-knappen, med pil innover. */
 export function VisKnapp({ etikett, retning, klasse, onClick }: { etikett: string; retning: 'venstre' | 'hoyre'; klasse: string; onClick: () => void }) {
-  const Ikon = retning === 'venstre' ? ChevronLeftIcon : ChevronRightIcon
+  // Pilen (retningen) peker innover; sidepanelet ligger på motsatt side av den.
+  const Ikon = retning === 'venstre' ? SidebarRightIcon : SidebarLeftIcon
   return (
     <Tooltip content={etikett} placement={retning === 'venstre' ? 'left' : 'right'}>
       <Button type="button" icon variant="secondary" className={`flytende__skjul flytende__vis ${klasse}`} aria-label={etikett} onClick={onClick}>

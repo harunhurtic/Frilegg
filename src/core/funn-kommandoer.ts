@@ -2,7 +2,7 @@
 // prioritet, anbefalinger og kobling til temaer og sitater.
 import type { Kommando } from './commands'
 import { naTidsstempel } from './commands'
-import type { Funn, FunnPrioritet } from '../domain/types'
+import type { Funn, FunnPrioritet, Tiltak } from '../domain/types'
 import type { Setning } from '../data/db-client'
 
 export interface FunnInput {
@@ -10,7 +10,7 @@ export interface FunnInput {
   innsikt: string
   kategori: string
   prioritet: FunnPrioritet
-  anbefalinger: string[]
+  anbefalinger: Tiltak[]
 }
 
 export function byggOpprettFunnKommando(
@@ -96,10 +96,22 @@ export interface ForeslattFunn extends FunnInput {
 }
 
 /** Oppretter flere funn på én gang (forslag fra språkmodellen). De merkes som forslag (opphav «ki») til forskeren redigerer dem. */
-export function byggForeslaFunnKommando(prosjektId: string, forslag: ForeslattFunn[]): { kommando: Kommando; funnIder: string[] } {
+/** Et segment som løftes til sitat fordi et foreslått funn bygger på det. */
+export interface NyttSitat {
+  id: string
+  segmentId: string
+  deltakerId: string
+  tekst: string
+}
+
+export function byggForeslaFunnKommando(prosjektId: string, forslag: ForeslattFunn[], nyeSitater: NyttSitat[] = []): { kommando: Kommando; funnIder: string[] } {
   const na = naTidsstempel()
   const funnIder = forslag.map(() => crypto.randomUUID())
-  const gjor: Setning[] = []
+  const gjor: Setning[] = nyeSitater.map((s) => ({
+    sql: `INSERT INTO sitat (id, opprettet, endret, opphav, slettet, segment_id, tekst, renske_tekst, deltaker_id, stjernemerket)
+          VALUES (?, ?, ?, 'menneske', 0, ?, ?, ?, ?, 0)`,
+    parametre: [s.id, na, na, s.segmentId, s.tekst, s.tekst, s.deltakerId],
+  }))
   forslag.forEach((f, i) => {
     gjor.push({
       sql: `INSERT INTO funn (id, opprettet, endret, opphav, slettet, prosjekt_id, tittel, innsikt, kategori, prioritet, anbefalinger)
@@ -115,12 +127,14 @@ export function byggForeslaFunnKommando(prosjektId: string, forslag: ForeslattFu
       etikett: `Foreslå funn (${forslag.length})`,
       prosjektId,
       gjor: () => gjor,
-      angre: () =>
-        funnIder.flatMap((id) => [
+      angre: (): Setning[] => [
+        ...funnIder.flatMap((id): Setning[] => [
           { sql: 'DELETE FROM funn_tema WHERE funn_id = ?', parametre: [id] },
           { sql: 'DELETE FROM funn_sitat WHERE funn_id = ?', parametre: [id] },
           { sql: 'DELETE FROM funn WHERE id = ?', parametre: [id] },
         ]),
+        ...nyeSitater.map((s): Setning => ({ sql: 'DELETE FROM sitat WHERE id = ?', parametre: [s.id] })),
+      ],
     },
   }
 }

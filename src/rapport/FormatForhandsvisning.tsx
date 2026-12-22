@@ -2,7 +2,7 @@
 // får når man laster ned: PDF som papir, lysbilder, nettside, Markdown,
 // regneark og det visuelle kartet.
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Paragraph, Tabs } from '@digdir/designsystemet-react'
+import { Paragraph, Tabs } from '@digdir/designsystemet-react'
 import { t } from '../i18n'
 import { RapportForhandsvisning } from './RapportForhandsvisning'
 import { hentLerretData, hentXlsxArk, type Format } from './format'
@@ -66,9 +66,8 @@ function Regneark({ prosjektId }: { prosjektId: string }) {
   )
 }
 
-function Kart({ prosjektId, somPdf }: { prosjektId: string; somPdf: boolean }) {
+function Kart({ prosjektId }: { prosjektId: string }) {
   const [svg, setSvg] = useState<string | null>(null)
-  const [full, setFull] = useState(false)
   useEffect(() => {
     hentLerretData(prosjektId).then((d) => setSvg(byggLerretSvg(d)))
   }, [prosjektId])
@@ -76,14 +75,8 @@ function Kart({ prosjektId, somPdf }: { prosjektId: string; somPdf: boolean }) {
   const tom = !/<rect x="[^"]+" y="[^"]+" width="\d+" height="\d+" rx="(12|10|8)"/.test(svg)
   return (
     <div className="forhandsvis__kart">
-      <div className="forhandsvis__kartverktoy">
-        <Paragraph data-size="sm">{somPdf ? t.rapport.kartPdfHjelp : t.rapport.kartBildeHjelp}</Paragraph>
-        <Button type="button" variant="tertiary" data-size="sm" aria-pressed={full} onClick={() => setFull((v) => !v)}>
-          {full ? t.rapport.tilpassBredde : t.rapport.fullStorrelse}
-        </Button>
-      </div>
       {tom && <Paragraph data-size="sm">{t.rapport.kartTomt}</Paragraph>}
-      <div className={`forhandsvis__kartramme${full ? ' forhandsvis__kartramme--full' : ''}`}>
+      <div className="forhandsvis__kartramme">
         <img alt={t.rapport.kartAlt} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} />
       </div>
     </div>
@@ -105,7 +98,7 @@ export function FormatForhandsvisning({ format, innhold, prosjektId }: Props) {
   if (format === 'html') return <iframe className="forhandsvis__ramme" title={t.rapport.nettsideForhandsvisning} sandbox="" srcDoc={html} />
   if (format === 'markdown') return <pre className="forhandsvis__kode" tabIndex={0} aria-label={t.rapport.markdownForhandsvisning}>{markdown}</pre>
   if (format === 'xlsx') return <Regneark prosjektId={prosjektId} />
-  if (format === 'kart-png' || format === 'kart-pdf') return <Kart prosjektId={prosjektId} somPdf={format === 'kart-pdf'} />
+  if (format === 'kart-png' || format === 'kart-pdf') return <Kart prosjektId={prosjektId} />
   return (
     <ol className="forhandsvis__lysbilder" aria-label={t.rapport.lysbilder}>
       {lysbilder.map((b, i) => (

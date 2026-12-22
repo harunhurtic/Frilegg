@@ -3,6 +3,7 @@
 // `byggRapportinnhold` er en ren funksjon som setter sammen innholdet ut fra
 // brukerens valg (hvilke temaer og sitater som skal med), og brukes både til
 // forhåndsvisningen og til alle eksportformatene.
+import { tiltakTekst } from '../domain/tiltak'
 import { hentProsjekt } from '../data/prosjekt-repo'
 import { hentSesjoner } from '../data/sesjon-repo'
 import { hentDeltakere, hentGrupper, hentTaggNavn } from '../data/deltaker-repo'
@@ -164,7 +165,7 @@ export async function hentRapportgrunnlag(prosjektId: string): Promise<RapportGr
       antallDeltakere: deltakerAntallPerFunn.get(f.id) ?? 0,
       temaer: (temaerPerFunn.get(f.id) ?? []).map((t) => t.navn),
       sitater: (sitaterPerFunn.get(f.id) ?? []).map((s) => ({ taler: s.taler, gruppe: s.gruppe, startSekund: s.startSekund, harTid: s.harTid, tagger: s.tagger, renskeTekst: s.renskeTekst || s.tekst })),
-      anbefalinger: f.anbefalinger,
+      anbefalinger: f.anbefalinger.map(tiltakTekst),
     })),
     funnSitatIder: [...new Set([...sitaterPerFunn.values()].flatMap((liste) => liste.map((s) => s.id)))],
     grupper: await hentGrupper(prosjektId),

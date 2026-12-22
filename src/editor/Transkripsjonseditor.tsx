@@ -18,14 +18,15 @@ import {
   byggSplittYtringKommando,
   nyeOrdTidskoder,
 } from '../core/ytring-kommandoer'
-import { hentDeltakere } from '../data/deltaker-repo'
+import { finnDeltakerVedKode, hentDeltakere } from '../data/deltaker-repo'
 import { lastMedieBlob, lastOppIgjenMedie, MedieMangler } from '../import/medielagring'
 import { lagStilleWav } from '../onboarding/demo-prosjekt'
 import { hentMedieForSesjon, hentTranskripsjonForSesjon, hentYtringerForSesjon, type SesjonMedDeltaker } from '../data/sesjon-repo'
 import { hentKoder, hentKodeForekomster } from '../data/kode-repo'
 import { hentFremhevedeSegmentIder } from '../data/sitat-repo'
 import { GruppeTagg } from '../components/GruppeTagg'
-import { byggSettGruppeKommando, byggSettTaggKommando } from '../core/gruppe-kommandoer'
+import { byggGiDeltakerNyttNavnKommando, byggSettGruppeKommando, byggSettTaggKommando } from '../core/gruppe-kommandoer'
+import { visVarsel } from '../components/varsler'
 import { formaterLangDato } from '../core/format'
 import { TaggVelger } from '../components/TaggVelger'
 import { hentTaggNavn } from '../data/deltaker-repo'
@@ -124,6 +125,7 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
   const [status, setStatus] = useState<SesjonStatus>(sesjon.status)
   const [moderator, setModerator] = useState(sesjon.moderator)
   const [redigerModerator, setRedigerModerator] = useState(false)
+  const [redigerDeltakerId, setRedigerDeltakerId] = useState<string | null>(null)
   const [sesjonIdForStatus, setSesjonIdForStatus] = useState(sesjon.id)
   // Hvilket utsagn og ord opptaket er ved nå. Oppdateres bare når det endrer seg (ikke for hver ramme).
   const [aktivPos, setAktivPos] = useState<{ id: string | null; ord: number | null }>({ id: null, ord: null })
@@ -578,6 +580,19 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
     onSesjonEndret()
   }
 
+  async function endreDeltakernavn(d: { id: string; kode: string }, ny: string) {
+    setRedigerDeltakerId(null)
+    if (ny === d.kode) return
+    const brukt = await finnDeltakerVedKode(prosjektId, ny)
+    if (brukt && brukt.id !== d.id) {
+      visVarsel({ tittel: t.editor.deltakerNavnBruktTittel, tekst: t.editor.deltakerNavnBrukt(ny), feil: true })
+      return
+    }
+    await hentKommandoBehandler().utfor(byggGiDeltakerNyttNavnKommando(prosjektId, d.id, d.kode, ny))
+    setDeltakere((forrige) => forrige.map((x) => (x.id === d.id ? { ...x, kode: ny } : x)))
+    onSesjonEndret()
+  }
+
   async function endreModerator(ny: string) {
     setRedigerModerator(false)
     if (ny === moderator) return
@@ -846,7 +861,22 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
           <dl className="editor__fakta">
             <div>
               <dt>{t.editor.deltakere}</dt>
-              <dd>{deltakere.length > 0 ? deltakere.map((d) => d.kode).join(', ') : sesjon.deltakerKoder.join(', ') || t.sesjoner.ukjentDeltaker}</dd>
+              <dd>
+                {deltakere.length > 0
+                  ? deltakere.map((d) =>
+                      redigerDeltakerId === d.id ? (
+                        <RedigerNavn key={d.id} kompakt avbrytVedKlikkUtenfor startverdi={d.kode} etikett={t.editor.deltakere} onLagre={(ny) => void endreDeltakernavn(d, ny)} onAvbryt={() => setRedigerDeltakerId(null)} />
+                      ) : (
+                        <span key={d.id} className="editor__deltakernavn">
+                          {d.kode}
+                          <Button type="button" icon variant="tertiary" data-size="sm" aria-label={t.editor.endreDeltaker(d.kode)} title={t.editor.endreDeltaker(d.kode)} onClick={() => setRedigerDeltakerId(d.id)}>
+                            <PencilIcon aria-hidden="true" />
+                          </Button>
+                        </span>
+                      ),
+                    )
+                  : sesjon.deltakerKoder.join(', ') || t.sesjoner.ukjentDeltaker}
+              </dd>
             </div>
             <div>
               <dt>{t.sesjoner.kildeTittel}</dt>

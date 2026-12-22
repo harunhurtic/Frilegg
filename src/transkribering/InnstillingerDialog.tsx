@@ -11,6 +11,8 @@ import { listLagredeModeller, slettLagretModell, type LagretModell } from './mod
 import { MODELLSTORRELSER, TRANSKRIBERINGSSPRAK, velgModell, type Modellstorrelse, type Transkriberingssprak } from './modellregister'
 import { hentTranskriberingsstandard, lagreTranskriberingsstandard } from './standardvalg'
 import { OmFane, OnboardingFane, LisensFane } from './InfoFaner'
+import { TEMAFORSLAG_MODELL } from '../tema-forslag/forslag'
+import { SKRIVEMODELL } from '../tema-forslag/skriving'
 import { LagringFane } from './LagringFane'
 
 export type InnstillingerFane = 'om' | 'onboarding' | 'transkribering' | 'lagring' | 'lisenser'
@@ -65,6 +67,31 @@ export function InnstillingerDialog({ onLukk, startFane = 'om', onVisIntro, pros
   }
 
   const valgt = velgModell(standard.sprak, standard.storrelse)
+  const erForslagsmodell = (m: LagretModell) => m.modellId === TEMAFORSLAG_MODELL || m.modellId === SKRIVEMODELL
+  const transkriberingsmodeller = modeller?.filter((m) => !erForslagsmodell(m)) ?? null
+  const forslagsmodeller = modeller?.filter(erForslagsmodell) ?? null
+
+  function modellListe(liste: LagretModell[] | null) {
+    if (!liste) return null
+    if (liste.length === 0) return <Paragraph data-size="sm">{t.innstillinger.ingenModellerLagret}</Paragraph>
+    return (
+      <ul className="innstillinger__modeller">
+        {liste.map((modell) => (
+          <li key={modell.modellId}>
+            <span>
+              <strong>{modell.modellId}</strong>
+              <br />
+              <small>{t.innstillinger.modellStorrelse(Math.round(modell.storrelseBytes / (1024 * 1024)))}</small>
+            </span>
+            <Button type="button" variant="tertiary" data-color="danger" data-size="sm" onClick={() => setSlettModellId(modell.modellId)}>
+              <TrashIcon aria-hidden="true" />
+              {t.innstillinger.slettModell}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    )
+  }
 
   return (
     <>
@@ -119,24 +146,11 @@ export function InnstillingerDialog({ onLukk, startFane = 'om', onVisIntro, pros
 
           <Heading level={3} data-size="2xs">{t.innstillinger.transkriberingsmodeller}</Heading>
           <Paragraph data-size="sm">{t.innstillinger.transkriberingsmodellerHjelp}</Paragraph>
-          {modeller && modeller.length === 0 && <Paragraph data-size="sm">{t.innstillinger.ingenModellerLagret}</Paragraph>}
-          {modeller && modeller.length > 0 && (
-            <ul className="innstillinger__modeller">
-              {modeller.map((modell) => (
-                <li key={modell.modellId}>
-                  <span>
-                    <strong>{modell.modellId}</strong>
-                    <br />
-                    <small>{t.innstillinger.modellStorrelse(Math.round(modell.storrelseBytes / (1024 * 1024)))}</small>
-                  </span>
-                  <Button type="button" variant="tertiary" data-color="danger" data-size="sm" onClick={() => setSlettModellId(modell.modellId)}>
-                    <TrashIcon aria-hidden="true" />
-                    {t.innstillinger.slettModell}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {modellListe(transkriberingsmodeller)}
+
+          <Heading level={3} data-size="2xs">{t.innstillinger.forslagsmodeller}</Heading>
+          <Paragraph data-size="sm">{t.innstillinger.forslagsmodellerHjelp}</Paragraph>
+          {modellListe(forslagsmodeller)}
         </Tabs.Panel>
 
       </Tabs>

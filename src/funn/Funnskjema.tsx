@@ -1,13 +1,13 @@
 // Opprette/redigere funn — tittel, innsikt, kategori, prioritet,
 // anbefalinger, og kobling til ett eller flere temaer og sitater.
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { t } from '../i18n'
 import { hentKommandoBehandler } from '../core/commands'
 import { byggOpprettFunnKommando, byggOppdaterFunnKommando, type FunnInput } from '../core/funn-kommandoer'
-import { hentTemaIderForFunn, hentSitatIderForFunn } from '../data/funn-repo'
+import { hentTemaIderForFunn, hentSitatIderForFunn, hentFunn } from '../data/funn-repo'
 import { hentTemaer } from '../data/tema-repo'
 import { hentSitaterForProsjekt, type SitatMedKontekst } from '../data/sitat-repo'
-import type { Funn, FunnPrioritet, Tema } from '../domain/types'
+import type { Funn, FunnPrioritet, Tema, Tiltak } from '../domain/types'
 import { Button, Field, Fieldset, Label, Paragraph, Select, Textarea, Textfield } from '@digdir/designsystemet-react'
 import { SitatValg, type SitatValgItem } from '../components/SitatValg'
 import { Dialogvindu } from '../components/Dialogvindu'
@@ -30,15 +30,23 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
   const [innsikt, setInnsikt] = useState(funn?.innsikt ?? (eksempel ? 'Deltakerne følte seg tatt imot og kom raskt i gang.' : ''))
   const [kategori, setKategori] = useState(funn?.kategori ?? (eksempel ? 'Førsteinntrykk' : ''))
   const [prioritet, setPrioritet] = useState<FunnPrioritet>(funn?.prioritet ?? 'middels')
-  const [anbefalinger, setAnbefalinger] = useState<string[]>(funn?.anbefalinger ?? [])
-  const [nyAnbefaling, setNyAnbefaling] = useState('')
+  const [anbefalinger, setAnbefalinger] = useState<Tiltak[]>(funn?.anbefalinger ?? [])
+  const [nyTiltakTittel, setNyTiltakTittel] = useState('')
+  const [nyTiltakBeskrivelse, setNyTiltakBeskrivelse] = useState('')
 
+  const [kategorier, setKategorier] = useState<string[]>([])
+  const kategoriListeId = useId()
   const [temaer, setTemaer] = useState<Tema[]>([])
   const [sitater, setSitater] = useState<SitatMedKontekst[]>([])
   const [valgteTemaer, setValgteTemaer] = useState<Set<string>>(new Set())
   const [valgteSitater, setValgteSitater] = useState<Set<string>>(new Set())
   const [forrigeTemaIder, setForrigeTemaIder] = useState<string[]>([])
   const [forrigeSitatIder, setForrigeSitatIder] = useState<string[]>([])
+
+  // Kategoriene som alt er brukt, tilbys i nedtrekkslisten på kategorifeltet.
+  useEffect(() => {
+    hentFunn(prosjektId).then((liste) => setKategorier([...new Set(liste.map((f) => f.kategori.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nb'))))
+  }, [prosjektId])
 
   useEffect(() => {
     hentTemaer(prosjektId).then((liste) => {
@@ -87,9 +95,10 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
   }
 
   function leggTilAnbefaling() {
-    if (!nyAnbefaling.trim()) return
-    setAnbefalinger((forrige) => [...forrige, nyAnbefaling.trim()])
-    setNyAnbefaling('')
+    if (!nyTiltakTittel.trim()) return
+    setAnbefalinger((forrige) => [...forrige, { tittel: nyTiltakTittel.trim(), beskrivelse: nyTiltakBeskrivelse.trim() }])
+    setNyTiltakTittel('')
+    setNyTiltakBeskrivelse('')
   }
 
   function fjernAnbefaling(indeks: number) {
@@ -141,7 +150,12 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
           <Label>{t.funn.innsiktFelt}</Label>
           <Textarea rows={4} value={innsikt} onChange={(e) => setInnsikt(e.target.value)} />
         </Field>
-        <Textfield label={t.funn.kategoriFelt} value={kategori} onChange={(e) => setKategori(e.target.value)} placeholder={t.funn.kategoriPlaceholder} />
+        <Textfield label={t.funn.kategoriFelt} value={kategori} onChange={(e) => setKategori(e.target.value)} placeholder={t.funn.kategoriPlaceholder} list={kategoriListeId} autoComplete="off" />
+        <datalist id={kategoriListeId}>
+          {kategorier.map((k) => (
+            <option key={k} value={k} />
+          ))}
+        </datalist>
         <Field>
           <Label>{t.funn.prioritetFelt}</Label>
           <Select value={prioritet} onChange={(e) => setPrioritet(e.target.value as FunnPrioritet)}>
@@ -158,7 +172,10 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
           <ul className="funnskjema__anbefalinger">
             {anbefalinger.map((a, i) => (
               <li key={i}>
-                <span>{a}</span>
+                <span>
+                  <strong>{a.tittel}</strong>
+                  {a.beskrivelse && <span className="funnskjema__tiltaksbeskrivelse">{a.beskrivelse}</span>}
+                </span>
                 <Button type="button" variant="secondary" data-color="danger" data-size="sm" onClick={() => fjernAnbefaling(i)}>
                   <TrashIcon aria-hidden="true" />
                   {t.funn.fjernAnbefaling}
@@ -169,8 +186,8 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
           <div className="funnskjema__nytt-tiltak">
             <Textfield
               label={t.funn.nyAnbefalingFelt}
-              value={nyAnbefaling}
-              onChange={(e) => setNyAnbefaling(e.target.value)}
+              value={nyTiltakTittel}
+              onChange={(e) => setNyTiltakTittel(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault()
@@ -178,6 +195,7 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
                 }
               }}
             />
+            <Textfield label={t.funn.nyAnbefalingBeskrivelse} value={nyTiltakBeskrivelse} onChange={(e) => setNyTiltakBeskrivelse(e.target.value)} />
             <Button type="button" variant="secondary" data-size="sm" onClick={leggTilAnbefaling}>
               <PlusIcon aria-hidden="true" />
               {t.funn.leggTilAnbefaling}

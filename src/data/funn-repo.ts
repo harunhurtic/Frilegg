@@ -1,6 +1,7 @@
 // Funn: broen mellom analyse og leveranse.
 import { hentDb } from './db-client'
 import type { Funn, FunnPrioritet } from '../domain/types'
+import { tolkTiltak } from '../domain/tiltak'
 
 interface FunnRad {
   id: string
@@ -28,7 +29,7 @@ function tilFunn(r: FunnRad): Funn {
     innsikt: r.innsikt,
     kategori: r.kategori,
     prioritet: r.prioritet as FunnPrioritet,
-    anbefalinger: JSON.parse(r.anbefalinger) as string[],
+    anbefalinger: tolkTiltak(r.anbefalinger),
   }
 }
 

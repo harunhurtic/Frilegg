@@ -7,7 +7,6 @@ import { Button, Field, Label, Paragraph, Select, Spinner, Textfield, Tooltip } 
 import { PlusIcon, PencilIcon, TrashIcon, SparklesIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 import { Angrevarsel } from '../components/Angrevarsel'
-import { Dialogvindu } from '../components/Dialogvindu'
 import { RedigerNavn } from '../components/RedigerNavn'
 import { hentKommandoBehandler } from '../core/commands'
 import { hentAktivAnalyseId, settAktivAnalyseId } from '../core/analyse-kontekst'
@@ -17,6 +16,7 @@ import { visVarsel } from '../components/varsler'
 import { foreslaTemaer, ForFaaKoder, IngenTemaer, unikt } from '../tema-forslag/foresla'
 import type { Fremdrift } from '../tema-forslag/embedding-klient'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
+import { Dialogvindu } from '../components/Dialogvindu'
 
 export const ANALYSE_LAGRINGSNOKKEL = 'frilegg:analyse:'
 
@@ -24,6 +24,9 @@ interface Props {
   prosjektId: string
   innhold: (analyseId: string) => ReactNode
 }
+
+/** Huskes lokalt når forklaringen av «Foreslå temaer» er vist og forslaget startet. */
+const FORKLART_NOKKEL = 'frilegg:temaforslag-forklart'
 
 export function Analysefaner({ prosjektId, innhold }: Props) {
   const [analyser, setAnalyser] = useState<Analyse[]>([])
@@ -74,6 +77,20 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
     } catch (e) {
       setFeil(e instanceof Error ? e.message : String(e))
     }
+  }
+
+  // Første gang forklares forslaget i en dialog; etter at man har startet det, kommer den ikke igjen.
+  const [forklarer, setForklarer] = useState(false)
+  function startForesla() {
+    if (foreslar) return
+    let forklart = false
+    try {
+      forklart = localStorage.getItem(FORKLART_NOKKEL) === '1'
+    } catch {
+      /* lagring ikke tilgjengelig: forklar hver gang */
+    }
+    if (forklart) void foresla()
+    else setForklarer(true)
   }
 
   async function foresla() {
@@ -153,7 +170,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
           </div>
           <div className="analysefaner__knapper">
             <Tooltip content={t.temaforslag.hjelp}>
-              <Button type="button" variant="secondary" data-size="sm" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={() => void foresla()}>
+              <Button type="button" variant="secondary" data-size="sm" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={startForesla}>
                 {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
                 {foreslar ? fremdriftTekst(foreslar) : t.temaforslag.knapp}
               </Button>
@@ -214,6 +231,43 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
                 {feil}
               </Paragraph>
             )}
+          </div>
+        </Dialogvindu>
+      )}
+
+      {forklarer && (
+        <Dialogvindu
+          tittel={t.temaforslag.forklaringTittel}
+          onLukk={() => setForklarer(false)}
+          liten
+          handlinger={
+            <>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  try {
+                    localStorage.setItem(FORKLART_NOKKEL, '1')
+                  } catch {
+                    /* ignorer */
+                  }
+                  setForklarer(false)
+                  void foresla()
+                }}
+              >
+                <SparklesIcon aria-hidden="true" />
+                {t.temaforslag.forklaringStart}
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setForklarer(false)}>
+                {t.app.avbryt}
+              </Button>
+            </>
+          }
+        >
+          <div className="temaforslag__forklaring">
+            {t.temaforslag.forklaringTekst.map((avsnitt) => (
+              <Paragraph key={avsnitt}>{avsnitt}</Paragraph>
+            ))}
           </div>
         </Dialogvindu>
       )}

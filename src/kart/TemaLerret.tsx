@@ -238,7 +238,7 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
       if (a && b) {
         const pb = kodePosisjon(b)
         const { kommando, temaId } = byggOpprettTemaPaPosisjonKommando(prosjektId, t.lerret.nyttTemaNavn, [a, b], { x: pb.x, y: pb.y })
-        await utfor(kommando)
+        await utfor(medFasteAndreKoder([a, b], kommando))
         startNyttTemaRedigering(temaId)
         return
       }
@@ -321,12 +321,28 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
     startNyttTemaRedigering(temaId)
   }
 
+  /**
+   * Frie koder uten egen plass ligger i et rutenett i rekkefølge. Forlater en kode rutenettet (fordi den blir et tema eller legges i et), ville de neste
+   * gli inn i plassen den lot stå tom, og havne under det nye temaet. Derfor festes de andre der de ligger nå, før kommandoen utføres.
+   */
+  function medFasteAndreKoder(forlater: (typeof koder), kommando: Kommando): Kommando {
+    const ut = new Set(forlater.map((k) => k.id))
+    if (!forlater.some((k) => k.temaId === null)) return kommando
+    const festet = frieKoder
+      .filter((k) => !ut.has(k.id) && (k.posisjonX === null || k.posisjonY === null))
+      .map((k) => {
+        const p = kodePosisjon(k)
+        return byggReposisjonerKodeKommando(prosjektId, k, Math.round(p.x), Math.round(p.y))
+      })
+    return festet.length === 0 ? kommando : samleKommandoer(kommando.etikett, prosjektId, [...festet, kommando])
+  }
+
   async function samleValgteKoder(overordnet: (typeof temaer)[number] | null) {
     if (valgteKoder.length === 0) return
     const poss = valgteKoder.map(kodePosisjon)
     const snitt = { x: poss.reduce((s, p) => s + p.x, 0) / poss.length, y: poss.reduce((s, p) => s + p.y, 0) / poss.length }
     const { kommando, temaId } = byggOpprettTemaPaPosisjonKommando(prosjektId, t.lerret.nyttTemaNavn, valgteKoder, { x: Math.round(snitt.x), y: Math.round(snitt.y) }, overordnet?.id ?? null)
-    await utfor(kommando)
+    await utfor(medFasteAndreKoder(valgteKoder, kommando))
     startNyttTemaRedigering(temaId)
   }
 
@@ -334,13 +350,13 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
   async function gjorKodeTilTema(kode: (typeof koder)[number]) {
     const p = kodePosisjon(kode)
     const { kommando, temaId } = byggOpprettTemaPaPosisjonKommando(prosjektId, kode.navn, [kode], { x: Math.round(p.x), y: Math.round(p.y) })
-    await utfor(kommando)
+    await utfor(medFasteAndreKoder([kode], kommando))
     setValgte(new Set([`tema:${temaId}`]))
   }
 
   async function leggValgteKoderITema(tema: (typeof temaer)[number]) {
     const k = valgteKoder.map((kode) => byggFlyttKodeTilTemaKommando(prosjektId, kode, tema.id))
-    await utfor(samleKommandoer(`Legg koder i «${tema.navn}»`, prosjektId, k))
+    await utfor(medFasteAndreKoder(valgteKoder, samleKommandoer(`Legg koder i «${tema.navn}»`, prosjektId, k)))
     setValgte(new Set([`tema:${tema.id}`]))
   }
 

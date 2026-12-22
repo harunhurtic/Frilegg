@@ -213,7 +213,7 @@ async function lagLag(lag: DemoLag): Promise<void> {
     await kjor(
       byggOpprettFunnKommando(
         prosjektId,
-        { tittel: 'Åpenhet gir tillit', innsikt: 'Deltakerne følte seg tatt imot og kom raskt i gang.', kategori: 'Førsteinntrykk', prioritet: 'middels', anbefalinger: ['Hils på alle ved ankomst'] },
+        { tittel: 'Åpenhet gir tillit', innsikt: 'Deltakerne følte seg tatt imot og kom raskt i gang.', kategori: 'Førsteinntrykk', prioritet: 'middels', anbefalinger: [{ tittel: 'Hils på alle', beskrivelse: 'Ta imot deltakerne ved ankomst, så de føler seg velkomne.' }] },
         [b.temaA],
         [b.sitat],
       ).kommando,

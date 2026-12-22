@@ -22,6 +22,17 @@ export function byggSettGruppeKommando(prosjektId: string, deltakereNa: { id: st
   }
 }
 
+/** Gir en deltaker nytt navn (deltakerkoden). Navnet følger deltakeren overalt: i datalisten, på sitatene og i rapporten. */
+export function byggGiDeltakerNyttNavnKommando(prosjektId: string, deltakerId: string, gammel: string, ny: string): Kommando {
+  const na = naTidsstempel()
+  return {
+    etikett: `Endre navn på deltaker: ${gammel} → ${ny}`,
+    prosjektId,
+    gjor: () => [{ sql: 'UPDATE deltaker SET kode = ?, endret = ? WHERE id = ?', parametre: [ny, na, deltakerId] }],
+    angre: () => [{ sql: 'UPDATE deltaker SET kode = ?, endret = ? WHERE id = ?', parametre: [gammel, na, deltakerId] }],
+  }
+}
+
 /** Setter, endrer eller fjerner en tagg (navn og eventuelt verdi) på deltakerne. `verdi` null fjerner taggen. */
 export function byggSettTaggKommando(prosjektId: string, deltakereNa: { id: string; attributter: Attributter }[], navn: string, verdi: string | null): Kommando {
   const na = naTidsstempel()

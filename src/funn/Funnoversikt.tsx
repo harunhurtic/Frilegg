@@ -4,6 +4,7 @@ import { t } from '../i18n'
 import { hentKommandoBehandler } from '../core/commands'
 import { byggSlettFunnKommando } from '../core/funn-kommandoer'
 import { hentFunn, hentTemaerPerFunn, hentDeltakerAntallPerFunn, hentSitatIderPerFunn, type TemaKort } from '../data/funn-repo'
+import { hentTemaSegmentTellinger } from '../data/tema-repo'
 import { hentSitaterForProsjekt, type SitatMedKontekst } from '../data/sitat-repo'
 import { taggTekst } from '../domain/tagger'
 import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon, SparklesIcon } from '@navikt/aksel-icons'
@@ -33,13 +34,25 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
   const [temaerPerFunn, setTemaerPerFunn] = useState<Map<string, TemaKort[]>>(new Map())
   const [deltakerAntallPerFunn, setDeltakerAntallPerFunn] = useState<Map<string, number>>(new Map())
   const [gruppering, setGruppering] = useState<Gruppering>('kategori')
+  const [underlagPerFunn, setUnderlagPerFunn] = useState<Map<string, { utdrag: number; deltakere: number }>>(new Map())
   const [sitaterPerFunn, setSitaterPerFunn] = useState<Map<string, SitatMedKontekst[]>>(new Map())
 
   useEffect(() => {
     hentFunn(prosjektId).then(async (liste) => {
       setFunn(liste)
       setTemaerPerFunn(await hentTemaerPerFunn(liste.map((f) => f.id)))
-      setDeltakerAntallPerFunn(await hentDeltakerAntallPerFunn(liste.map((f) => f.id)))
+      const temaerPerFunnKart = await hentTemaerPerFunn(liste.map((f) => f.id))
+      const deltakerAntall = await hentDeltakerAntallPerFunn(liste.map((f) => f.id))
+      setDeltakerAntallPerFunn(deltakerAntall)
+      // Underlaget er sitatene og deltakerne i temaene funnet hører til (som i rapporten); uten tema (eller uten kodet tekst i dem) teller sitatene som er koblet til funnet.
+      const tellinger = await hentTemaSegmentTellinger(prosjektId)
+      const underlag = new Map<string, { utdrag: number; deltakere: number }>()
+      for (const f of liste) {
+        const temaTellinger = (temaerPerFunnKart.get(f.id) ?? []).map((tk) => tellinger.get(tk.id)).filter((x): x is NonNullable<typeof x> => Boolean(x))
+        const utdrag = temaTellinger.reduce((sum, x) => sum + x.totalt, 0)
+        if (utdrag > 0) underlag.set(f.id, { utdrag, deltakere: new Set(temaTellinger.flatMap((x) => Object.keys(x.perDeltaker))).size })
+      }
+      setUnderlagPerFunn(underlag)
       const [ider, alle] = await Promise.all([hentSitatIderPerFunn(liste.map((f) => f.id)), hentSitaterForProsjekt(prosjektId)])
       const perId = new Map(alle.map((si) => [si.id, si]))
       const kart = new Map<string, SitatMedKontekst[]>()
@@ -143,7 +156,9 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
                 </div>
                 {f.innsikt && <p className="funnkort__innsikt">{f.innsikt}</p>}
                 <p className="funnkort__meta">
-                  {t.funn.antallDeltakereBak(deltakerAntallPerFunn.get(f.id) ?? 0)}
+                  {underlagPerFunn.has(f.id)
+                    ? t.rapport.utdragFra(underlagPerFunn.get(f.id)!.utdrag, underlagPerFunn.get(f.id)!.deltakere)
+                    : t.rapport.utdragFra((sitaterPerFunn.get(f.id) ?? []).length, deltakerAntallPerFunn.get(f.id) ?? 0)}
                   {(temaerPerFunn.get(f.id) ?? []).length > 0 && ` · ${(temaerPerFunn.get(f.id) ?? []).map((tk) => tk.navn).join(', ')}`}
                 </p>
                 <SitaterUnderFunn sitater={sitaterPerFunn.get(f.id) ?? []} />

@@ -1,6 +1,6 @@
 // Tekstene språkmodellen får (oppgavene) og hvordan svarene tolkes: navn på temaer og utkast til funn. Svarene fra en liten modell kan være pyntet
 // eller avbrutt midt i en setning, så tolkingen er raus på formatet og forkaster det som ikke ligner et svar.
-import type { FunnPrioritet } from '../domain/types'
+import type { FunnPrioritet, Tiltak } from '../domain/types'
 
 /** Språkmodellen som skriver (Gemma 3, 1 milliard parametere), kjørt lokalt i nettleseren. */
 export const SKRIVEMODELL = 'onnx-community/gemma-3-1b-it-ONNX-GQA'
@@ -71,7 +71,7 @@ export function tolkTemanavn(svar: string): string | null {
 export interface Funnutkast {
   tittel: string
   innsikt: string
-  anbefalinger: string[]
+  anbefalinger: Tiltak[]
   prioritet: FunnPrioritet
 }
 
@@ -84,18 +84,20 @@ export function oppgaveFunn(temaNavn: string, sitater: string[]): Oppgave {
   return {
     type: 'funn',
     maksTokens: 220,
-    melding: `Tema: ${temaNavn}\n\nSitater fra intervjuer:\n${liste}\n\nSkriv ett funn fra en brukerundersøkelse basert KUN på sitatene. Ikke finn på noe som ikke står i sitatene. Bruk norsk bokmål og ikke bruk fet skrift. Svar nøyaktig i dette formatet:\nTittel: <én setning som sier hva vi fant>\nOppsummering: <to korte setninger>\nTiltak: <ett konkret forslag>`,
+    melding: `Tema: ${temaNavn}\n\nSitater fra intervjuer:\n${liste}\n\nSkriv ett funn fra en brukerundersøkelse basert KUN på sitatene. Ikke finn på noe som ikke står i sitatene. Bruk norsk bokmål og ikke bruk fet skrift. Svar nøyaktig i dette formatet:\nTittel: <én setning som sier hva vi fant>\nOppsummering: <to korte setninger>\nTiltakstittel: <kort tittel på ett konkret tiltak, maks seks ord>\nTiltaksbeskrivelse: <én setning som beskriver tiltaket>`,
   }
 }
 
+const FELTNAVN = 'tittel|oppsummering|tiltakstittel|tiltaksbeskrivelse|tiltak'
+
 function felt(svar: string, navn: string): string {
-  const mønster = new RegExp(`^[\\s*_#-]*${navn}\\s*:?[\\s*_]*:?\\s*(.*)$`, 'im')
+  const mønster = new RegExp(`^[\\s*_#-]*${navn}[\\s*_]*:[\\s*_]*(.*)$`, 'im')
   const treff = svar.match(mønster)
   if (!treff) return ''
   // Verdien kan fortsette på neste linjer til neste felt.
   const start = (treff.index ?? 0) + treff[0].length - treff[1].length
   const rest = svar.slice(start)
-  const slutt = rest.search(/\n[\s*_#-]*(tittel|oppsummering|tiltak)\s*:/i)
+  const slutt = rest.search(new RegExp(`\\n[\\s*_#-]*(${FELTNAVN})[\\s*_]*:`, 'i'))
   return (slutt === -1 ? rest : rest.slice(0, slutt)).replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim()
 }
 
@@ -106,11 +108,14 @@ function heleSetninger(tekst: string): string {
   return siste === -1 ? '' : tekst.slice(0, siste + 1)
 }
 
-/** Leser «Tittel / Oppsummering / Tiltak» ut av svaret, eller gir null når det ikke finnes noen tittel. */
+/** Leser «Tittel / Oppsummering / Tiltakstittel / Tiltaksbeskrivelse» ut av svaret, eller gir null når det ikke finnes noen tittel. */
 export function tolkFunn(svar: string): Funnutkast | null {
   const tittel = felt(svar, 'tittel').replace(/^[«"“]+|[»"”]+$/g, '').replace(/\.$/, '').trim()
   if (tittel.length < 8 || tittel.length > 200) return null
   const innsikt = heleSetninger(felt(svar, 'oppsummering'))
-  const tiltak = heleSetninger(felt(svar, 'tiltak'))
-  return { tittel, innsikt, anbefalinger: tiltak ? [tiltak] : [], prioritet: 'middels' }
+  // En avbrutt tiltakstittel er ubrukelig; en avbrutt beskrivelse kuttes ved siste hele setning. «Tiltak:» alene brukes som tittel.
+  const tiltakTittel = (felt(svar, 'tiltakstittel') || felt(svar, 'tiltak')).replace(/\.$/, '').trim()
+  const tiltakBeskrivelse = heleSetninger(felt(svar, 'tiltaksbeskrivelse'))
+  const tiltak: Tiltak[] = tiltakTittel.length >= 3 && tiltakTittel.length <= 80 ? [{ tittel: tiltakTittel, beskrivelse: tiltakBeskrivelse }] : []
+  return { tittel, innsikt, anbefalinger: tiltak, prioritet: 'middels' }
 }
