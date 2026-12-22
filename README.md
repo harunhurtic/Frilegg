@@ -15,7 +15,7 @@ Navnet spiller på arkeologi: å frilegge betyr å grave forsiktig fram noe som 
 
 Frilegg er en statisk nettapp uten egen backend, database eller API. Serveren leverer kun selve applikasjonskoden. Prosjektet ditt (opptak, transkripsjoner, koder, temaer, sitater, funn) lagres lokalt i nettleseren din via [Origin Private File System (OPFS)](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system) og en SQLite-database som kjører som WebAssembly, ikke på en server noe sted.
 
-Den eneste trafikken ut av nettleseren etter at siden er lastet, er engangsnedlastingen av modellene fra Hugging Face, hvis du bruker lokal transkribering eller «Foreslå temaer».
+Den eneste trafikken ut av nettleseren etter at siden er lastet, er engangsnedlastingen av modellene fra Hugging Face, hvis du bruker lokal transkribering, «Foreslå temaer» eller «Foreslå funn». Navn på temaer og utkast til funn skrives av en liten språkmodell (Gemma 3 1B) som kjører på GPU-en i nettleseren din (WebGPU), og de er forslag som kan være feil.
 
 ### Slik verifiserer du det selv
 

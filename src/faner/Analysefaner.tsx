@@ -16,6 +16,7 @@ import type { Analyse } from '../domain/types'
 import { visVarsel } from '../components/varsler'
 import { foreslaTemaer, ForFaaKoder, IngenTemaer, unikt } from '../tema-forslag/foresla'
 import type { Fremdrift } from '../tema-forslag/embedding-klient'
+import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
 
 export const ANALYSE_LAGRINGSNOKKEL = 'frilegg:analyse:'
 
@@ -82,7 +83,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
       const r = await foreslaTemaer(prosjektId, unikt(t.temaforslag.standardNavn, analyser.map((a) => a.navn)), t.temaforslag.versjonBeskrivelse, setForeslar)
       await last()
       velg(r.analyseId)
-      visVarsel({ tittel: t.temaforslag.ferdigTittel, tekst: t.temaforslag.ferdigTekst(r.navn, r.antallTemaer, r.antallUtenTema) })
+      visVarsel({ tittel: t.temaforslag.ferdigTittel, tekst: t.temaforslag.ferdigTekst(r.navn, r.antallTemaer, r.antallUtenTema) + (r.navnFraModell ? '' : ` ${t.temaforslag.navnFraKoder}`) })
     } catch (e) {
       const tekst = e instanceof ForFaaKoder ? t.temaforslag.forFaaKoder : e instanceof IngenTemaer ? t.temaforslag.ingenTemaer : t.temaforslag.feilHjelp
       visVarsel({ tittel: e instanceof ForFaaKoder || e instanceof IngenTemaer ? t.temaforslag.ingenForslagTittel : t.temaforslag.feil, tekst, feil: !(e instanceof ForFaaKoder || e instanceof IngenTemaer) })
@@ -154,7 +155,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
             <Tooltip content={t.temaforslag.hjelp}>
               <Button type="button" variant="secondary" data-size="sm" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={() => void foresla()}>
                 {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
-                {foreslar ? (foreslar.fase === 'regner' || foreslar.andel === null ? t.temaforslag.jobberRegner : t.temaforslag.jobberLaster(Math.round(foreslar.andel * 100))) : t.temaforslag.knapp}
+                {foreslar ? fremdriftTekst(foreslar) : t.temaforslag.knapp}
               </Button>
             </Tooltip>
             <Button

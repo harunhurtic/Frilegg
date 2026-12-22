@@ -1,11 +1,14 @@
 // Henter vektorene for en liste tekster: fra modellen i en worker, eller (bare i tester) fra en enkel lokal motor som ikke trenger modellen.
 import { normalisertSnitt } from './gruppering'
 
-export type Fase = 'laster-modell' | 'regner'
+export type Fase = 'laster-modell' | 'regner' | 'laster-skrivemodell' | 'skriver'
 export interface Fremdrift {
   fase: Fase
   /** 0–1, eller null når det ikke er kjent. */
   andel: number | null
+  /** Under skriving: hvilken oppgave av hvor mange. */
+  nr?: number
+  av?: number
 }
 
 /** Bare for tester: `localStorage['frilegg:test-temaforslag'] = '1'` bruker en enkel motor (tegngrupper) i stedet for å laste ned modellen. */

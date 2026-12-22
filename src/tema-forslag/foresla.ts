@@ -4,8 +4,10 @@ import { hentKommandoBehandler } from '../core/commands'
 import { hentKoder } from '../data/kode-repo'
 import { hentSegmenterForProsjekt } from '../data/segment-repo'
 import { beregnVektorer, type Fremdrift } from './embedding-klient'
-import { lagForslag, tekstForKode, vektorerForKoder, type KodeMedUtdrag } from './forslag'
+import { lagForslag, tekstForKode, vektorerForKoder, type KodeMedUtdrag, type Temaforslag } from './forslag'
 import { byggForeslaTemaerKommando } from './forslag-kommando'
+import { oppgaveTemanavn, tolkTemanavn } from './skriving'
+import { skrivSvar } from './skriving-klient'
 
 /** Det er for få koder til å foreslå temaer (under fire). */
 export class ForFaaKoder extends Error {}
@@ -17,6 +19,8 @@ export interface ForslagResultat {
   navn: string
   antallTemaer: number
   antallUtenTema: number
+  /** Usann når språkmodellen ikke kunne skrive navn (temaene heter da det samme som koden i midten). */
+  navnFraModell: boolean
 }
 
 /** Navnet, med et tall bak hvis en versjon allerede heter det. */
@@ -35,7 +39,39 @@ export async function foreslaTemaer(prosjektId: string, navn: string, beskrivels
   const tekstVektorer = await beregnVektorer(grunnlag.flatMap(tekstForKode), onFremdrift)
   const forslag = lagForslag(koder, vektorerForKoder(grunnlag, tekstVektorer))
   if (forslag.temaer.length === 0) throw new IngenTemaer()
+  const navnFraModell = await gaTemaeneNavn(forslag, grunnlag, onFremdrift)
   const { kommando, analyseId } = byggForeslaTemaerKommando(prosjektId, navn, beskrivelse, forslag)
   await hentKommandoBehandler().utfor(kommando)
-  return { analyseId, navn, antallTemaer: forslag.temaer.length, antallUtenTema: forslag.utenTema.length }
+  return { analyseId, navn, antallTemaer: forslag.temaer.length, antallUtenTema: forslag.utenTema.length, navnFraModell }
+}
+
+/**
+ * Språkmodellen leser kodene i hver gruppe (navn og et utdrag) og finner et navn på temaet; det kan være nytt og ligne på kodenavnene eller ikke.
+ * Lykkes det ikke (modellen kan ikke lastes ned, eller svaret er ikke et navn), beholder temaet navnet etter koden i midten.
+ */
+async function gaTemaeneNavn(forslag: Temaforslag, grunnlag: KodeMedUtdrag[], onFremdrift: (f: Fremdrift) => void): Promise<boolean> {
+  const perId = new Map(grunnlag.map((g) => [g.kode.id, g]))
+  const oppgaver = forslag.temaer.map((tema) => {
+    const rekke = [tema.sentralKodeId, ...tema.kodeIder.filter((id) => id !== tema.sentralKodeId)]
+    return oppgaveTemanavn(rekke.map((id) => ({ navn: perId.get(id)!.kode.navn, utdrag: perId.get(id)!.utdrag[0] ?? '' })))
+  })
+  let alleNavn = true
+  try {
+    const svar = await skrivSvar(oppgaver, onFremdrift)
+    const brukt = new Set<string>()
+    forslag.temaer.forEach((tema, i) => {
+      const navn = tolkTemanavn(svar[i] ?? '')
+      if (navn) tema.navn = navn
+      else alleNavn = false
+    })
+    for (const tema of forslag.temaer) {
+      const grunn = tema.navn
+      for (let n = 2; brukt.has(tema.navn.toLowerCase()); n++) tema.navn = `${grunn} ${n}`
+      brukt.add(tema.navn.toLowerCase())
+    }
+  } catch (e) {
+    console.warn('Språkmodellen kunne ikke skrive temanavn:', e)
+    return false
+  }
+  return alleNavn
 }

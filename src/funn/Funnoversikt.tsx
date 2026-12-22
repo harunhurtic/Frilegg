@@ -6,10 +6,15 @@ import { byggSlettFunnKommando } from '../core/funn-kommandoer'
 import { hentFunn, hentTemaerPerFunn, hentDeltakerAntallPerFunn, hentSitatIderPerFunn, type TemaKort } from '../data/funn-repo'
 import { hentSitaterForProsjekt, type SitatMedKontekst } from '../data/sitat-repo'
 import { taggTekst } from '../domain/tagger'
-import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon } from '@navikt/aksel-icons'
+import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon, SparklesIcon } from '@navikt/aksel-icons'
 import type { Funn, FunnPrioritet } from '../domain/types'
 import { BekreftDialog } from '../components/BekreftDialog'
-import { Button, ToggleGroup } from '@digdir/designsystemet-react'
+import { Button, Spinner, ToggleGroup, Tooltip } from '@digdir/designsystemet-react'
+import { visVarsel } from '../components/varsler'
+import type { Fremdrift } from '../tema-forslag/embedding-klient'
+import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
+import { IngenGpu } from '../tema-forslag/skriving-klient'
+import { foreslaFunn, AlleHarFunn, IngenSitater, IngenTemaerForFunn, IngenUtkast } from '../tema-forslag/foresla-funn'
 
 type Gruppering = 'kategori' | 'prioritet'
 
@@ -48,6 +53,22 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
   }, [prosjektId, versjon])
 
   const [slettKandidat, setSlettKandidat] = useState<Funn | null>(null)
+  const [foreslar, setForeslar] = useState<Fremdrift | null>(null)
+
+  async function foresla() {
+    if (foreslar) return
+    setForeslar({ fase: 'laster-skrivemodell', andel: null })
+    try {
+      const r = await foreslaFunn(prosjektId, setForeslar)
+      onEndret()
+      visVarsel({ tittel: t.funn.foreslaFerdigTittel, tekst: t.funn.foreslaFerdigTekst(r.antall, r.utenGrunnlag) })
+    } catch (e) {
+      const forklaring = e instanceof IngenTemaerForFunn ? t.funn.foreslaIngenTemaer : e instanceof AlleHarFunn ? t.funn.foreslaAlleHarFunn : e instanceof IngenSitater ? t.funn.foreslaIngenSitater : e instanceof IngenUtkast ? t.funn.foreslaIngenUtkast : e instanceof IngenGpu ? t.funn.foreslaIngenGpu : null
+      visVarsel({ tittel: forklaring ? t.temaforslag.ingenForslagTittel : t.funn.foreslaFeil, tekst: forklaring ?? t.funn.foreslaFeilHjelp, feil: !forklaring })
+    } finally {
+      setForeslar(null)
+    }
+  }
 
   async function slett(f: Funn) {
     setSlettKandidat(null)
@@ -75,9 +96,17 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
     <div className="funnoversikt">
       <div className="funnoversikt__header">
         <h3>{t.funn.oversiktTittel}</h3>
-        <Button type="button" variant="primary" onClick={onNyttFunn}>
-          <PlusIcon aria-hidden="true" /> {t.funn.nyttFunn}
-        </Button>
+        <div className="funnoversikt__knapper">
+          <Tooltip content={t.funn.foreslaFunnHjelp}>
+            <Button type="button" variant="secondary" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={() => void foresla()}>
+              {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
+              {foreslar ? (foreslar.fase === 'skriver' && foreslar.nr && foreslar.av ? t.funn.foreslaFunnJobber(foreslar.nr, foreslar.av) : fremdriftTekst(foreslar)) : t.funn.foreslaFunn}
+            </Button>
+          </Tooltip>
+          <Button type="button" variant="primary" onClick={onNyttFunn}>
+            <PlusIcon aria-hidden="true" /> {t.funn.nyttFunn}
+          </Button>
+        </div>
       </div>
       <div className="funnoversikt__gruppering" role="group" aria-label={t.funn.gruppertPa}>
         <span>{t.funn.gruppertPa}</span>
@@ -102,7 +131,14 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
             {(grupper.get(navn) ?? []).map((f) => (
               <li key={f.id} className="funnkort">
                 <div className="funnkort__header">
-                  <strong>{f.tittel}</strong>
+                  <strong>
+                    {f.tittel}
+                    {f.opphav === 'ki' && (
+                      <Tooltip content={t.funn.forslagMerkeHjelp}>
+                        <span className="merke merke--forslag">{t.funn.forslagMerke}</span>
+                      </Tooltip>
+                    )}
+                  </strong>
                   <span className={`merke merke--prioritet-${f.prioritet}`}>{t.funn.prioritetNavn[f.prioritet]}</span>
                 </div>
                 {f.innsikt && <p className="funnkort__innsikt">{f.innsikt}</p>}

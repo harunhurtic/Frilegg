@@ -1071,6 +1071,16 @@
   margin: 0;
   margin-right: auto;
 }
+.funnoversikt__knapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.merke--forslag {
+  color: var(--accent-kontrast);
+  border-color: var(--accent-border);
+}
 .funnoversikt__gruppering {
   display: flex;
   align-items: center;

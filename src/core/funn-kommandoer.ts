@@ -3,6 +3,7 @@
 import type { Kommando } from './commands'
 import { naTidsstempel } from './commands'
 import type { Funn, FunnPrioritet } from '../domain/types'
+import type { Setning } from '../data/db-client'
 
 export interface FunnInput {
   tittel: string
@@ -58,7 +59,7 @@ export function byggOppdaterFunnKommando(
     prosjektId,
     gjor: () => [
       {
-        sql: 'UPDATE funn SET tittel = ?, innsikt = ?, kategori = ?, prioritet = ?, anbefalinger = ?, endret = ? WHERE id = ?',
+        sql: "UPDATE funn SET tittel = ?, innsikt = ?, kategori = ?, prioritet = ?, anbefalinger = ?, endret = ?, opphav = 'menneske' WHERE id = ?",
         parametre: [input.tittel, input.innsikt, input.kategori, input.prioritet, JSON.stringify(input.anbefalinger), na, funn.id],
       },
       { sql: 'DELETE FROM funn_tema WHERE funn_id = ?', parametre: [funn.id] },
@@ -68,8 +69,8 @@ export function byggOppdaterFunnKommando(
     ],
     angre: () => [
       {
-        sql: 'UPDATE funn SET tittel = ?, innsikt = ?, kategori = ?, prioritet = ?, anbefalinger = ?, endret = ? WHERE id = ?',
-        parametre: [funn.tittel, funn.innsikt, funn.kategori, funn.prioritet, JSON.stringify(funn.anbefalinger), funn.endret, funn.id],
+        sql: 'UPDATE funn SET tittel = ?, innsikt = ?, kategori = ?, prioritet = ?, anbefalinger = ?, endret = ?, opphav = ? WHERE id = ?',
+        parametre: [funn.tittel, funn.innsikt, funn.kategori, funn.prioritet, JSON.stringify(funn.anbefalinger), funn.endret, funn.opphav, funn.id],
       },
       { sql: 'DELETE FROM funn_tema WHERE funn_id = ?', parametre: [funn.id] },
       { sql: 'DELETE FROM funn_sitat WHERE funn_id = ?', parametre: [funn.id] },
@@ -86,5 +87,40 @@ export function byggSlettFunnKommando(prosjektId: string, funn: Funn): Kommando 
     prosjektId,
     gjor: () => [{ sql: 'UPDATE funn SET slettet = 1, endret = ? WHERE id = ?', parametre: [na, funn.id] }],
     angre: () => [{ sql: 'UPDATE funn SET slettet = 0, endret = ? WHERE id = ?', parametre: [funn.endret, funn.id] }],
+  }
+}
+
+export interface ForeslattFunn extends FunnInput {
+  temaId: string
+  sitatIder: string[]
+}
+
+/** Oppretter flere funn på én gang (forslag fra språkmodellen). De merkes som forslag (opphav «ki») til forskeren redigerer dem. */
+export function byggForeslaFunnKommando(prosjektId: string, forslag: ForeslattFunn[]): { kommando: Kommando; funnIder: string[] } {
+  const na = naTidsstempel()
+  const funnIder = forslag.map(() => crypto.randomUUID())
+  const gjor: Setning[] = []
+  forslag.forEach((f, i) => {
+    gjor.push({
+      sql: `INSERT INTO funn (id, opprettet, endret, opphav, slettet, prosjekt_id, tittel, innsikt, kategori, prioritet, anbefalinger)
+            VALUES (?, ?, ?, 'ki', 0, ?, ?, ?, ?, ?, ?)`,
+      parametre: [funnIder[i], na, na, prosjektId, f.tittel, f.innsikt, f.kategori, f.prioritet, JSON.stringify(f.anbefalinger)],
+    })
+    gjor.push({ sql: 'INSERT INTO funn_tema (funn_id, tema_id) VALUES (?, ?)', parametre: [funnIder[i], f.temaId] })
+    for (const sitatId of f.sitatIder) gjor.push({ sql: 'INSERT INTO funn_sitat (funn_id, sitat_id) VALUES (?, ?)', parametre: [funnIder[i], sitatId] })
+  })
+  return {
+    funnIder,
+    kommando: {
+      etikett: `Foreslå funn (${forslag.length})`,
+      prosjektId,
+      gjor: () => gjor,
+      angre: () =>
+        funnIder.flatMap((id) => [
+          { sql: 'DELETE FROM funn_tema WHERE funn_id = ?', parametre: [id] },
+          { sql: 'DELETE FROM funn_sitat WHERE funn_id = ?', parametre: [id] },
+          { sql: 'DELETE FROM funn WHERE id = ?', parametre: [id] },
+        ]),
+    },
   }
 }
