@@ -1,9 +1,10 @@
 // Fanene «Om Frilegg» og «Lisenser» i Info-dialogen.
 import { useState, type ReactNode } from 'react'
 import { Button, Heading, Link, Paragraph } from '@digdir/designsystemet-react'
-import { ChatIcon, ChevronDownIcon, ChevronUpIcon, CoffeeFillIcon, ExternalLinkIcon, PadlockLockedIcon } from '@navikt/aksel-icons'
+import { ChatIcon, ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon, PadlockLockedIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 import { GitHubLogo } from '../components/GitHubLogo'
+import { BuyMeACoffeeLogo } from '../components/BuyMeACoffeeLogo'
 
 import designsystemetLisens from '../../node_modules/@digdir/designsystemet-react/LICENSE?raw'
 import reactLisens from '../../node_modules/react/LICENSE?raw'
@@ -131,7 +132,7 @@ export function StottFane() {
       {/* Designsystemets knapp (som lenke), i Buy Me a Coffee sine farger. */}
       <Button asChild variant="secondary" className="kaffeknapp">
         <a href={t.info.stottLenke} target="_blank" rel="noopener noreferrer">
-          <CoffeeFillIcon aria-hidden="true" />
+          <BuyMeACoffeeLogo />
           <span className="kaffeknapp__tekst">
             <strong>{t.info.stottLenkeTekst}</strong>
             <small>{t.info.stottLenkeUnder}</small>
