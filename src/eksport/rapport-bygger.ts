@@ -12,7 +12,7 @@ import { hentTemaer, hentTemaSegmentTellinger } from '../data/tema-repo'
 import { hentFunn, hentTemaerPerFunn, hentDeltakerAntallPerFunn } from '../data/funn-repo'
 import { hentSitaterForFunn, hentSitaterForProsjekt } from '../data/sitat-repo'
 import { regnUtSegmentTellingerRekursivt, byggSitatReferanse, STANDARD_SITATVISNING, type Sitatvisning } from '../kart/kart-modell'
-import { byggMetodeTekst, type RapportFunn, type RapportMetadata, type RapportSammendrag, type RapportTema, type Rapportinnhold } from './rapport-modell'
+import { byggMetodeTekst, PRIORITETSREKKEFOLGE, type RapportFunn, type RapportMetadata, type RapportSammendrag, type RapportTema, type Rapportinnhold } from './rapport-modell'
 import type { TemaStatus } from '../domain/types'
 import { hentTagger, taggTekst } from '../domain/tagger'
 
@@ -265,7 +265,10 @@ export function byggRapportinnhold(grunnlag: RapportGrunnlag, valg: Rapportvalg,
   // Funnene er fundamentet: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitatene) under. Under «Velg selv» kan funn velges bort, og da følger
   // alt som hører til funnet (beskrivelse, tiltak og temaene som bare står under det) med.
   const ekskluderteFunn = new Set(funnModus ? [] : (valg.ekskluderteFunn ?? []))
-  const valgteFunn = valg.medFunn ? grunnlag.funn.filter((f) => !ekskluderteFunn.has(f.id)) : []
+  // Rangert etter viktighetsgrad (kritisk, høy, middels, lav); innen samme grad beholdes rekkefølgen funnene har fra før.
+  const valgteFunn = valg.medFunn
+    ? grunnlag.funn.filter((f) => !ekskluderteFunn.has(f.id)).sort((a, b) => PRIORITETSREKKEFOLGE.indexOf(a.prioritet) - PRIORITETSREKKEFOLGE.indexOf(b.prioritet))
+    : []
   const vistUnderFunn = new Set<string>()
   const funn: RapportFunn[] = valgteFunn.map(({ id: _id, temaIder, sitatIder, ...f }) => {
     const lenket = temaIder.filter((id) => erTemaMed(grunnlag, valg, id))

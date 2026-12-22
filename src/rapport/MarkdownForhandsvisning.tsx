@@ -47,8 +47,8 @@ export function MarkdownForhandsvisning({ markdown }: { markdown: string }) {
         const punkter: ReactNode[] = []
         const start = i
         while (i < linjer.length && /^\s*- /.test(linjer[i])) {
-          const nestet = linjer[i].startsWith('  ')
-          punkter.push(<li key={i} className={nestet ? 'mdforhandsvis__nestet' : undefined}>{inline(linjer[i].replace(/^\s*- /, ''), hopp)}</li>)
+          const innrykk = (linjer[i].match(/^ */)?.[0].length ?? 0) / 2
+          punkter.push(<li key={i} style={innrykk > 0 ? { marginLeft: `${innrykk * 20}px` } : undefined}>{inline(linjer[i].replace(/^\s*- /, ''), hopp)}</li>)
           i++
         }
         ut.push(<ul key={start}>{punkter}</ul>)

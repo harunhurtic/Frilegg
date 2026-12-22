@@ -2,8 +2,8 @@
 // temaene de bygger på, øvrige temaer, tiltak og vedlegg. Lysbildene bygges først som en modell med plasserte tekster og figurer, som både
 // forhåndsvisningen i appen og .pptx-filen tegnes fra, så det man ser er det man får.
 import PptxGenJS from 'pptxgenjs'
-import { LOGO_FIRKANTER, LOGO_FIRKANT_STORRELSE, LOGO_HOYDE } from './logo'
-import type { Rapportinnhold, RapportTema } from './rapport-modell'
+import { LOGO_BREDDE, LOGO_FIRKANTER, LOGO_FIRKANT_STORRELSE, LOGO_HOYDE, logoPng } from './logo'
+import { gruppertEtterPrioritet, type Rapportinnhold, type RapportTema } from './rapport-modell'
 
 export const LYSBILDE_BREDDE = 10
 export const LYSBILDE_HOYDE = 5.625
@@ -44,7 +44,7 @@ export interface TekstElement {
 
 export interface FigurElement {
   type: 'figur'
-  form: 'rekt' | 'avrundet'
+  form: 'rekt'
   x: number
   y: number
   w: number
@@ -52,7 +52,17 @@ export interface FigurElement {
   farge: string
 }
 
-export type LysbildeElement = TekstElement | FigurElement
+/** Frilegg-logoen; `h` er høyden i tommer (bredden følger). */
+export interface LogoElement {
+  type: 'logo'
+  x: number
+  y: number
+  h: number
+}
+
+export const logoBredde = (h: number): number => (h * LOGO_BREDDE) / LOGO_HOYDE
+
+export type LysbildeElement = TekstElement | FigurElement | LogoElement
 
 export interface Lysbilde {
   type: 'tittel' | 'innhold' | 'kapittel' | 'innhold-side'
@@ -151,9 +161,8 @@ export function fordelAvsnitt(avsnitt: Avsnitt[], grunnstr: number, bredde = INN
 
 // ---------- Elementer som går igjen ----------
 
-function logo(x: number, y: number, hoyde: number): FigurElement[] {
-  const skala = hoyde / LOGO_HOYDE
-  return LOGO_FIRKANTER.map((f) => ({ type: 'figur', form: 'avrundet', x: x + f.x * skala, y: y + f.y * skala, w: LOGO_FIRKANT_STORRELSE * skala, h: LOGO_FIRKANT_STORRELSE * skala, farge: f.farge }))
+function logo(x: number, y: number, hoyde: number): LogoElement[] {
+  return [{ type: 'logo', x, y, h: hoyde }]
 }
 
 function tekstEl(x: number, y: number, w: number, h: number, avsnitt: Avsnitt[], storrelse: number, farge = TEKST, loddrett?: 'topp' | 'midten'): TekstElement {
@@ -191,6 +200,8 @@ interface Seksjon {
   avsnitt: Avsnitt[]
   /** Oppføring i innholdsfortegnelsen. */
   oppforing?: string
+  /** Gruppen seksjonen hører til (funnene er gruppert etter prioritet); gruppen åpnes med et eget lysbilde med tittel. */
+  gruppe?: string
 }
 
 interface Kapittel {
@@ -213,21 +224,23 @@ function byggKapitler(innhold: Rapportinnhold): Kapittel[] {
   }
 
   if (innhold.funn.length > 0) {
-    const seksjoner: Seksjon[] = innhold.funn.map((f, i) => {
-      const tittel = `Funn ${i + 1}: ${f.tittel}`
-      const a: Avsnitt[] = [{ tekst: [f.kategori, `prioritet: ${f.prioritet}`, `${f.antallDeltakere} deltaker(e)`].filter(Boolean).join('  ·  '), farge: GRAA, storrelse: 13, etter: 6 }, { tekst: f.innsikt, etter: 6 }]
-      if (f.temaer.length > 0) a.push({ tekst: `${f.temaer.length === 1 ? 'Bygger på temaet' : 'Bygger på temaene'}: ${f.temaer.join(', ')}`, farge: GRAA, storrelse: 13, etter: 8 })
-      if (f.anbefalinger.length > 0) {
-        a.push({ tekst: 'Tiltak', fet: true, etter: 3, overskrift: true })
-        for (const t of f.anbefalinger) a.push({ tekst: t, punkt: true, etter: 3 })
-      }
-      for (const s of f.sitater) {
-        a.push({ tekst: `«${s.renskeTekst}»`, kursiv: true, etter: s.referanse ? 1 : 6 })
-        if (s.referanse) a.push({ tekst: s.referanse, farge: GRAA, storrelse: 12, etter: 6 })
-      }
-      f.temaDetaljer.forEach((t, j) => a.push(...temaAvsnitt(t, `${i + 1}.${j + 1}`, 1)))
-      return { tittel, avsnitt: a, oppforing: tittel }
-    })
+    const seksjoner: Seksjon[] = gruppertEtterPrioritet(innhold.funn).flatMap((g) =>
+      g.funn.map(({ funn: f, nummer }) => {
+        const tittel = `Funn ${nummer}: ${f.tittel}`
+        const a: Avsnitt[] = [{ tekst: [f.kategori, `${f.antallDeltakere} deltaker(e)`].filter(Boolean).join('  ·  '), farge: GRAA, storrelse: 13, etter: 6 }, { tekst: f.innsikt, etter: 6 }]
+        if (f.temaer.length > 0) a.push({ tekst: `${f.temaer.length === 1 ? 'Bygger på temaet' : 'Bygger på temaene'}: ${f.temaer.join(', ')}`, farge: GRAA, storrelse: 13, etter: 8 })
+        if (f.anbefalinger.length > 0) {
+          a.push({ tekst: 'Tiltak', fet: true, etter: 3, overskrift: true })
+          for (const t of f.anbefalinger) a.push({ tekst: t, punkt: true, etter: 3 })
+        }
+        for (const sitat of f.sitater) {
+          a.push({ tekst: `«${sitat.renskeTekst}»`, kursiv: true, etter: sitat.referanse ? 1 : 6 })
+          if (sitat.referanse) a.push({ tekst: sitat.referanse, farge: GRAA, storrelse: 12, etter: 6 })
+        }
+        f.temaDetaljer.forEach((t, j) => a.push(...temaAvsnitt(t, `${nummer}.${j + 1}`, 1)))
+        return { tittel, avsnitt: a, oppforing: tittel, gruppe: g.tittel }
+      }),
+    )
     kapitler.push({ tittel: 'Funn', skillelysbilde: true, underOppforinger: true, seksjoner })
   }
 
@@ -271,7 +284,7 @@ function byggKapitler(innhold: Rapportinnhold): Kapittel[] {
 
 interface Oppforing {
   tekst: string
-  niva: 1 | 2
+  niva: 1 | 2 | 3
   /** Lysbildet (fra 1) oppføringen peker til. */
   side: number
 }
@@ -285,13 +298,20 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
   const prosjektNavn = innhold.metadata.prosjektNavn
 
   // Innholdslysbildene kommer rett etter tittelen; hvor mange det blir avhenger bare av antall oppføringer.
-  const oppforingstekster: { tekst: string; niva: 1 | 2 }[] = []
+  const oppforingstekster: { tekst: string; niva: 1 | 2 | 3 }[] = []
   for (const k of kapitler) {
     oppforingstekster.push({ tekst: k.tittel, niva: 1 })
-    if (k.underOppforinger) for (const s of k.seksjoner) if (s.oppforing) oppforingstekster.push({ tekst: s.oppforing, niva: 2 })
+    if (k.underOppforinger) {
+      let forrigeGruppe: string | undefined
+      for (const s of k.seksjoner) {
+        if (s.gruppe && s.gruppe !== forrigeGruppe) oppforingstekster.push({ tekst: s.gruppe, niva: 2 })
+        forrigeGruppe = s.gruppe
+        if (s.oppforing) oppforingstekster.push({ tekst: s.oppforing, niva: s.gruppe ? 3 : 2 })
+      }
+    }
   }
-  const lagInnholdsavsnitt = (liste: { tekst: string; niva: 1 | 2; side?: number }[]): Avsnitt[] =>
-    liste.map((o) => ({ tekst: o.tekst, fet: o.niva === 1, storrelse: o.niva === 1 ? 15 : 13, etter: o.niva === 1 ? 5 : 3, lenkeTilSide: o.side }))
+  const lagInnholdsavsnitt = (liste: { tekst: string; niva: 1 | 2 | 3; side?: number }[]): Avsnitt[] =>
+    liste.map((o) => ({ tekst: o.tekst, fet: o.niva === 1, punkt: o.niva === 3, storrelse: o.niva === 1 ? 15 : o.niva === 2 ? 14 : 13, etter: o.niva === 1 ? 5 : 3, lenkeTilSide: o.side }))
   const innholdSider = fordelAvsnitt(lagInnholdsavsnitt(oppforingstekster), 14).length
 
   // Så fordeles hvert kapittel, og lysbildenumrene (tittel = 1, innhold = 2…) deles ut.
@@ -303,9 +323,16 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
     // Kapitlet peker på skillelysbildet, eller (sammendraget) på det første innholdslysbildet.
     oppforinger.push({ tekst: k.tittel, niva: 1, side: k.skillelysbilde ? nr : nr + 1 })
     const seksjonsSider: { seksjon: Seksjon; sider: Avsnitt[][] }[] = []
+    let forrigeGruppe: string | undefined
     for (const s of k.seksjoner) {
+      // En ny prioritetsgruppe åpnes med et eget lysbilde med tittel.
+      if (s.gruppe && s.gruppe !== forrigeGruppe) {
+        oppforinger.push({ tekst: s.gruppe, niva: 2, side: nr + 1 })
+        nr += 1
+      }
+      forrigeGruppe = s.gruppe
       const sider = fordelAvsnitt(s.avsnitt, 16)
-      if (s.oppforing && k.underOppforinger) oppforinger.push({ tekst: s.oppforing, niva: 2, side: nr + 1 })
+      if (s.oppforing && k.underOppforinger) oppforinger.push({ tekst: s.oppforing, niva: s.gruppe ? 3 : 2, side: nr + 1 })
       nr += sider.length
       seksjonsSider.push({ seksjon: s, sider })
     }
@@ -346,7 +373,21 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
         ],
       })
     }
+    let gruppeNa: string | undefined
     for (const { seksjon, sider } of seksjonsSider) {
+      if (seksjon.gruppe && seksjon.gruppe !== gruppeNa) {
+        const n = bilder.length + 1
+        bilder.push({
+          type: 'kapittel',
+          tittel: seksjon.gruppe,
+          elementer: [
+            { type: 'figur', form: 'rekt', x: 0.5, y: 2.5, w: 1.2, h: 0.06, farge: TEAL },
+            tekstEl(0.5, 2.7, 9, 1.1, [{ tekst: seksjon.gruppe, fet: true, etter: 0 }], 28, MORK, 'topp'),
+            ...bunntekst(prosjektNavn, n),
+          ],
+        })
+      }
+      gruppeNa = seksjon.gruppe
       sider.forEach((side, i) => {
         const n = bilder.length + 1
         bilder.push({
@@ -362,9 +403,19 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
 
 // ---------- Skriving til .pptx ----------
 
-function skrivElement(pptx: PptxGenJS, slide: PptxGenJS.Slide, e: LysbildeElement): void {
+function skrivElement(pptx: PptxGenJS, slide: PptxGenJS.Slide, e: LysbildeElement, logoBilde: string | null): void {
+  if (e.type === 'logo') {
+    if (logoBilde) {
+      slide.addImage({ data: logoBilde, x: e.x, y: e.y, w: logoBredde(e.h), h: e.h, altText: 'Frilegg' })
+      return
+    }
+    // Uten lerret: enkle firkanter i logoens farger.
+    const skala = e.h / LOGO_HOYDE
+    for (const f of LOGO_FIRKANTER) slide.addShape(pptx.ShapeType.rect, { x: e.x + f.x * skala, y: e.y + f.y * skala, w: LOGO_FIRKANT_STORRELSE * skala, h: LOGO_FIRKANT_STORRELSE * skala, fill: { color: f.farge }, line: { color: f.farge, width: 0 } })
+    return
+  }
   if (e.type === 'figur') {
-    slide.addShape(e.form === 'avrundet' ? pptx.ShapeType.roundRect : pptx.ShapeType.rect, { x: e.x, y: e.y, w: e.w, h: e.h, rectRadius: e.form === 'avrundet' ? 0.15 : undefined, fill: { color: e.farge }, line: { color: e.farge, width: 0 } })
+    slide.addShape(pptx.ShapeType.rect, { x: e.x, y: e.y, w: e.w, h: e.h, fill: { color: e.farge }, line: { color: e.farge, width: 0 } })
     return
   }
   const deler = e.avsnitt.map((a) => ({
@@ -389,9 +440,10 @@ export async function genererRapportPptx(innhold: Rapportinnhold): Promise<Blob>
   pptx.layout = 'LAYOUT_16x9'
   pptx.author = 'Frilegg'
   pptx.title = `${innhold.metadata.prosjektNavn} — rapport`
+  const logoBilde = logoPng()
   for (const b of byggLysbilder(innhold)) {
     const slide = pptx.addSlide()
-    for (const e of b.elementer) skrivElement(pptx, slide, e)
+    for (const e of b.elementer) skrivElement(pptx, slide, e, logoBilde)
   }
   const resultat = await pptx.write({ outputType: 'blob' })
   return resultat as Blob

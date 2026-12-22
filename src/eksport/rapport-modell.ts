@@ -99,3 +99,29 @@ export function byggMetodeTekst(metadata: RapportMetadata, valg: { omfang?: bool
   if ((valg.metode ?? true) && metadata.metodeBeskrivelse.trim()) linjer.push(metadata.metodeBeskrivelse.trim())
   return linjer
 }
+
+/** Funnene er rangert etter viktighetsgrad i rapportene: kritisk først, så høy, middels og lav. */
+export const PRIORITETSREKKEFOLGE: FunnPrioritet[] = ['kritisk', 'hoy', 'middels', 'lav']
+
+export const PRIORITETSTITTEL: Record<FunnPrioritet, string> = {
+  kritisk: 'Kritisk prioritet',
+  hoy: 'Høy prioritet',
+  middels: 'Middels prioritet',
+  lav: 'Lav prioritet',
+}
+
+export interface FunnGruppe {
+  prioritet: FunnPrioritet
+  tittel: string
+  /** Funnene i gruppen, med nummeret de har i rapporten (nummereringen går gjennom alle gruppene). */
+  funn: { funn: RapportFunn; nummer: number }[]
+}
+
+/** Deler funnene (som allerede står sortert etter prioritet) i grupper med egen tittel; grupper uten funn utelates. */
+export function gruppertEtterPrioritet(funn: RapportFunn[]): FunnGruppe[] {
+  return PRIORITETSREKKEFOLGE.map((prioritet) => ({
+    prioritet,
+    tittel: PRIORITETSTITTEL[prioritet],
+    funn: funn.flatMap((f, i) => (f.prioritet === prioritet ? [{ funn: f, nummer: i + 1 }] : [])),
+  })).filter((g) => g.funn.length > 0)
+}

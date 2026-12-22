@@ -2,10 +2,10 @@
 // overskrifter, bygget av samme innhold. Oppdateres med en gang valgene endres.
 import { RAPPORTNAVN, GENERERT_AV } from '../eksport/rapport-tekster'
 import { t } from '../i18n'
-import type { Rapportinnhold, RapportTema } from '../eksport/rapport-modell'
+import { gruppertEtterPrioritet, type Rapportinnhold, type RapportTema } from '../eksport/rapport-modell'
 
-function Tema({ tema, nummer, niva }: { tema: RapportTema; nummer: string; niva: 2 | 3 | 4 }) {
-  const Overskrift = `h${niva}` as 'h2' | 'h3' | 'h4'
+function Tema({ tema, nummer, niva }: { tema: RapportTema; nummer: string; niva: 2 | 3 | 4 | 5 }) {
+  const Overskrift = `h${niva}` as 'h2' | 'h3' | 'h4' | 'h5'
   return (
     <section className="rapport__tema">
       <Overskrift>
@@ -23,7 +23,7 @@ function Tema({ tema, nummer, niva }: { tema: RapportTema; nummer: string; niva:
         </blockquote>
       ))}
       {tema.undertemaer.map((u, i) => (
-        <Tema key={u.id} tema={u} nummer={`${nummer}.${i + 1}`} niva={niva === 2 ? 3 : 4} />
+        <Tema key={u.id} tema={u} nummer={`${nummer}.${i + 1}`} niva={niva === 2 ? 3 : niva === 3 ? 4 : 5} />
       ))}
     </section>
   )
@@ -49,9 +49,16 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
             <li>
               {t.rapport.funnDel}
               <ol>
-                {innhold.funn.map((f, i) => (
-                  <li key={i}>
-                    {t.rapport.funnNr(i + 1)}: {f.tittel}
+                {gruppertEtterPrioritet(innhold.funn).map((g) => (
+                  <li key={g.prioritet}>
+                    {g.tittel}
+                    <ol>
+                      {g.funn.map(({ funn: f, nummer }) => (
+                        <li key={nummer}>
+                          {t.rapport.funnNr(nummer)}: {f.tittel}
+                        </li>
+                      ))}
+                    </ol>
                   </li>
                 ))}
               </ol>
@@ -100,39 +107,41 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
       {innhold.funn.length > 0 && (
         <>
           <h2>{t.rapport.funnDel}</h2>
-          {innhold.funn.map((f, i) => (
-            <section key={i} className="rapport__funn">
-              <h3>
-                <span className="rapport__nummer">{t.rapport.funnNr(i + 1)}:</span> {f.tittel}
-              </h3>
-              <p className="rapport__meta">
-                {f.kategori && `${f.kategori} · `}
-                {t.rapport.prioritet}: {t.funn.prioritetNavn[f.prioritet]}
-              </p>
-              <p>{f.innsikt}</p>
-              {f.temaer.length > 0 && (
-                <p className="rapport__meta">
-                  {f.temaer.length === 1 ? t.rapport.byggerPaaTema : t.rapport.byggerPaaTemaer}: {f.temaer.join(', ')}
-                </p>
-              )}
-              {f.anbefalinger.length > 0 && (
-                <>
-                  <h4>{t.rapport.tiltakDel}</h4>
-                  <ul>
-                    {f.anbefalinger.map((a, j) => (
-                      <li key={j}>{a}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              {f.sitater.map((s, j) => (
-                <blockquote key={j} className="rapport__sitat">
-                  <p>«{s.renskeTekst}»</p>
-                  {s.referanse && <cite>{s.referanse}</cite>}
-                </blockquote>
-              ))}
-              {f.temaDetaljer.map((tema, j) => (
-                <Tema key={tema.id} tema={tema} nummer={`${i + 1}.${j + 1}`} niva={4} />
+          {gruppertEtterPrioritet(innhold.funn).map((g) => (
+            <section key={g.prioritet} className="rapport__prioritet">
+              <h3>{g.tittel}</h3>
+              {g.funn.map(({ funn: f, nummer }) => (
+                <section key={nummer} className="rapport__funn">
+                  <h4>
+                    <span className="rapport__nummer">{t.rapport.funnNr(nummer)}:</span> {f.tittel}
+                  </h4>
+                  <p className="rapport__meta">{[f.kategori, t.rapport.funnDeltakere(f.antallDeltakere)].filter(Boolean).join(' · ')}</p>
+                  <p>{f.innsikt}</p>
+                  {f.temaer.length > 0 && (
+                    <p className="rapport__meta">
+                      {f.temaer.length === 1 ? t.rapport.byggerPaaTema : t.rapport.byggerPaaTemaer}: {f.temaer.join(', ')}
+                    </p>
+                  )}
+                  {f.anbefalinger.length > 0 && (
+                    <>
+                      <h5>{t.rapport.tiltakDel}</h5>
+                      <ul>
+                        {f.anbefalinger.map((a, j) => (
+                          <li key={j}>{a}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {f.sitater.map((sitat, j) => (
+                    <blockquote key={j} className="rapport__sitat">
+                      <p>«{sitat.renskeTekst}»</p>
+                      {sitat.referanse && <cite>{sitat.referanse}</cite>}
+                    </blockquote>
+                  ))}
+                  {f.temaDetaljer.map((tema, j) => (
+                    <Tema key={tema.id} tema={tema} nummer={`${nummer}.${j + 1}`} niva={5} />
+                  ))}
+                </section>
               ))}
             </section>
           ))}

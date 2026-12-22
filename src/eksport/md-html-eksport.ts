@@ -1,7 +1,7 @@
 // Eksport til Markdown og HTML, fra samme nøytrale Rapportinnhold som PDF og
 // PowerPoint bruker: temaer med beskrivelse, koder, sitater og undertemaer.
 import { logoSvg } from './logo'
-import type { Rapportinnhold, RapportTema } from './rapport-modell'
+import { gruppertEtterPrioritet, type Rapportinnhold, type RapportTema } from './rapport-modell'
 
 /** Anker som i GitHub og de fleste Markdown-visere: små bokstaver, uten tegnsetting, mellomrom blir bindestrek. */
 export function ankerFor(tekst: string): string {
@@ -25,7 +25,7 @@ export function ankerTeller(): (tekst: string) => string {
 
 interface Innholdsoppforing {
   tekst: string
-  niva: 1 | 2
+  niva: 1 | 2 | 3
 }
 
 /** Innholdsfortegnelsen: hovedkapitlene, funnene og temaene, som i PDF-en. */
@@ -34,7 +34,10 @@ function innholdsoppforinger(innhold: Rapportinnhold): Innholdsoppforing[] {
   if (innhold.metodetekst.length > 0) ut.push({ tekst: 'Metode og dokumentasjon', niva: 1 })
   if (innhold.funn.length > 0) {
     ut.push({ tekst: 'Funn', niva: 1 })
-    innhold.funn.forEach((f, i) => ut.push({ tekst: `Funn ${i + 1}: ${f.tittel}`, niva: 2 }))
+    for (const g of gruppertEtterPrioritet(innhold.funn)) {
+      ut.push({ tekst: g.tittel, niva: 2 })
+      for (const { funn, nummer } of g.funn) ut.push({ tekst: `Funn ${nummer}: ${funn.tittel}`, niva: 3 })
+    }
   }
   if (innhold.temaer.length > 0) {
     ut.push({ tekst: innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer', niva: 1 })
@@ -76,7 +79,7 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
   linjer.push('## Innhold', '')
   const oppforinger = innholdsoppforinger(innhold)
   // Tiltakskapitlet og vedleggene har egne overskrifter; funnene og temaene lenkes til første forekomst.
-  for (const o of oppforinger) linjer.push(`${o.niva === 2 ? '  ' : ''}- [${o.tekst}](#${ankerFor(o.tekst)})`)
+  for (const o of oppforinger) linjer.push(`${'  '.repeat(o.niva - 1)}- [${o.tekst}](#${ankerFor(o.tekst)})`)
   linjer.push('')
 
   linjer.push('## Sammendrag', '', innhold.sammendrag.innledning, '')
@@ -91,17 +94,20 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
   // Funnene er fundamentet: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitater) under.
   if (innhold.funn.length > 0) {
     linjer.push('## Funn', '', '*Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.*', '')
-    innhold.funn.forEach((f, i) => {
-      linjer.push(`### Funn ${i + 1}: ${f.tittel}`, '', `*${f.kategori} · prioritet: ${f.prioritet} · ${f.antallDeltakere} deltaker(e)*`, '', f.innsikt, '')
-      if (f.temaer.length > 0) linjer.push(`*Bygger på ${f.temaer.length === 1 ? 'temaet' : 'temaene'}: ${f.temaer.join(', ')}*`, '')
-      if (f.anbefalinger.length > 0) {
-        linjer.push('**Tiltak**', '')
-        for (const a of f.anbefalinger) linjer.push(`- ${a}`)
-        linjer.push('')
+    for (const g of gruppertEtterPrioritet(innhold.funn)) {
+      linjer.push(`### ${g.tittel}`, '')
+      for (const { funn: f, nummer } of g.funn) {
+        linjer.push(`#### Funn ${nummer}: ${f.tittel}`, '', `*${[f.kategori, `${f.antallDeltakere} deltaker(e)`].filter(Boolean).join(' · ')}*`, '', f.innsikt, '')
+        if (f.temaer.length > 0) linjer.push(`*Bygger på ${f.temaer.length === 1 ? 'temaet' : 'temaene'}: ${f.temaer.join(', ')}*`, '')
+        if (f.anbefalinger.length > 0) {
+          linjer.push('**Tiltak**', '')
+          for (const a of f.anbefalinger) linjer.push(`- ${a}`)
+          linjer.push('')
+        }
+        for (const s of f.sitater) linjer.push(s.referanse ? `> ${s.renskeTekst} — ${s.referanse}` : `> ${s.renskeTekst}`, '')
+        f.temaDetaljer.forEach((t, j) => mdTema(linjer, t, 5, `${nummer}.${j + 1}`))
       }
-      for (const s of f.sitater) linjer.push(s.referanse ? `> ${s.renskeTekst} — ${s.referanse}` : `> ${s.renskeTekst}`, '')
-      f.temaDetaljer.forEach((t, j) => mdTema(linjer, t, 4, `${i + 1}.${j + 1}`))
-    })
+    }
   }
 
   if (innhold.temaer.length > 0) {
@@ -164,15 +170,18 @@ export function genererRapportHtml(innhold: Rapportinnhold): string {
 
   if (innhold.funn.length > 0) {
     deler.push(`<h2 id="${idFor('Funn')}">Funn</h2><p><small>Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.</small></p>`)
-    innhold.funn.forEach((f, i) => {
-      const tittel = `Funn ${i + 1}: ${f.tittel}`
-      deler.push(`<section><h3 id="${idFor(tittel)}">${escapeHtml(tittel)}</h3><p><em>${escapeHtml(f.kategori)} · prioritet: ${escapeHtml(f.prioritet)} · ${f.antallDeltakere} deltaker(e)</em></p><p>${escapeHtml(f.innsikt)}</p>`)
-      if (f.temaer.length > 0) deler.push(`<p><small>Bygger på ${f.temaer.length === 1 ? 'temaet' : 'temaene'}: ${escapeHtml(f.temaer.join(', '))}</small></p>`)
-      if (f.anbefalinger.length > 0) deler.push(`<p><strong>Tiltak</strong></p><ul>${f.anbefalinger.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`)
-      for (const s of f.sitater) deler.push(`<blockquote>${escapeHtml(s.renskeTekst)}${s.referanse ? ` — ${escapeHtml(s.referanse)}` : ''}</blockquote>`)
-      f.temaDetaljer.forEach((t, j) => htmlTema(deler, t, 4, `${i + 1}.${j + 1}`, idFor))
-      deler.push('</section>')
-    })
+    for (const g of gruppertEtterPrioritet(innhold.funn)) {
+      deler.push(`<h3 id="${idFor(g.tittel)}">${escapeHtml(g.tittel)}</h3>`)
+      for (const { funn: f, nummer } of g.funn) {
+        const tittel = `Funn ${nummer}: ${f.tittel}`
+        deler.push(`<section><h4 id="${idFor(tittel)}">${escapeHtml(tittel)}</h4><p><em>${escapeHtml([f.kategori, `${f.antallDeltakere} deltaker(e)`].filter(Boolean).join(' · '))}</em></p><p>${escapeHtml(f.innsikt)}</p>`)
+        if (f.temaer.length > 0) deler.push(`<p><small>Bygger på ${f.temaer.length === 1 ? 'temaet' : 'temaene'}: ${escapeHtml(f.temaer.join(', '))}</small></p>`)
+        if (f.anbefalinger.length > 0) deler.push(`<p><strong>Tiltak</strong></p><ul>${f.anbefalinger.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`)
+        for (const s of f.sitater) deler.push(`<blockquote>${escapeHtml(s.renskeTekst)}${s.referanse ? ` — ${escapeHtml(s.referanse)}` : ''}</blockquote>`)
+        f.temaDetaljer.forEach((t, j) => htmlTema(deler, t, 5, `${nummer}.${j + 1}`, idFor))
+        deler.push('</section>')
+      }
+    }
   }
 
   if (innhold.temaer.length > 0) {
@@ -204,7 +213,7 @@ export function genererRapportHtml(innhold: Rapportinnhold): string {
     'blockquote{margin:1rem 0;padding:.25rem 1rem;border-left:4px solid #0B6259;font-style:italic}small{color:#6b7280}' +
     'h2{border-bottom:3px solid #224579;padding-bottom:.25rem;margin-top:3rem;break-before:page}' +
     '.forside{padding:4rem 0 3rem}.forside svg{display:block;height:2.75rem;margin-bottom:2.5rem}.forside h1{margin:0 0 1rem;font-size:2.4rem;line-height:1.15}.sporsmal{font-size:1.15rem;margin:0 0 1rem}.dato{color:#6b7280}' +
-    'nav h2{margin-top:0;break-before:page}nav ul{list-style:none;padding:0}nav li{margin:.2rem 0}nav .niva1{font-weight:700;margin-top:.8rem}nav .niva2{padding-left:1.5rem}nav a{color:#224579;text-decoration:none}nav a:hover{text-decoration:underline}' +
+    'nav h2{margin-top:0;break-before:page}nav ul{list-style:none;padding:0}nav li{margin:.2rem 0}nav .niva1{font-weight:700;margin-top:.8rem}nav .niva2{padding-left:1.5rem}nav .niva3{padding-left:3rem}nav a{color:#224579;text-decoration:none}nav a:hover{text-decoration:underline}' +
     'main>h2:first-child{break-before:page}html{scroll-behavior:smooth}'
   return `<!doctype html>\n<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(innhold.metadata.prosjektNavn)}</title><style>${stil}</style></head><body>${deler.join('\n')}</body></html>`
 }

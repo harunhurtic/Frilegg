@@ -136,7 +136,6 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
   // «Skjul demografi» tilbys bare når merkene går over mer enn én linje. Skjult betyr at merkene som får plass på første linje fortsatt vises, og resten skjules.
   const demografiRef = useRef<HTMLDivElement>(null)
   const [demografiOverflyt, setDemografiOverflyt] = useState(false)
-  const [antallSkjulte, setAntallSkjulte] = useState(0)
   useLayoutEffect(() => {
     const el = demografiRef.current
     if (!el) {
@@ -147,14 +146,12 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
       setDemografiOverflyt(el.scrollHeight > 50)
       const barn = [...el.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetHeight > 0)
       const forsteTopp = barn[0]?.offsetTop ?? 0
-      let skjulte = 0
       let radBunn = 0
       for (const c of barn) {
         const nedenfor = demografiSkjult && c.offsetTop > forsteTopp + 2
         if (nedenfor) {
           c.setAttribute('inert', '')
           c.style.visibility = 'hidden'
-          if (c.classList.contains('gruppetagg--satt')) skjulte += 1
         } else {
           c.removeAttribute('inert')
           c.style.visibility = ''
@@ -162,7 +159,6 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
         }
       }
       el.style.maxHeight = demografiSkjult && radBunn > 0 ? `${radBunn}px` : ''
-      setAntallSkjulte(skjulte)
     }
     maal()
     const ro = new ResizeObserver(maal)
@@ -788,7 +784,7 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
           {demografiOverflyt && (
             <Button type="button" variant="tertiary" data-size="sm" aria-expanded={!demografiSkjult} onClick={() => settDemografiSkjult(!demografiSkjult)}>
               {demografiSkjult ? <ChevronDownIcon aria-hidden="true" /> : <ChevronUpIcon aria-hidden="true" />}
-              {demografiSkjult ? t.tagger.visDemografi(antallSkjulte) : t.tagger.skjulDemografi}
+              {demografiSkjult ? t.tagger.visDemografi(tagger.length) : t.tagger.skjulDemografi}
             </Button>
           )}
         </div>

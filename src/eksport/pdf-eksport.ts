@@ -4,7 +4,7 @@
 // malvalg). Standardfontene i jsPDF dekker norske tegn og «».
 import { RAPPORTNAVN, GENERERT_AV } from './rapport-tekster'
 import { jsPDF } from 'jspdf'
-import type { Rapportinnhold, RapportTema } from './rapport-modell'
+import { gruppertEtterPrioritet, type Rapportinnhold, type RapportTema } from './rapport-modell'
 
 const MARG = 22
 const SIDEBREDDE = 210
@@ -17,8 +17,8 @@ const LINJEHOYDE = 5.6
 
 export interface Oppforing {
   tekst: string
-  /** 1 = hoveddel (Sammendrag, Temaer, Funn …), 2 = hovedtema eller funn. */
-  niva: 1 | 2
+  /** 1 = hoveddel (Sammendrag, Temaer, Funn …), 2 = hovedtema eller prioritetsgruppe, 3 = funn. */
+  niva: 1 | 2 | 3
   /** Sidens nummer i dokumentet (forsiden er side 1). */
   side: number
 }
@@ -74,12 +74,12 @@ class Skriver {
   }
 
   /** Tar med en overskrift i innholdsfortegnelsen, på siden vi står på nå. */
-  registrer(tekst: string, niva: 1 | 2): void {
+  registrer(tekst: string, niva: 1 | 2 | 3): void {
     this.oppforinger.push({ tekst, niva, side: this.doc.getNumberOfPages() })
   }
 
-  overskrift(tekst: string, niva: 1 | 2 | 3, nummer?: string): void {
-    const storrelse = niva === 1 ? 20 : niva === 2 ? 15 : 12.5
+  overskrift(tekst: string, niva: 1 | 2 | 3 | 4, nummer?: string): void {
+    const storrelse = niva === 1 ? 20 : niva === 2 ? 15 : niva === 3 ? 12.5 : 11.5
     const foran = niva === 1 ? 10 : 7
     this.sikreOpptil(foran + storrelse * 0.5 + 24) // overskrifter står aldri alene nederst på siden
     this.y += this.y > MARG ? foran : 0
@@ -129,14 +129,14 @@ class Skriver {
   }
 }
 
-function skrivTema(s: Skriver, tema: RapportTema, nummer: string, niva: 1 | 2 | 3): void {
+function skrivTema(s: Skriver, tema: RapportTema, nummer: string, niva: 1 | 2 | 3 | 4): void {
   s.overskrift(tema.navn, niva, nummer)
   if (tema.beskrivelse.trim()) s.tekst(tema.beskrivelse.trim())
   const meta = [`${tema.antallUtdrag === 1 ? '1 sitat' : `${tema.antallUtdrag} sitater`} fra ${tema.antallDeltakere === 1 ? '1 deltaker' : `${tema.antallDeltakere} deltakere`}`]
   if (tema.koder.length > 0) meta.push(`Koder: ${tema.koder.join(', ')}`)
   s.tekst(meta.join('  ·  '), { storrelse: 9.5, farge: GRAA, etter: 4 })
   for (const sitat of tema.sitater) s.sitat(sitat.tekst, sitat.referanse, sitat.fremhevet)
-  tema.undertemaer.forEach((under, i) => skrivTema(s, under, `${nummer}.${i + 1}`, niva === 1 ? 2 : 3))
+  tema.undertemaer.forEach((under, i) => skrivTema(s, under, `${nummer}.${i + 1}`, niva === 1 ? 2 : niva === 2 ? 3 : niva))
 }
 
 /** Så mange linjer rommer en side med innholdsfortegnelse. */
@@ -180,7 +180,7 @@ function skrivInnholdsfortegnelse(doc: jsPDF, oppforinger: Oppforing[], sider: n
     }
     for (const o of oppforinger.slice(side * OPPFORINGER_PER_SIDE, (side + 1) * OPPFORINGER_PER_SIDE)) {
       const hoveddel = o.niva === 1
-      const innrykk = hoveddel ? 0 : 6
+      const innrykk = o.niva === 1 ? 0 : o.niva === 2 ? 6 : 12
       y += hoveddel ? 2 : 0
       doc.setFont('helvetica', hoveddel ? 'bold' : 'normal')
       doc.setFontSize(hoveddel ? 11.5 : 10.5)
@@ -281,23 +281,30 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
   if (innhold.funn.length > 0) {
     kapittel('Funn')
     s.tekst('Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.', { storrelse: 10, farge: GRAA, etter: 4 })
-    innhold.funn.forEach((funn, i) => {
-      if (i > 0 && !s.ledig(70)) {
-        doc.addPage()
-        s.y = MARG
+    // Funnene er rangert etter viktighetsgrad, med en egen tittel for hver (Kritisk, Høy, Middels og Lav prioritet).
+    let forste = true
+    for (const gruppe of gruppertEtterPrioritet(innhold.funn)) {
+      s.overskrift(gruppe.tittel, 2)
+      s.registrer(gruppe.tittel, 2)
+      for (const { funn, nummer } of gruppe.funn) {
+        if (!forste && !s.ledig(70)) {
+          doc.addPage()
+          s.y = MARG
+        }
+        forste = false
+        s.overskrift(`Funn ${nummer}: ${funn.tittel}`, 3)
+        s.registrer(`Funn ${nummer}: ${funn.tittel}`, 3)
+        s.tekst(`${funn.kategori ? `${funn.kategori} · ` : ''}${funn.antallDeltakere} deltaker(e)`, { storrelse: 9.5, farge: GRAA })
+        s.tekst(funn.innsikt)
+        if (funn.temaer.length > 0) s.tekst(`Bygger på ${funn.temaer.length === 1 ? 'temaet' : 'temaene'}: ${funn.temaer.join(', ')}`, { storrelse: 10, stil: 'italic', farge: GRAA })
+        if (funn.anbefalinger.length > 0) {
+          s.tekst('Tiltak', { stil: 'bold', etter: 1 })
+          for (const a of funn.anbefalinger) s.tekst(`•  ${a}`, { innrykk: 3, etter: 1 })
+        }
+        for (const sitat of funn.sitater) s.sitat(sitat.renskeTekst, sitat.referanse, false)
+        funn.temaDetaljer.forEach((tema, j) => skrivTema(s, tema, `${nummer}.${j + 1}`, 4))
       }
-      s.overskrift(`Funn ${i + 1}: ${funn.tittel}`, 2)
-      s.registrer(`Funn ${i + 1}: ${funn.tittel}`, 2)
-      s.tekst(`${funn.kategori ? `${funn.kategori} · ` : ''}prioritet: ${funn.prioritet} · ${funn.antallDeltakere} deltaker(e)`, { storrelse: 9.5, farge: GRAA })
-      s.tekst(funn.innsikt)
-      if (funn.temaer.length > 0) s.tekst(`Bygger på ${funn.temaer.length === 1 ? 'temaet' : 'temaene'}: ${funn.temaer.join(', ')}`, { storrelse: 10, stil: 'italic', farge: GRAA })
-      if (funn.anbefalinger.length > 0) {
-        s.tekst('Tiltak', { stil: 'bold', etter: 1 })
-        for (const a of funn.anbefalinger) s.tekst(`•  ${a}`, { innrykk: 3, etter: 1 })
-      }
-      for (const sitat of funn.sitater) s.sitat(sitat.renskeTekst, sitat.referanse, false)
-      funn.temaDetaljer.forEach((tema, j) => skrivTema(s, tema, `${i + 1}.${j + 1}`, 3))
-    })
+    }
   }
 
   if (innhold.temaer.length > 0) {

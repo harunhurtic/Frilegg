@@ -1,12 +1,16 @@
 // Forhåndsvisning av PowerPoint: lysbildene tegnes fra samme modell som .pptx-filen, så det man ser er det man får.
 import type { MouseEvent } from 'react'
 import { t } from '../i18n'
-import { LYSBILDE_BREDDE, LYSBILDE_HOYDE, type Lysbilde, type LysbildeElement } from '../eksport/pptx-eksport'
+import { LYSBILDE_BREDDE, LYSBILDE_HOYDE, logoBredde, type Lysbilde, type LysbildeElement } from '../eksport/pptx-eksport'
+import { logoSvg } from '../eksport/logo'
+
+const LOGO_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(logoSvg(288))}`
 
 /** Ett punkt er 1/72 tomme; lysbildet er 10 tommer bredt = 100cqw. */
 const CQW_PER_PUNKT = 100 / LYSBILDE_BREDDE / 72
 
 function stil(e: LysbildeElement) {
+  if (e.type === 'logo') return { left: `${(e.x / LYSBILDE_BREDDE) * 100}%`, top: `${(e.y / LYSBILDE_HOYDE) * 100}%`, width: `${(logoBredde(e.h) / LYSBILDE_BREDDE) * 100}%`, height: `${(e.h / LYSBILDE_HOYDE) * 100}%` }
   return {
     left: `${(e.x / LYSBILDE_BREDDE) * 100}%`,
     top: `${(e.y / LYSBILDE_HOYDE) * 100}%`,
@@ -21,8 +25,9 @@ function hoppTil(e: MouseEvent<HTMLAnchorElement>, side: number) {
 }
 
 function Element({ e }: { e: LysbildeElement }) {
+  if (e.type === 'logo') return <img className="lysbilde__figur" src={LOGO_URL} alt="" style={stil(e)} />
   if (e.type === 'figur') {
-    return <span className="lysbilde__figur" aria-hidden="true" style={{ ...stil(e), background: `#${e.farge}`, borderRadius: e.form === 'avrundet' ? `${0.15 * (100 / LYSBILDE_BREDDE) * 0.7}cqw` : 0 }} />
+    return <span className="lysbilde__figur" aria-hidden="true" style={{ ...stil(e), background: `#${e.farge}` }} />
   }
   return (
     <div className={`lysbilde__tekst${e.loddrett === 'midten' ? ' lysbilde__tekst--midten' : ''}`} style={{ ...stil(e), color: `#${e.farge}`, fontSize: `${e.storrelse * CQW_PER_PUNKT}cqw` }}>
