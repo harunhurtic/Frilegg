@@ -200,6 +200,7 @@ export const nb = {
       { id: 'lerret', tittel: 'Lerretet', tekst: 'Hver kode ligger som et kort på lerretet.' },
       { id: 'opprett-tema', tittel: 'Lag temaer', tekst: 'Trykk «Gjør til tema» på en kode, eller «Nytt tema» på verktøylinjen og klikk på lerretet, for å lage et tema. Dra flere koder inn i det for å kombinere dem. Du kan også lage undertemaer, notater og se detaljer om hvert tema.' },
       { id: 'tema-detaljer', tittel: 'Detaljer om et tema', tekst: 'Marker et tema for å se detaljene. Oversikten viser status, beskrivelse, koder, fordeling og utseende (farge og ikon).' },
+      { id: 'versjon', tittel: 'Versjoner av analysen', tekst: 'Med «Ny versjon» prøver du en annen gruppering uten å miste den første. Hver versjon har egne temaer og eget lerret, mens kodene er de samme.' },
       { id: 'foresla-temaer', tittel: 'Foreslå temaer', tekst: 'Trenger du et utgangspunkt? «Foreslå temaer» grupperer kodene dine og foreslår temaer med navn i en ny versjon. Det kjører lokalt på maskinen din, og du kan flytte og endre alt.' },
       { id: 'funn-fane', tittel: 'Funn', tekst: 'Her samler du det analysen har vist deg. Det er ingen funn ennå.' },
       { id: 'nytt-funn', tittel: 'Legg til funn', tekst: 'Trykk «Nytt funn» for å legge til et funn.' },
