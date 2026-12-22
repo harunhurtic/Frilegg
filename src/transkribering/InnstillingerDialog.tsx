@@ -96,7 +96,7 @@ export function InnstillingerDialog({ onLukk, startFane = 'om', onVisIntro, pros
   return (
     <>
     <Dialogvindu tittel={t.info.tittel} onLukk={onLukk} stor>
-      <Tabs defaultValue={startFane} data-size="sm">
+      <Tabs defaultValue={startFane} data-size="sm" className="innstillinger__faner">
         <Tabs.List>
           <Tabs.Tab value="om">{t.info.fanerOm}</Tabs.Tab>
           <Tabs.Tab value="onboarding">{t.info.fanerOnboarding}</Tabs.Tab>

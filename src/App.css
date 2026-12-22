@@ -5624,3 +5624,45 @@ html[data-color-scheme='dark'] select.ds-input:open {
   flex-direction: column;
   gap: 8px;
 }
+
+/* Info: fanene står i en loddrett meny til venstre når det er plass (alle er synlige uten å skrolle), og brytes over flere linjer i smale vinduer. */
+.innstillinger__faner [role='tablist'] {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+@media (min-width: 760px) {
+  .dialogvindu:has(.innstillinger__faner) {
+    width: min(920px, calc(100vw - 32px));
+    max-width: none;
+  }
+  .innstillinger__faner {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 8px;
+  }
+  .innstillinger__faner [role='tablist'] {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    border-bottom: 0;
+    border-right: var(--ds-border-width-default, 1px) solid var(--ds-color-neutral-border-subtle);
+    position: sticky;
+    top: 0;
+  }
+  .innstillinger__faner [role='tablist'] > [role='tab'] {
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+  }
+  .innstillinger__faner [role='tablist'] > [role='tab']::after {
+    width: 0.15em;
+    height: 100%;
+    top: 0;
+    bottom: auto;
+    left: auto;
+    right: 0;
+  }
+  .innstillinger__faner [role='tabpanel'] {
+    min-width: 0;
+  }
+}
