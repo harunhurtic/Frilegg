@@ -191,6 +191,11 @@
 .temanode__status {
   flex: none;
   margin-left: auto;
+  /* Smal: lange navn som «Under revisjon» brytes på to linjer i stedet for å gjøre merket bredt. */
+  max-width: 86px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.15;
 }
 .temanode__ikon {
   flex: none;

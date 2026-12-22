@@ -3,8 +3,8 @@
 // lager en kopi man kan jobbe videre med (eller en tom start med bare kodene),
 // slik at man kan prøve ulike måter å gruppere på uten å miste den forrige.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Button, Field, Label, Paragraph, Select, Spinner, Textfield, Tooltip } from '@digdir/designsystemet-react'
-import { PlusIcon, PencilIcon, TrashIcon, SparklesIcon, XMarkIcon } from '@navikt/aksel-icons'
+import { Button, Field, Label, Paragraph, Select, Textfield, Tooltip } from '@digdir/designsystemet-react'
+import { PlusIcon, PencilIcon, TrashIcon, SparklesIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 import { Angrevarsel } from '../components/Angrevarsel'
 import { RedigerNavn } from '../components/RedigerNavn'
@@ -18,7 +18,7 @@ import { hentFunn } from '../data/funn-repo'
 import { Avbrutt } from '../tema-forslag/embedding-klient'
 import { avbrytForslag, settFerdigAnalyse, settFremdrift, startKjoring, useFerdigAnalyse, useFremdrift } from '../tema-forslag/forslag-status'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
-import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
+import { Forslagsknapp } from '../tema-forslag/Forslagsknapp'
 import { FORESLA_TEMAER, type ForeslaTemaerDetalj } from '../tema-forslag/hendelser'
 import { Dialogvindu } from '../components/Dialogvindu'
 
@@ -199,19 +199,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
             </Tooltip>
           </div>
           <div className="analysefaner__knapper">
-            <Tooltip content={t.temaforslag.hjelp}>
-              <Button type="button" variant="secondary" data-color="brand2" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={() => startForesla()}>
-                {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
-                {foreslar ? fremdriftTekst(foreslar, 'temaer') : t.temaforslag.knapp}
-              </Button>
-            </Tooltip>
-            {foreslar && foreslar.fase !== 'lagrer' && (
-              <Tooltip content={t.forslagFremdrift.avbryt}>
-                <Button type="button" icon variant="secondary" data-color="brand2" aria-label={t.forslagFremdrift.avbryt} onClick={() => avbrytForslag('temaer')}>
-                  <XMarkIcon aria-hidden="true" />
-                </Button>
-              </Tooltip>
-            )}
+            <Forslagsknapp type="temaer" tekst={t.temaforslag.knapp} hjelp={t.temaforslag.hjelp} fremdrift={foreslar} onStart={() => startForesla()} onAvbryt={() => avbrytForslag('temaer')} />
             <Button
               type="button"
               variant="secondary"

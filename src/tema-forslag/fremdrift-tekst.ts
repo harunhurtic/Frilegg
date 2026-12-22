@@ -1,5 +1,5 @@
 // Teksten på knappen mens et forslag lages: hva som faktisk skjer nå (forbereder, grupperer, navngir/skriver, legger til), og hvor langt jobben er kommet
-// i alt (prosent). Antall funn er ikke kjent på forhånd, så «Skriver funn» har ikke «x av y», bare prosenten.
+// i alt (prosent). Under «Foreslå funn» planlegges først hvilke funn det blir; da er antallet kjent, og «Skriver funn» sier «x av y».
 import { t } from '../i18n'
 import type { Fremdrift } from './embedding-klient'
 
@@ -16,15 +16,17 @@ export function totalProsent(f: Fremdrift, type: Forslagstype): number {
     if (f.fase === 'skriver') return del(55, 95, skriverAndel)
     return 97
   }
-  if (f.fase === 'laster-skrivemodell') return del(0, 25, f.andel)
-  if (f.fase === 'skriver') return del(25, 95, skriverAndel)
+  if (f.fase === 'laster-skrivemodell') return del(0, 20, f.andel)
+  if (f.fase === 'planlegger') return 30
+  if (f.fase === 'skriver') return del(35, 95, skriverAndel)
   return 97
 }
 
 function beskrivelse(f: Fremdrift, type: Forslagstype): string {
   const k = t.forslagFremdrift
   if (f.fase === 'lagrer') return type === 'temaer' ? k.leggerTilTemaer : k.leggerTilFunn
-  if (f.fase === 'skriver') return type === 'temaer' ? k.navngirTemaer(f.nr ?? null, f.av ?? null) : k.skriverFunn
+  if (f.fase === 'planlegger') return k.planleggerFunn
+  if (f.fase === 'skriver') return type === 'temaer' ? k.navngirTemaer(f.nr ?? null, f.av ?? null) : k.skriverFunn(f.nr ?? null, f.av ?? null)
   if (f.fase === 'regner') return k.grupperer
   if (f.fase === 'laster-modell') return k.forberederTemaer
   return type === 'temaer' ? k.forberederNavn : k.forberederFunn

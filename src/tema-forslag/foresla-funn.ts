@@ -1,15 +1,16 @@
-// «Foreslå funn»: for hvert tema i den åpne analyseversjonen som ennå ikke har noe funn, ber vi språkmodellen skrive et utkast ut fra sitatene i temaet
-// (eller utdragene til kodene i det, hvis ingen sitater er knyttet til temaet). Utkastene lagres som funn merket som forslag, i én kommando som kan angres.
+// «Foreslå funn»: først ser modellen på temaene i den åpne analyseversjonen (med koder, utdrag og notater) og avgjør hvilke funn de gir og hvilke temaer hvert
+// funn bygger på (et funn samler ofte flere temaer). Så skrives hvert funn ut fra temaene, notatene og sitatene. Funnene lagres som forslag, i én kommando som kan angres.
 import { hentKommandoBehandler } from '../core/commands'
 import { byggForeslaFunnKommando, type ForeslattFunn, type NyttSitat } from '../core/funn-kommandoer'
 import { hentForsteDeltakerForSesjon } from '../data/deltaker-repo'
-import { hentFunn, hentTemaerPerFunn } from '../data/funn-repo'
+import { hentFunn } from '../data/funn-repo'
 import { hentKoder } from '../data/kode-repo'
 import { hentSegmenterForProsjekt } from '../data/segment-repo'
+import { hentMemoer } from '../data/memo-repo'
 import { hentSitaterForProsjekt } from '../data/sitat-repo'
 import { hentTemaer } from '../data/tema-repo'
 import type { Fremdrift } from './embedding-klient'
-import { oppgaveFunn, tolkFunn } from './skriving'
+import { oppgaveFunn, oppgaveFunnplan, tolkFunn, tolkFunnplan, type FunnPlan, type TemaTilPlan } from './skriving'
 import { skrivSvar } from './skriving-klient'
 
 /** Prosjektet har ingen temaer i denne versjonen av analysen. */
@@ -50,25 +51,18 @@ export interface FunnforslagResultat {
   utenGrunnlag: number
 }
 
-/** Antall omganger: hver omgang ber om ett nytt funn per tema, ut fra andre sitater og med funnene som finnes (og er foreslått) nevnt. */
-const OMGANGER = 2
-
-interface Omgang {
-  tekster: string[]
-  sitatIder: string[]
-}
+/** Så mange funn ber vi om i planen (høyst). */
+const MAKS_FUNN = 6
 
 export async function foreslaFunn(prosjektId: string, onFremdrift: (f: Fremdrift) => void, signal?: AbortSignal): Promise<FunnforslagResultat> {
   const temaer = await hentTemaer(prosjektId)
   if (temaer.length === 0) throw new IngenTemaerForFunn()
   // Funn som finnes fra før (skrevet for hånd eller foreslått tidligere) røres ikke; de nevnes bare for modellen, så den foreslår noe annet.
   const funn = await hentFunn(prosjektId)
-  const temaerPerFunn = await hentTemaerPerFunn(funn.map((f) => f.id))
   const alleTitler = new Set(funn.map((f) => f.tittel.trim().toLowerCase()))
-  const titlerPerTema = new Map<string, string[]>()
-  for (const f of funn) for (const tk of temaerPerFunn.get(f.id) ?? []) titlerPerTema.set(tk.id, [...(titlerPerTema.get(tk.id) ?? []), f.tittel])
+  const eksisterendeTitler = funn.map((f) => f.tittel)
 
-  const [sitater, segmenter, koder] = await Promise.all([hentSitaterForProsjekt(prosjektId), hentSegmenterForProsjekt(prosjektId), hentKoder(prosjektId)])
+  const [sitater, segmenter, koder, memoer] = await Promise.all([hentSitaterForProsjekt(prosjektId), hentSegmenterForProsjekt(prosjektId), hentKoder(prosjektId), hentMemoer(prosjektId)])
   const sitatPerSegment = new Map(sitater.map((si) => [si.segmentId, si]))
   const nyeSitater = new Map<string, NyttSitat>()
   const deltakerPerSesjon = new Map<string, string | null>()
@@ -92,9 +86,16 @@ export async function foreslaFunn(prosjektId: string, onFremdrift: (f: Fremdrift
     return sitatIder
   }
 
-  const grunnlag: { tema: (typeof temaer)[number]; omganger: Omgang[] }[] = []
+  // Grunnlaget per tema: kodene, notatene og kandidatene til sitater (sitatene i temaet og segmentene kodet med kodene i det, uten dubletter).
+  interface Grunnlag {
+    nr: number
+    tema: (typeof temaer)[number]
+    koder: string[]
+    notater: string[]
+    kandidater: Kandidat[]
+  }
+  const grunnlag: Grunnlag[] = []
   for (const tema of temaer) {
-    // Kandidater: sitatene i temaet og segmentene som er kodet med kodene i temaet, uten dubletter.
     const kodeIder = new Set(koder.filter((k) => k.temaId === tema.id).map((k) => k.id))
     const kandidater = new Map<string, Kandidat>()
     for (const si of sitater) {
@@ -105,33 +106,44 @@ export async function foreslaFunn(prosjektId: string, onFremdrift: (f: Fremdrift
       const si = sitatPerSegment.get(seg.id)
       kandidater.set(seg.id, { segmentId: seg.id, sesjonId: seg.sesjonId, deltaker: seg.deltakerKoder[0] ?? seg.sesjonId, tekst: si ? si.renskeTekst || si.tekst : seg.tekstutdrag, fremhevet: Boolean(si?.stjernemerket) })
     }
-    // Utvalget spres på flere deltakere og deles mellom omgangene (annenhver), så hvert funn bygger på ulike sitater.
-    const utvalg = velgSpredt([...kandidater.values()], MAKS_SITATER * OMGANGER)
-    if (utvalg.length === 0) continue
-    const deler = Array.from({ length: OMGANGER }, (_, o) => utvalg.filter((_, i) => i % OMGANGER === o))
-    const omganger: Omgang[] = []
-    for (const del of deler) if (del.length > 0) omganger.push({ tekster: del.map((k) => k.tekst), sitatIder: await tilSitatIder(del) })
-    // Få sitater: samme sitater i begge omganger (modellen får beskjed om å skrive noe annet).
-    while (omganger.length < OMGANGER) omganger.push(omganger[0])
-    grunnlag.push({ tema, omganger })
+    if (kandidater.size === 0) continue
+    grunnlag.push({
+      nr: grunnlag.length + 1,
+      tema,
+      koder: koder.filter((k) => k.temaId === tema.id).map((k) => k.navn),
+      notater: memoer.filter((m) => m.objektType === 'tema' && m.objektId === tema.id && m.tekst.trim()).map((m) => m.tekst.trim()),
+      kandidater: [...kandidater.values()],
+    })
   }
   if (grunnlag.length === 0) throw new IngenSitater()
 
+  // Steg 1: planen. Hvilke funn gir temaene, og hvilke temaer bygger hvert funn på? (Faller modellen ut, får hvert tema ett funn.)
+  const planlagt: TemaTilPlan[] = grunnlag.map((g) => ({ nr: g.nr, navn: g.tema.navn, beskrivelse: g.tema.beskrivelse, koder: g.koder, utdrag: velgSpredt(g.kandidater, 1)[0]?.tekst ?? '', notater: g.notater }))
+  const maksFunn = Math.min(MAKS_FUNN, Math.max(2, grunnlag.length))
+  const planSvar = await skrivSvar([oppgaveFunnplan(planlagt, eksisterendeTitler, maksFunn)], (f) => onFremdrift(f.fase === 'skriver' ? { fase: 'planlegger', andel: null } : f), signal)
+  let plan: FunnPlan[] = tolkFunnplan(planSvar[0] ?? '', grunnlag.length, eksisterendeTitler).slice(0, MAKS_FUNN)
+  if (plan.length === 0) plan = grunnlag.slice(0, MAKS_FUNN).map((g) => ({ tittel: '', temaNr: [g.nr] }))
+
+  // Steg 2: skriv hvert funn ut fra temaene det bygger på, notatene og sitatene (spredt på flere deltakere).
+  const valgt = plan.map((p) => {
+    const gr = p.temaNr.map((nr) => grunnlag.find((g) => g.nr === nr)).filter((g): g is Grunnlag => Boolean(g))
+    return { p, gr, utvalg: velgSpredt(gr.flatMap((g) => g.kandidater), MAKS_SITATER) }
+  })
+  const oppgaver = valgt.map(({ p, gr, utvalg }) =>
+    oppgaveFunn(p.tittel || gr.map((g) => g.tema.navn).join(' og '), gr.map((g) => ({ navn: g.tema.navn, beskrivelse: g.tema.beskrivelse, koder: g.koder })), utvalg.map((k) => k.tekst), gr.flatMap((g) => g.notater), eksisterendeTitler),
+  )
+  const svar = await skrivSvar(oppgaver, onFremdrift, signal)
+
   const forslag: ForeslattFunn[] = []
-  const nyeTitlerPerTema = new Map<string, string[]>()
-  for (let omgang = 0; omgang < OMGANGER; omgang++) {
-    const svar = await skrivSvar(
-      grunnlag.map((g) => oppgaveFunn(g.tema.navn, g.omganger[omgang].tekster, [...(titlerPerTema.get(g.tema.id) ?? []), ...(nyeTitlerPerTema.get(g.tema.id) ?? [])])),
-      (f) => onFremdrift(f.fase === 'skriver' && f.nr && f.av ? { ...f, nr: f.nr + omgang * grunnlag.length, av: grunnlag.length * OMGANGER } : f),
-      signal,
-    )
-    grunnlag.forEach((g, i) => {
-      const utkast = tolkFunn(svar[i] ?? '')
-      if (!utkast || alleTitler.has(utkast.tittel.toLowerCase())) return
-      alleTitler.add(utkast.tittel.toLowerCase())
-      nyeTitlerPerTema.set(g.tema.id, [...(nyeTitlerPerTema.get(g.tema.id) ?? []), utkast.tittel])
-      forslag.push({ ...utkast, kategori: g.tema.navn, temaId: g.tema.id, sitatIder: g.omganger[omgang].sitatIder })
-    })
+  for (let i = 0; i < valgt.length; i++) {
+    const { p, gr, utvalg } = valgt[i]
+    const utkast = tolkFunn(svar[i] ?? '')
+    if (!utkast || gr.length === 0) continue
+    // Tittelen modellen skrev, ellers planens.
+    const tittel = utkast.tittel
+    if (alleTitler.has(tittel.toLowerCase()) || alleTitler.has(p.tittel.toLowerCase())) continue
+    alleTitler.add(tittel.toLowerCase())
+    forslag.push({ ...utkast, tittel, kategori: gr[0].tema.navn, temaIder: gr.map((g) => g.tema.id), sitatIder: await tilSitatIder(utvalg) })
   }
   if (forslag.length === 0) throw new IngenUtkast()
   onFremdrift({ fase: 'lagrer', andel: null })

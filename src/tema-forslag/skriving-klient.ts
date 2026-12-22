@@ -13,17 +13,22 @@ function erTestmodus(): boolean {
   }
 }
 
-/** Bare for tester: et fast, forutsigbart svar i riktig format. Temanavnet har med første kodenavn, så testene kan se at navnet er laget. */
+/** Bare for tester: faste, forutsigbare svar i riktig format. */
 export function testSvar(o: Oppgave): string {
   if (o.type === 'temanavn') {
     const forste = o.melding.match(/^- ([^:\n]+)/m)?.[1] ?? 'ukjent'
     return `Nytt tema om ${forste.toLowerCase()}`
   }
-  const tema = o.melding.match(/^Tema: (.+)$/m)?.[1] ?? 'temaet'
-  // Funn som allerede finnes nevnes i oppgaven; da gir den enkle motoren et annet funn (første og andre omgang, og senere forsøk).
-  const finnes = (o.melding.match(/^- Funn om .+$|^- Mer om .+$/gm) ?? []).length
-  if (finnes >= 2) return 'Beklager, jeg har ikke flere funn.'
-  return `Tittel: ${finnes === 0 ? 'Funn om' : 'Mer om'} ${tema}\nOppsummering: Deltakerne snakker om ${tema}. Det går igjen i flere intervjuer.\nTiltakstittel: Se nærmere på ${tema}\nTiltaksbeskrivelse: Gå gjennom sitatene om ${tema} og vurder hva som bør endres.`
+  if (o.type === 'funnplan') {
+    // Ett funn per tema, og (med flere temaer) ett funn som samler alle. Funn som allerede finnes, foreslås ikke på nytt.
+    const finnes = new Set((o.melding.match(/^- (.+)$/gm) ?? []).map((l) => l.slice(2).trim()))
+    const temaer = [...o.melding.matchAll(/^(\d+)\. ([^(\n]+?)(?: \(|$)/gm)].map((m) => ({ nr: m[1], navn: m[2].trim() }))
+    const linjer = temaer.map((t) => `Funn: Funn om ${t.navn} | Temaer: ${t.nr}`)
+    if (temaer.length >= 2) linjer.push(`Funn: Samlet funn om ${temaer.map((t) => t.navn).join(' og ')} | Temaer: ${temaer.map((t) => t.nr).join(', ')}`)
+    return linjer.filter((l) => !finnes.has(l.slice(6, l.indexOf(' |')))).join('\n') || 'Ingen nye funn.'
+  }
+  const tittel = o.melding.match(/^Funn \(arbeidstittel\): (.+)$/m)?.[1] ?? 'Funn'
+  return `Tittel: ${tittel}\nOppsummering: Deltakerne snakker om ${tittel.toLowerCase()}. Det går igjen i flere intervjuer.\nTiltakstittel: Se nærmere på dette\nTiltaksbeskrivelse: Gå gjennom sitatene og vurder hva som bør endres.`
 }
 
 /** Nettleseren har ikke GPU-støtte (WebGPU), som språkmodellen trenger. */

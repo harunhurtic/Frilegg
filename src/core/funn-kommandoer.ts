@@ -93,7 +93,8 @@ export function byggSlettFunnKommando(prosjektId: string, funn: Funn): Kommando 
 }
 
 export interface ForeslattFunn extends FunnInput {
-  temaId: string
+  /** Temaene funnet bygger på (et funn samler ofte flere temaer). */
+  temaIder: string[]
   sitatIder: string[]
 }
 
@@ -121,7 +122,7 @@ export function byggForeslaFunnKommando(prosjektId: string, forslag: ForeslattFu
             VALUES (?, ?, ?, 'ki', 0, ?, ?, ?, ?, ?, ?, ?)`,
       parametre: [funnIder[i], na, na, prosjektId, f.tittel, f.innsikt, f.kategori, f.prioritet, JSON.stringify(f.anbefalinger), analyseId],
     })
-    gjor.push({ sql: 'INSERT INTO funn_tema (funn_id, tema_id) VALUES (?, ?)', parametre: [funnIder[i], f.temaId] })
+    for (const temaId of f.temaIder) gjor.push({ sql: 'INSERT INTO funn_tema (funn_id, tema_id) VALUES (?, ?)', parametre: [funnIder[i], temaId] })
     for (const sitatId of f.sitatIder) gjor.push({ sql: 'INSERT INTO funn_sitat (funn_id, sitat_id) VALUES (?, ?)', parametre: [funnIder[i], sitatId] })
   })
   return {

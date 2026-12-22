@@ -34,6 +34,7 @@ function tekstUtvalg(innhold: Rapportinnhold): string[] {
     tm.undertemaer.forEach(tema)
   }
   innhold.temaer.forEach(tema)
+  innhold.vedleggTemaer.forEach(tema)
   for (const f of innhold.funn) {
     tekster.push(f.tittel, f.innsikt, ...f.anbefalinger, ...f.sitater.map((s) => s.renskeTekst))
     f.temaDetaljer.forEach(tema)

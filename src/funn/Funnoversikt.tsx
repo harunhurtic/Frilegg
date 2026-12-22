@@ -7,16 +7,16 @@ import { hentFunn, hentTemaerPerFunn, hentDeltakerAntallPerFunn, hentSitatIderPe
 import { hentTemaSegmentTellinger } from '../data/tema-repo'
 import { hentSitaterForProsjekt, type SitatMedKontekst } from '../data/sitat-repo'
 import { taggTekst } from '../domain/tagger'
-import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon, SparklesIcon, ChevronDownIcon, ChevronUpIcon, XMarkIcon } from '@navikt/aksel-icons'
+import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon, SparklesIcon, ChevronDownIcon, ChevronUpIcon } from '@navikt/aksel-icons'
 import type { Funn, FunnPrioritet } from '../domain/types'
 import { BekreftDialog } from '../components/BekreftDialog'
-import { Button, Heading, Paragraph, Spinner, ToggleGroup, Tooltip } from '@digdir/designsystemet-react'
+import { Button, Heading, Paragraph, ToggleGroup, Tooltip } from '@digdir/designsystemet-react'
 import { Dialogvindu } from '../components/Dialogvindu'
 import { visVarsel } from '../components/varsler'
 import { Avbrutt } from '../tema-forslag/embedding-klient'
 import { avbrytForslag, settFremdrift, startKjoring, useFremdrift } from '../tema-forslag/forslag-status'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
-import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
+import { Forslagsknapp } from '../tema-forslag/Forslagsknapp'
 import { IngenGpu } from '../tema-forslag/skriving-klient'
 import { foreslaFunn, IngenSitater, IngenTemaerForFunn, IngenUtkast } from '../tema-forslag/foresla-funn'
 
@@ -133,19 +133,7 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
           <Paragraph data-size="sm">{t.funn.versjonHjelp}</Paragraph>
         </div>
         <div className="intervjuliste__topphandlinger">
-          <Tooltip content={t.funn.foreslaFunnHjelp}>
-            <Button type="button" variant="secondary" data-color="brand2" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={startForesla}>
-              {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
-              {foreslar ? fremdriftTekst(foreslar, 'funn') : t.funn.foreslaFunn}
-            </Button>
-          </Tooltip>
-          {foreslar && foreslar.fase !== 'lagrer' && (
-            <Tooltip content={t.forslagFremdrift.avbryt}>
-              <Button type="button" icon variant="secondary" data-color="brand2" aria-label={t.forslagFremdrift.avbryt} onClick={() => avbrytForslag('funn')}>
-                <XMarkIcon aria-hidden="true" />
-              </Button>
-            </Tooltip>
-          )}
+          <Forslagsknapp type="funn" tekst={t.funn.foreslaFunn} hjelp={t.funn.foreslaFunnHjelp} fremdrift={foreslar} onStart={startForesla} onAvbryt={() => avbrytForslag('funn')} />
           <Button type="button" variant="primary" onClick={onNyttFunn}>
             <PlusIcon aria-hidden="true" /> {t.funn.nyttFunn}
           </Button>

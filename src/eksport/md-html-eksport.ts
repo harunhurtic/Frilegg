@@ -32,11 +32,17 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
   for (const p of innhold.sammendrag.punkter) linjer.push(`- **${p.tittel}:** ${p.tekst}`)
   if (innhold.sammendrag.punkter.length > 0) linjer.push('')
 
+  if (innhold.metodetekst.length > 0) {
+    linjer.push('## Metode og dokumentasjon', '')
+    for (const avsnitt of innhold.metodetekst) linjer.push(avsnitt, '')
+  }
+
   // Funnene er fundamentet: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitater) under.
   if (innhold.funn.length > 0) {
-    linjer.push('## Funn', '')
+    linjer.push('## Funn', '', '*Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.*', '')
     innhold.funn.forEach((f, i) => {
       linjer.push(`### Funn ${i + 1}: ${f.tittel}`, '', `*${f.kategori} · prioritet: ${f.prioritet} · ${f.antallDeltakere} deltaker(e)*`, '', f.innsikt, '')
+      if (f.temaer.length > 0) linjer.push(`*Bygger på ${f.temaer.length === 1 ? 'temaet' : 'temaene'}: ${f.temaer.join(', ')}*`, '')
       if (f.anbefalinger.length > 0) {
         linjer.push('**Tiltak**', '')
         for (const a of f.anbefalinger) linjer.push(`- ${a}`)
@@ -52,9 +58,18 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
     innhold.temaer.forEach((t, i) => mdTema(linjer, t, 3, String(i + 1)))
   }
 
-  if (innhold.metodetekst.length > 0) {
-    linjer.push('## Metode og dokumentasjon', '')
-    for (const avsnitt of innhold.metodetekst) linjer.push(avsnitt, '')
+  if (innhold.tiltak.length > 0) {
+    linjer.push('## Tiltak', '')
+    for (const tl of innhold.tiltak) {
+      linjer.push(`### Funn ${tl.funnNummer}: ${tl.funnTittel}`, '')
+      for (const a of tl.punkter) linjer.push(`- ${a}`)
+      linjer.push('')
+    }
+  }
+
+  if (innhold.vedleggTemaer.length > 0) {
+    linjer.push('## Vedlegg: alle temaer', '')
+    innhold.vedleggTemaer.forEach((t, i) => mdTema(linjer, t, 3, String(i + 1)))
   }
   if (innhold.vedleggKodebok.length > 0) {
     linjer.push('## Vedlegg: kodebok', '')
@@ -83,10 +98,16 @@ export function genererRapportHtml(innhold: Rapportinnhold): string {
   for (const p of innhold.sammendrag.punkter) deler.push(`<li><strong>${escapeHtml(p.tittel)}:</strong> ${escapeHtml(p.tekst)}</li>`)
   deler.push('</ul>')
 
+  if (innhold.metodetekst.length > 0) {
+    deler.push('<h2>Metode og dokumentasjon</h2>')
+    for (const avsnitt of innhold.metodetekst) deler.push(`<p>${escapeHtml(avsnitt)}</p>`)
+  }
+
   if (innhold.funn.length > 0) {
-    deler.push('<h2>Funn</h2>')
+    deler.push('<h2>Funn</h2><p><small>Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.</small></p>')
     innhold.funn.forEach((f, i) => {
       deler.push(`<section><h3>Funn ${i + 1}: ${escapeHtml(f.tittel)}</h3><p><em>${escapeHtml(f.kategori)} · prioritet: ${escapeHtml(f.prioritet)} · ${f.antallDeltakere} deltaker(e)</em></p><p>${escapeHtml(f.innsikt)}</p>`)
+      if (f.temaer.length > 0) deler.push(`<p><small>Bygger på ${f.temaer.length === 1 ? 'temaet' : 'temaene'}: ${escapeHtml(f.temaer.join(', '))}</small></p>`)
       if (f.anbefalinger.length > 0) deler.push(`<p><strong>Tiltak</strong></p><ul>${f.anbefalinger.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`)
       for (const s of f.sitater) deler.push(`<blockquote>${escapeHtml(s.renskeTekst)}${s.referanse ? ` — ${escapeHtml(s.referanse)}` : ''}</blockquote>`)
       f.temaDetaljer.forEach((t, j) => htmlTema(deler, t, 4, `${i + 1}.${j + 1}`))
@@ -99,9 +120,16 @@ export function genererRapportHtml(innhold: Rapportinnhold): string {
     innhold.temaer.forEach((t, i) => htmlTema(deler, t, 3, String(i + 1)))
   }
 
-  if (innhold.metodetekst.length > 0) {
-    deler.push('<h2>Metode og dokumentasjon</h2>')
-    for (const avsnitt of innhold.metodetekst) deler.push(`<p>${escapeHtml(avsnitt)}</p>`)
+  if (innhold.tiltak.length > 0) {
+    deler.push('<h2>Tiltak</h2>')
+    for (const tl of innhold.tiltak) {
+      deler.push(`<h3>Funn ${tl.funnNummer}: ${escapeHtml(tl.funnTittel)}</h3><ul>${tl.punkter.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`)
+    }
+  }
+
+  if (innhold.vedleggTemaer.length > 0) {
+    deler.push('<h2>Vedlegg: alle temaer</h2>')
+    innhold.vedleggTemaer.forEach((t, i) => htmlTema(deler, t, 3, String(i + 1)))
   }
   if (innhold.vedleggKodebok.length > 0) {
     deler.push('<h2>Vedlegg: kodebok</h2><ul>')

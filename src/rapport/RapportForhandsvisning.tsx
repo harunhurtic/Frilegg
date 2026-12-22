@@ -44,6 +44,7 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
         <h2>{t.rapport.innholdsfortegnelse}</h2>
         <ol>
           <li>{t.rapport.sammendrag}</li>
+          {innhold.metodetekst.length > 0 && <li>{t.rapport.metode}</li>}
           {innhold.funn.length > 0 && (
             <li>
               {t.rapport.funnDel}
@@ -68,7 +69,8 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
               </ol>
             </li>
           )}
-          {innhold.metodetekst.length > 0 && <li>{t.rapport.metode}</li>}
+          {innhold.tiltak.length > 0 && <li>{t.rapport.tiltakDel}</li>}
+          {innhold.vedleggTemaer.length > 0 && <li>{t.rapport.vedleggTemaer}</li>}
           {innhold.vedleggKodebok.length > 0 && <li>{t.rapport.vedleggKodebok}</li>}
         </ol>
       </nav>
@@ -85,6 +87,15 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
         </ul>
       )}
 
+      {innhold.metodetekst.length > 0 && (
+        <>
+          <h2>{t.rapport.metode}</h2>
+          {innhold.metodetekst.map((m, i) => (
+            <p key={i}>{m}</p>
+          ))}
+        </>
+      )}
+
       {/* Funnene er fundamentet: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitater) under hvert funn. */}
       {innhold.funn.length > 0 && (
         <>
@@ -99,6 +110,11 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
                 {t.rapport.prioritet}: {t.funn.prioritetNavn[f.prioritet]}
               </p>
               <p>{f.innsikt}</p>
+              {f.temaer.length > 0 && (
+                <p className="rapport__meta">
+                  {f.temaer.length === 1 ? t.rapport.byggerPaaTema : t.rapport.byggerPaaTemaer}: {f.temaer.join(', ')}
+                </p>
+              )}
               {f.anbefalinger.length > 0 && (
                 <>
                   <h4>{t.rapport.tiltakDel}</h4>
@@ -132,11 +148,28 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
         </>
       )}
 
-      {innhold.metodetekst.length > 0 && (
+
+      {innhold.tiltak.length > 0 && (
         <>
-          <h2>{t.rapport.metode}</h2>
-          {innhold.metodetekst.map((m, i) => (
-            <p key={i}>{m}</p>
+          <h2>{t.rapport.tiltakDel}</h2>
+          {innhold.tiltak.map((tl) => (
+            <section key={tl.funnNummer}>
+              <h3>{t.rapport.tiltakForFunn(tl.funnNummer, tl.funnTittel)}</h3>
+              <ul>
+                {tl.punkter.map((a, j) => (
+                  <li key={j}>{a}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </>
+      )}
+
+      {innhold.vedleggTemaer.length > 0 && (
+        <>
+          <h2>{t.rapport.vedleggTemaer}</h2>
+          {innhold.vedleggTemaer.map((tema, i) => (
+            <Tema key={tema.id} tema={tema} nummer={String(i + 1)} niva={3} />
           ))}
         </>
       )}

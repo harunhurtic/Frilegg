@@ -156,7 +156,8 @@ export function byggRapportPdfDokument(innhold: Rapportinnhold): jsPDF {
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(9)
     doc.setTextColor(...GRAA)
-    doc.text(innhold.metadata.prosjektNavn, MARG, SIDEHOYDE - 12)
+    tegnLogo(doc, MARG, SIDEHOYDE - 15.4, 4.5)
+    doc.text(innhold.metadata.prosjektNavn, MARG + 7, SIDEHOYDE - 12)
     doc.text(`Side ${i - 1} av ${antall - 1}`, SIDEBREDDE - MARG, SIDEHOYDE - 12, { align: 'right' })
   }
   return doc
@@ -214,8 +215,8 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
   const s = new Skriver(doc)
 
   // Forside
-  // Logoen over tittelen.
-  tegnLogo(doc, MARG, 48, 26)
+  // Logoen over tittelen: liten og dempet, med god luft ned til tittelen.
+  tegnLogo(doc, MARG, 42, 11)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(28)
   doc.setTextColor(...MORK)
@@ -251,6 +252,15 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
   doc.addPage()
   s.y = MARG
 
+  // Hvert hovedkapittel (sammendrag, metode, funn, temaer, tiltak, vedlegg) begynner på en ny side.
+  const kapittel = (tittelen: string) => {
+    if (s.y > MARG + 0.5) {
+      doc.addPage()
+      s.y = MARG
+    }
+    s.overskrift(tittelen, 1)
+  }
+
   s.overskrift('Sammendrag', 1)
   s.tekst(innhold.sammendrag.innledning, { etter: 4 })
   for (const punkt of innhold.sammendrag.punkter) {
@@ -259,9 +269,16 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
     s.tekst(punkt.tekst, { etter: 3, innrykk: 0 })
   }
 
+  // Metode og dokumentasjon kommer rett etter sammendraget.
+  if (innhold.metodetekst.length > 0) {
+    kapittel('Metode og dokumentasjon')
+    for (const avsnitt of innhold.metodetekst) s.tekst(avsnitt)
+  }
+
   // Funnene er fundamentet i rapporten: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitater) under hvert funn.
   if (innhold.funn.length > 0) {
-    s.overskrift('Funn', 1)
+    kapittel('Funn')
+    s.tekst('Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.', { storrelse: 10, farge: GRAA, etter: 4 })
     innhold.funn.forEach((funn, i) => {
       if (i > 0 && !s.ledig(70)) {
         doc.addPage()
@@ -271,6 +288,7 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
       s.registrer(`Funn ${i + 1}: ${funn.tittel}`, 2)
       s.tekst(`${funn.kategori ? `${funn.kategori} · ` : ''}prioritet: ${funn.prioritet} · ${funn.antallDeltakere} deltaker(e)`, { storrelse: 9.5, farge: GRAA })
       s.tekst(funn.innsikt)
+      if (funn.temaer.length > 0) s.tekst(`Bygger på ${funn.temaer.length === 1 ? 'temaet' : 'temaene'}: ${funn.temaer.join(', ')}`, { storrelse: 10, stil: 'italic', farge: GRAA })
       if (funn.anbefalinger.length > 0) {
         s.tekst('Tiltak', { stil: 'bold', etter: 1 })
         for (const a of funn.anbefalinger) s.tekst(`•  ${a}`, { innrykk: 3, etter: 1 })
@@ -281,7 +299,7 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
   }
 
   if (innhold.temaer.length > 0) {
-    s.overskrift(innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer', 1)
+    kapittel(innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer')
     innhold.temaer.forEach((tema, i) => {
       if (i > 0 && !s.ledig(70)) {
         doc.addPage()
@@ -291,13 +309,28 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
     })
   }
 
-  if (innhold.metodetekst.length > 0) {
-    s.overskrift('Metode og dokumentasjon', 1)
-    for (const avsnitt of innhold.metodetekst) s.tekst(avsnitt)
+  // Tiltakene også samlet i et eget kapittel (de står også under hvert funn).
+  if (innhold.tiltak.length > 0) {
+    kapittel('Tiltak')
+    for (const tl of innhold.tiltak) {
+      s.overskrift(`Funn ${tl.funnNummer}: ${tl.funnTittel}`, 3)
+      for (const a of tl.punkter) s.tekst(`•  ${a}`, { innrykk: 3, etter: 1 })
+    }
+  }
+
+  if (innhold.vedleggTemaer.length > 0) {
+    kapittel('Vedlegg: alle temaer')
+    innhold.vedleggTemaer.forEach((tema, i) => {
+      if (i > 0 && !s.ledig(70)) {
+        doc.addPage()
+        s.y = MARG
+      }
+      skrivTema(s, tema, String(i + 1), 2)
+    })
   }
 
   if (innhold.vedleggKodebok.length > 0) {
-    s.overskrift('Vedlegg: kodebok', 1)
+    kapittel('Vedlegg: kodebok')
     for (const kode of innhold.vedleggKodebok) {
       s.tekst(kode.navn, { stil: 'bold', etter: 0 })
       if (kode.definisjon) s.tekst(kode.definisjon, { etter: 3 })

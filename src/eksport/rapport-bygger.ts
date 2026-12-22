@@ -80,6 +80,8 @@ export interface Rapportvalg {
   medFunn: boolean
   medTiltak: boolean
   medKodebok: boolean
+  /** Alle temaene (med sitatene som er valgt) som vedlegg. */
+  medTemaVedlegg?: boolean
   /** Grupper som ikke skal ha sitater i rapporten. Tom streng betyr «uten gruppe». */
   ekskluderteGrupper: string[]
   /** Hva som vises under sitatene: deltakernavn, gruppe og tidspunkt. */
@@ -290,6 +292,8 @@ export function byggRapportinnhold(grunnlag: RapportGrunnlag, valg: Rapportvalg,
       // Sitatene som er koblet til funnet, men ikke står under et av temaene.
       sitater: f.sitater.filter((s) => !brukt.has(s.id)).map((s) => ({ referanse: byggSitatReferanse(s, sitatvisning), renskeTekst: s.renskeTekst })),
       anbefalinger: valg.medTiltak ? f.anbefalinger : [],
+      // Funnet bygger på temaene som står under det.
+      temaer: temaDetaljer.length > 0 ? temaDetaljer.map((t) => t.navn) : f.temaer,
       temaDetaljer,
     }
   })
@@ -299,11 +303,14 @@ export function byggRapportinnhold(grunnlag: RapportGrunnlag, valg: Rapportvalg,
   const ovrige = alleTemaer.filter((t) => !vistUnderFunn.has(t.id) && (funn.length === 0 ? true : harSitater(t)))
   return {
     metadata,
-    sammendrag: byggSammendrag(metadata, alleTemaer),
+    sammendrag: byggSammendrag(metadata, alleTemaer, funn.length),
     // Antall datakilder og deltakere er et eget valg; metodeteksten tas bare med når den er skrevet (ingen plassholdertekst).
     metodetekst: byggMetodeTekst(metadata, { omfang: valg.medOmfang ?? true, metode: valg.medMetode }),
     temaer: ovrige,
     funn,
+    // Tiltakene også samlet i et eget kapittel (nummerert etter funnene i rapporten).
+    tiltak: funn.flatMap((f, i) => (f.anbefalinger.length > 0 ? [{ funnNummer: i + 1, funnTittel: f.tittel, punkter: f.anbefalinger }] : [])),
+    vedleggTemaer: valg.medTemaVedlegg ? alleTemaer : [],
     vedleggKodebok: valg.medKodebok ? grunnlag.kodebok : [],
   }
 }
@@ -318,7 +325,7 @@ function tellUndertemaer(t: RapportTema): number {
 }
 
 /** Sammendraget settes sammen av temaene: en kort innledning og ett punkt per hovedtema. */
-export function byggSammendrag(metadata: RapportMetadata, temaer: RapportTema[]): RapportSammendrag {
+export function byggSammendrag(metadata: RapportMetadata, temaer: RapportTema[], antallFunn = 0): RapportSammendrag {
   const antallTemaer = temaer.reduce((sum, t) => sum + 1 + tellUndertemaer(t), 0)
   const intervjuer = metadata.antallSesjoner === 1 ? '1 datakilde' : `${metadata.antallSesjoner} datakilder`
   const deltakere = metadata.antallDeltakere === 1 ? '1 deltaker' : `${metadata.antallDeltakere} deltakere`
@@ -326,8 +333,9 @@ export function byggSammendrag(metadata: RapportMetadata, temaer: RapportTema[])
     temaer.length === 0
       ? `Rapporten bygger på ${intervjuer} med ${deltakere}. Ingen temaer er valgt til rapporten ennå.`
       : `Rapporten bygger på ${intervjuer} med ${deltakere} og oppsummerer ${antallTemaer === 1 ? 'ett tema' : `${antallTemaer} temaer`}, gruppert i ${temaer.length === 1 ? 'ett hovedtema' : `${temaer.length} hovedtemaer`}.`
+  const funnsetning = antallFunn > 0 ? ` Funnene er rapportens hovedpunkter: ${antallFunn === 1 ? 'det' : `hvert av de ${antallFunn} funnene`} bygger på ett eller flere av temaene.` : ''
   return {
-    innledning,
+    innledning: innledning + funnsetning,
     punkter: temaer.map((t) => ({
       tittel: t.navn,
       tekst: t.beskrivelse.trim() ? forsteSetning(t.beskrivelse) : `${t.antallUtdrag === 1 ? '1 sitat' : `${t.antallUtdrag} sitater`} fra ${t.antallDeltakere === 1 ? '1 deltaker' : `${t.antallDeltakere} deltakere`}.`,

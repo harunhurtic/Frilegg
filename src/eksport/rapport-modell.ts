@@ -50,6 +50,13 @@ export interface RapportFunn {
   temaDetaljer: RapportTema[]
 }
 
+/** Tiltakene til ett funn, samlet i et eget kapittel (de står også under funnet). */
+export interface RapportTiltak {
+  funnNummer: number
+  funnTittel: string
+  punkter: string[]
+}
+
 export interface RapportSammendrag {
   innledning: string
   /** Ett punkt per hovedtema, med temaets beskrivelse. */
@@ -65,6 +72,10 @@ export interface Rapportinnhold {
   temaer: RapportTema[]
   /** Funnene er fundamentet i rapporten: tittel, beskrivelse, tiltak og temaene med sitater under hvert funn. */
   funn: RapportFunn[]
+  /** Tiltakene samlet i et eget kapittel etter temaene (tom når tiltak er valgt bort). */
+  tiltak: RapportTiltak[]
+  /** Alle temaene som vedlegg (når det er valgt). */
+  vedleggTemaer: RapportTema[]
   vedleggKodebok: { navn: string; definisjon: string }[]
 }
 

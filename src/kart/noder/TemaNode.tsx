@@ -4,7 +4,8 @@
 import { useState } from 'react'
 import { KodeMerke } from '../../components/KodeMerke'
 import { Button, Tag } from '@digdir/designsystemet-react'
-import { XMarkIcon, HexagonGridIcon, ChevronDownIcon, ChevronUpIcon, CircleIcon, PencilWritingIcon, CheckmarkCircleIcon, XMarkOctagonIcon } from '@navikt/aksel-icons'
+import { XMarkIcon, HexagonGridIcon, ChevronDownIcon, ChevronUpIcon } from '@navikt/aksel-icons'
+import { STATUSIKON } from '../status-ikon'
 import { t } from '../../i18n'
 import { VisIkon } from '../../components/ikonvalg'
 import { RedigerNavn } from '../../components/RedigerNavn'
@@ -13,18 +14,10 @@ import type { SegmentMedKontekst } from '../../data/segment-repo'
 import { UtdragListe } from './UtdragListe'
 import { medDeltakerInfo } from '../../domain/tagger'
 
-import type { Kode, Tema, TemaStatus } from '../../domain/types'
-
-/** Ikon per status (det samme sier rammen rundt kortet: stiplet, lange streker, hel, hel og nedtonet). */
-const STATUSIKON: Record<TemaStatus, typeof CircleIcon> = {
-  initielt: CircleIcon,
-  under_revisjon: PencilWritingIcon,
-  endelig: CheckmarkCircleIcon,
-  forkastet: XMarkOctagonIcon,
-}
+import type { Kode, Tema } from '../../domain/types'
 
 /** Så mange koder vises før «Vis alle N koder». */
-const KODER_FORST = 6
+const KODER_FORST = 2
 
 interface Props {
   tema: Tema
