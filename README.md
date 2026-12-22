@@ -47,10 +47,13 @@ npm run lint       # oxlint
 | Bygg | [Vite](https://vite.dev) |
 | Data | SQLite ([sqlite-wasm](https://sqlite.org/wasm)) på OPFS, i en egen Web Worker |
 | Transkribering | [Transformers.js](https://huggingface.co/docs/transformers.js) med ONNX Runtime Web: Whisper og NB-Whisper, kjørt lokalt |
-| Forslag til temaer | Embeddings med paraphrase-multilingual-MiniLM-L12-v2 (WebAssembly), og gruppering i koden. Navn og funnutkast skrives av Gemma 3 1B (WebGPU). Modellene lastes ned til nettleseren og kjører lokalt |
+| Forslag til temaer | Embeddings med paraphrase-multilingual-MiniLM-L12-v2 (WebAssembly, ca. 135 MB) grupperer kodene deterministisk (samme koder gir samme grupper), og Gemma 3 1B (WebGPU) skriver navnet på hvert tema. Modellene lastes ned til nettleseren og kjører lokalt |
+| Forslag til funn | Gemma 3 1B (WebGPU, ca. 835 MB, lastes ned én gang) ser først på temaene (koder, utdrag og notater) og planlegger hvilke funn de gir og hvilke temaer hvert funn bygger på, og skriver så hvert funn (tittel, oppsummering og tiltak) ut fra temaene, notatene og sitatene. Funn som finnes fra før røres ikke, og forslagene merkes «KI-Forslag» til de er redigert |
 | Eksport | [jsPDF](https://github.com/parallax/jsPDF) (PDF), [PptxGenJS](https://gitbrent.github.io/PptxGenJS/) (PowerPoint), [fflate](https://github.com/101arrowz/fflate) (zip og regneark); HTML og Markdown bygges i koden |
 | PWA | Service worker ([vite-plugin-pwa](https://vite-pwa-org.netlify.app/) og Workbox) med oppdateringsvarsel, installerbar, fungerer frakoblet |
 | Språk | Norsk bokmål |
+
+Navn på temaer og forslag til funn krever en nettleser med WebGPU (for eksempel nyere Chrome og Edge); resten av appen virker uten.
 
 
 ## Lisens
