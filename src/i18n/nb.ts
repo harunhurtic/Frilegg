@@ -43,6 +43,7 @@ export const nb = {
     nyTittel: 'Ny demografi',
     leggTilVerdiTittel: (navn: string) => `Legg til ${navn}`,
     endreTittel: (navn: string) => `Endre ${navn}`,
+    sensitivtVarsel: 'Ta bare med det du trenger for analysen. Opplysninger om helse, etnisk opprinnelse, religion, politisk syn, seksuell orientering og lignende er særlig sensitive og krever samtykke fra deltakeren. Demografi kan komme med under sitatene i rapporten, og med få deltakere kan den avsløre hvem som sa hva.',
     navn: 'Navn på demografien',
     navnHjelp: 'F.eks. «Alder», «Kjønn» o.l.',
     navnLast: 'Navnet er låst og kan ikke endres her. Bytt verdi under, eller lag en ny demografi.',

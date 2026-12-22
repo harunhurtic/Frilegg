@@ -85,7 +85,7 @@ function oppramsing(deler: string[]): string {
 }
 
 /** Det automatiske metodeavsnittet: hvem som er med (fordelt på det som er lagt inn av grupper og demografi), og metode. Er metoden ikke beskrevet, tas ikke avsnittet med i rapporten (se byggRapportinnhold). */
-export function byggMetodeTekst(metadata: RapportMetadata, valg: { omfang?: boolean; metode?: boolean } = {}): string[] {
+export function byggMetodeTekst(metadata: RapportMetadata, valg: { omfang?: boolean; metode?: boolean; kiTemaer?: number; kiFunn?: number } = {}): string[] {
   const linjer: string[] = []
   // Deltakerne og dataene er et eget valg, uavhengig av om metoden er beskrevet. Selve metodeteksten tas bare med når den er skrevet.
   if (valg.omfang ?? true) {
@@ -97,7 +97,17 @@ export function byggMetodeTekst(metadata: RapportMetadata, valg: { omfang?: bool
     linjer.push(`Innsiktsarbeid ble utført med ${deltakere}${hvorav}.${gruppert} Data er kodet og analysert med Frilegg.no.`)
   }
   if ((valg.metode ?? true) && metadata.metodeBeskrivelse.trim()) linjer.push(metadata.metodeBeskrivelse.trim())
+  // Er noe av innholdet foreslått av språkmodellen og ikke redigert, sier rapporten det, uansett hva som ellers er valgt.
+  const ki = kiSetning(valg.kiTemaer ?? 0, valg.kiFunn ?? 0)
+  if (ki) linjer.push(ki)
   return linjer
+}
+
+/** «x temaer og y funn er foreslått av en språkmodell som kjører lokalt i Frilegg, og er ikke redigert av forskeren.» Tom når ingenting er uredigert KI-forslag. */
+export function kiSetning(temaer: number, funn: number): string {
+  if (temaer + funn === 0) return ''
+  const deler = [temaer > 0 ? (temaer === 1 ? '1 tema' : `${temaer} temaer`) : '', funn > 0 ? (funn === 1 ? '1 funn' : `${funn} funn`) : ''].filter(Boolean)
+  return `${deler.join(' og ')} er foreslått av en språkmodell (KI) som kjører lokalt i Frilegg.no, og er ikke redigert av forskeren. KI-forslag kan inneholde feil og må leses kritisk.`
 }
 
 /** Funnene er rangert etter viktighetsgrad i rapportene: kritisk først, så høy, middels og lav. */

@@ -130,6 +130,7 @@ export function TaggVelger({ tagger, forslag, onSett }: Props) {
                 <option key={v} value={v} />
               ))}
             </datalist>
+            <p className="taggvelger__varsel">{t.tagger.sensitivtVarsel}</p>
           </div>
         </Dialogvindu>
       )}

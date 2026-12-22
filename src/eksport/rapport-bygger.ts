@@ -35,6 +35,8 @@ export interface GrunnlagSitat {
 
 export interface GrunnlagFunn extends Omit<RapportFunn, 'sitater' | 'temaDetaljer'> {
   id: string
+  /** Foreslått av språkmodellen og ikke redigert siden. */
+  kiForslag?: boolean
   /** Temaene funnet er koblet til, og sitatene som er koblet til det. */
   temaIder: string[]
   sitatIder: string[]
@@ -46,6 +48,8 @@ export interface GrunnlagTema {
   navn: string
   beskrivelse: string
   status: TemaStatus
+  /** Foreslått av språkmodellen og ikke redigert siden. */
+  kiForslag?: boolean
   overordnetId: string | null
   koder: string[]
   antallUtdrag: number
@@ -145,6 +149,7 @@ export async function hentRapportgrunnlag(prosjektId: string): Promise<RapportGr
         navn: tema.navn,
         beskrivelse: tema.beskrivelse,
         status: tema.status,
+        kiForslag: tema.opphav === 'ki',
         overordnetId: tema.overordnetTemaId,
         koder: koder.filter((k) => k.temaId === tema.id).map((k) => k.navn),
         antallUtdrag: tellingen.totalt,
@@ -167,6 +172,7 @@ export async function hentRapportgrunnlag(prosjektId: string): Promise<RapportGr
     }),
     funn: alleFunn.map((f) => ({
       id: f.id,
+      kiForslag: f.opphav === 'ki',
       tittel: f.tittel,
       innsikt: f.innsikt,
       kategori: f.kategori,
@@ -270,7 +276,7 @@ export function byggRapportinnhold(grunnlag: RapportGrunnlag, valg: Rapportvalg,
     ? grunnlag.funn.filter((f) => !ekskluderteFunn.has(f.id)).sort((a, b) => PRIORITETSREKKEFOLGE.indexOf(a.prioritet) - PRIORITETSREKKEFOLGE.indexOf(b.prioritet))
     : []
   const vistUnderFunn = new Set<string>()
-  const funn: RapportFunn[] = valgteFunn.map(({ id: _id, temaIder, sitatIder, ...f }) => {
+  const funn: RapportFunn[] = valgteFunn.map(({ id: _id, kiForslag: _ki, temaIder, sitatIder, ...f }) => {
     const lenket = temaIder.filter((id) => erTemaMed(grunnlag, valg, id))
     // Er både et tema og et undertema av det koblet til funnet, står undertemaet under temaet.
     const harForfader = (id: string) => {
@@ -303,12 +309,22 @@ export function byggRapportinnhold(grunnlag: RapportGrunnlag, valg: Rapportvalg,
 
   // Temaer som ikke står under et funn: alle når rapporten ikke har funn; ellers de som ikke er brukt (og, når rapporten bygges av funn, bare de med sitater).
   const harSitater = (t: RapportTema): boolean => t.sitater.length > 0 || t.undertemaer.some(harSitater)
+  // Hvor mange av temaene og funnene i rapporten som er foreslått av språkmodellen og ikke redigert, så metodeteksten kan si det.
+  const synligeTemaIder = new Set<string>()
+  const samleTemaIder = (t: RapportTema): void => {
+    synligeTemaIder.add(t.id)
+    t.undertemaer.forEach(samleTemaIder)
+  }
+  funn.forEach((f) => f.temaDetaljer.forEach(samleTemaIder))
+  alleTemaer.forEach(samleTemaIder)
+  const kiTemaer = [...synligeTemaIder].filter((id) => temaPerId.get(id)?.kiForslag).length
+  const kiFunn = valgteFunn.filter((f) => f.kiForslag).length
   const ovrige = alleTemaer.filter((t) => !vistUnderFunn.has(t.id) && (funn.length === 0 ? true : harSitater(t)))
   return {
     metadata,
     sammendrag: byggSammendrag(metadata, alleTemaer, funn.length),
     // Antall datakilder og deltakere er et eget valg; metodeteksten tas bare med når den er skrevet (ingen plassholdertekst).
-    metodetekst: byggMetodeTekst(metadata, { omfang: valg.medOmfang ?? true, metode: valg.medMetode }),
+    metodetekst: byggMetodeTekst(metadata, { omfang: valg.medOmfang ?? true, metode: valg.medMetode, kiTemaer, kiFunn }),
     temaer: ovrige,
     funn,
     // Tiltakene også samlet i et eget kapittel (nummerert etter funnene i rapporten).

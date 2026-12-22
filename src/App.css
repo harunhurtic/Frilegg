@@ -5550,3 +5550,12 @@ html[data-color-scheme='dark'] select.ds-input:open {
 .mdforhandsvis__side a {
   color: #224579;
 }
+
+.taggvelger__varsel {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--ds-color-warning-border-default, #b26205);
+  background: var(--ds-color-warning-surface-tinted, transparent);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
