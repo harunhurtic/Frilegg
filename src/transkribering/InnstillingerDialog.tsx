@@ -10,12 +10,12 @@ import { BekreftDialog } from '../components/BekreftDialog'
 import { listLagredeModeller, slettLagretModell, type LagretModell } from './modell-lager'
 import { MODELLSTORRELSER, TRANSKRIBERINGSSPRAK, velgModell, type Modellstorrelse, type Transkriberingssprak } from './modellregister'
 import { hentTranskriberingsstandard, lagreTranskriberingsstandard } from './standardvalg'
-import { OmFane, OnboardingFane, LisensFane, StottFane } from './InfoFaner'
+import { OmFane, OnboardingFane, LisensFane, StottFane, TilbakemeldingFane, KildekodeFane } from './InfoFaner'
 import { TEMAFORSLAG_MODELL } from '../tema-forslag/forslag'
 import { SKRIVEMODELL } from '../tema-forslag/skriving'
 import { LagringFane } from './LagringFane'
 
-export type InnstillingerFane = 'om' | 'onboarding' | 'transkribering' | 'lagring' | 'lisenser' | 'stott'
+export type InnstillingerFane = 'om' | 'onboarding' | 'transkribering' | 'lagring' | 'lisenser' | 'tilbakemelding' | 'kildekode' | 'stott'
 
 interface Props {
   onLukk: () => void
@@ -103,6 +103,8 @@ export function InnstillingerDialog({ onLukk, startFane = 'om', onVisIntro, pros
           <Tabs.Tab value="transkribering">{t.innstillinger.fanerTranskribering}</Tabs.Tab>
           <Tabs.Tab value="lagring">{t.info.fanerLagring}</Tabs.Tab>
           <Tabs.Tab value="lisenser">{t.info.fanerLisenser}</Tabs.Tab>
+          <Tabs.Tab value="tilbakemelding">{t.info.fanerTilbakemelding}</Tabs.Tab>
+          <Tabs.Tab value="kildekode">{t.info.fanerKildekode}</Tabs.Tab>
           <Tabs.Tab value="stott">{t.info.fanerStott}</Tabs.Tab>
         </Tabs.List>
 
@@ -120,6 +122,14 @@ export function InnstillingerDialog({ onLukk, startFane = 'om', onVisIntro, pros
 
         <Tabs.Panel value="lisenser" className="innstillinger__fane">
           <LisensFane />
+        </Tabs.Panel>
+
+        <Tabs.Panel value="tilbakemelding" className="innstillinger__fane">
+          <TilbakemeldingFane />
+        </Tabs.Panel>
+
+        <Tabs.Panel value="kildekode" className="innstillinger__fane">
+          <KildekodeFane />
         </Tabs.Panel>
 
         <Tabs.Panel value="stott" className="innstillinger__fane">

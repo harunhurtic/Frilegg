@@ -1,8 +1,9 @@
 // Fanene «Om Frilegg» og «Lisenser» i Info-dialogen.
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button, Heading, Link, Paragraph } from '@digdir/designsystemet-react'
-import { ChatIcon, ChevronDownIcon, CodeIcon, ChevronUpIcon, CoffeeFillIcon, ExternalLinkIcon, PadlockLockedIcon } from '@navikt/aksel-icons'
+import { ChatIcon, ChevronDownIcon, ChevronUpIcon, CoffeeFillIcon, ExternalLinkIcon, PadlockLockedIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
+import { GitHubLogo } from '../components/GitHubLogo'
 
 import designsystemetLisens from '../../node_modules/@digdir/designsystemet-react/LICENSE?raw'
 import reactLisens from '../../node_modules/react/LICENSE?raw'
@@ -89,51 +90,56 @@ export function OmFane() {
   )
 }
 
+function EksternLenkeKnapp({ href, ikon, tekst }: { href: string; ikon: ReactNode; tekst: string }) {
+  return (
+    <Button asChild variant="secondary" className="infoknapp">
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {ikon}
+        {tekst}
+        <ExternalLinkIcon aria-hidden="true" />
+        <span className="skjult-visuelt">{t.info.nyFane}</span>
+      </a>
+    </Button>
+  )
+}
+
+export function TilbakemeldingFane() {
+  return (
+    <>
+      <Heading level={3} data-size="xs">{t.info.tilbakemeldingTittel}</Heading>
+      <Paragraph>{t.info.tilbakemeldingTekst}</Paragraph>
+      <EksternLenkeKnapp href={t.info.tilbakemeldingLenke} ikon={<ChatIcon aria-hidden="true" />} tekst={t.info.tilbakemeldingLenkeTekst} />
+    </>
+  )
+}
+
+export function KildekodeFane() {
+  return (
+    <>
+      <Heading level={3} data-size="xs">{t.info.kildekodeTittel}</Heading>
+      <Paragraph>{t.info.kildekodeTekst}</Paragraph>
+      <EksternLenkeKnapp href={t.info.kildekodeLenke} ikon={<GitHubLogo />} tekst={t.info.kildekodeLenkeTekst} />
+    </>
+  )
+}
+
 export function StottFane() {
   return (
     <>
-      <Heading level={3} data-size="xs">{t.info.stottFaneTittel}</Heading>
-      <Paragraph>{t.info.stottFaneIngress}</Paragraph>
-      <section className="info__seksjon">
-        <Heading level={3} data-size="2xs">{t.info.tilbakemeldingTittel}</Heading>
-        <Paragraph>{t.info.tilbakemeldingTekst}</Paragraph>
-        <Button asChild variant="secondary" className="infoknapp">
-          <a href={t.info.tilbakemeldingLenke} target="_blank" rel="noopener noreferrer">
-            <ChatIcon aria-hidden="true" />
-            {t.info.tilbakemeldingLenkeTekst}
-            <ExternalLinkIcon aria-hidden="true" />
-            <span className="skjult-visuelt">{t.info.nyFane}</span>
-          </a>
-        </Button>
-      </section>
-      <section className="info__seksjon">
-        <Heading level={3} data-size="2xs">{t.info.kildekodeTittel}</Heading>
-        <Paragraph>{t.info.kildekodeTekst}</Paragraph>
-        <Button asChild variant="secondary" className="infoknapp">
-          <a href={t.info.kildekodeLenke} target="_blank" rel="noopener noreferrer">
-            <CodeIcon aria-hidden="true" />
-            {t.info.kildekodeLenkeTekst}
-            <ExternalLinkIcon aria-hidden="true" />
-            <span className="skjult-visuelt">{t.info.nyFane}</span>
-          </a>
-        </Button>
-      </section>
-      <section className="info__seksjon info__stott">
-        <Heading level={3} data-size="2xs">{t.info.stottTittel}</Heading>
-        <Paragraph>{t.info.stottTekst}</Paragraph>
-        {/* Designsystemets knapp (som lenke), i Buy Me a Coffee sine farger. */}
-        <Button asChild variant="secondary" className="kaffeknapp">
-          <a href={t.info.stottLenke} target="_blank" rel="noopener noreferrer">
-            <CoffeeFillIcon aria-hidden="true" />
-            <span className="kaffeknapp__tekst">
-              <strong>{t.info.stottLenkeTekst}</strong>
-              <small>{t.info.stottLenkeUnder}</small>
-            </span>
-            <ExternalLinkIcon aria-hidden="true" className="kaffeknapp__ekstern" />
-            <span className="skjult-visuelt">{t.info.nyFane}</span>
-          </a>
-        </Button>
-      </section>
+      <Heading level={3} data-size="xs">{t.info.stottTittel}</Heading>
+      <Paragraph>{t.info.stottTekst}</Paragraph>
+      {/* Designsystemets knapp (som lenke), i Buy Me a Coffee sine farger. */}
+      <Button asChild variant="secondary" className="kaffeknapp">
+        <a href={t.info.stottLenke} target="_blank" rel="noopener noreferrer">
+          <CoffeeFillIcon aria-hidden="true" />
+          <span className="kaffeknapp__tekst">
+            <strong>{t.info.stottLenkeTekst}</strong>
+            <small>{t.info.stottLenkeUnder}</small>
+          </span>
+          <ExternalLinkIcon aria-hidden="true" className="kaffeknapp__ekstern" />
+          <span className="skjult-visuelt">{t.info.nyFane}</span>
+        </a>
+      </Button>
     </>
   )
 }
