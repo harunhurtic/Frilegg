@@ -97,35 +97,42 @@ export function StottFane() {
       <section className="info__seksjon">
         <Heading level={3} data-size="2xs">{t.info.tilbakemeldingTittel}</Heading>
         <Paragraph>{t.info.tilbakemeldingTekst}</Paragraph>
-        <a className="infoknapp" href={t.info.tilbakemeldingLenke} target="_blank" rel="noopener noreferrer">
-          <ChatIcon aria-hidden="true" />
-          {t.info.tilbakemeldingLenkeTekst}
-          <ExternalLinkIcon aria-hidden="true" />
-          <span className="skjult-visuelt">{t.info.nyFane}</span>
-        </a>
+        <Button asChild variant="secondary" className="infoknapp">
+          <a href={t.info.tilbakemeldingLenke} target="_blank" rel="noopener noreferrer">
+            <ChatIcon aria-hidden="true" />
+            {t.info.tilbakemeldingLenkeTekst}
+            <ExternalLinkIcon aria-hidden="true" />
+            <span className="skjult-visuelt">{t.info.nyFane}</span>
+          </a>
+        </Button>
       </section>
       <section className="info__seksjon">
         <Heading level={3} data-size="2xs">{t.info.kildekodeTittel}</Heading>
         <Paragraph>{t.info.kildekodeTekst}</Paragraph>
-        <a className="infoknapp" href={t.info.kildekodeLenke} target="_blank" rel="noopener noreferrer">
-          <CodeIcon aria-hidden="true" />
-          {t.info.kildekodeLenkeTekst}
-          <ExternalLinkIcon aria-hidden="true" />
-          <span className="skjult-visuelt">{t.info.nyFane}</span>
-        </a>
+        <Button asChild variant="secondary" className="infoknapp">
+          <a href={t.info.kildekodeLenke} target="_blank" rel="noopener noreferrer">
+            <CodeIcon aria-hidden="true" />
+            {t.info.kildekodeLenkeTekst}
+            <ExternalLinkIcon aria-hidden="true" />
+            <span className="skjult-visuelt">{t.info.nyFane}</span>
+          </a>
+        </Button>
       </section>
       <section className="info__seksjon info__stott">
         <Heading level={3} data-size="2xs">{t.info.stottTittel}</Heading>
         <Paragraph>{t.info.stottTekst}</Paragraph>
-        <a className="kaffeknapp" href={t.info.stottLenke} target="_blank" rel="noopener noreferrer">
-          <CoffeeFillIcon aria-hidden="true" />
-          <span className="kaffeknapp__tekst">
-            <strong>{t.info.stottLenkeTekst}</strong>
-            <small>{t.info.stottLenkeUnder}</small>
-          </span>
-          <ExternalLinkIcon aria-hidden="true" className="kaffeknapp__ekstern" />
-          <span className="skjult-visuelt">{t.info.nyFane}</span>
-        </a>
+        {/* Designsystemets knapp (som lenke), i Buy Me a Coffee sine farger. */}
+        <Button asChild variant="secondary" className="kaffeknapp">
+          <a href={t.info.stottLenke} target="_blank" rel="noopener noreferrer">
+            <CoffeeFillIcon aria-hidden="true" />
+            <span className="kaffeknapp__tekst">
+              <strong>{t.info.stottLenkeTekst}</strong>
+              <small>{t.info.stottLenkeUnder}</small>
+            </span>
+            <ExternalLinkIcon aria-hidden="true" className="kaffeknapp__ekstern" />
+            <span className="skjult-visuelt">{t.info.nyFane}</span>
+          </a>
+        </Button>
       </section>
     </>
   )

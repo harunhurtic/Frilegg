@@ -5550,31 +5550,25 @@ html[data-color-scheme='dark'] select.ds-input:open {
   line-height: 1.4;
 }
 
-/* «Kjøp meg en kaffe» i Info: gul knapp i Buy Me a Coffee-stil, og en lik, dempet knapp for tilbakemelding. */
-.kaffeknapp,
+/* «Kjøp meg en kaffe» i Info: Designsystemets knapp (som lenke) i Buy Me a Coffee sine farger; tilbakemelding og kildekode er vanlige sekundærknapper. */
 .infoknapp {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
   align-self: flex-start;
-  padding: 12px 20px;
-  border-radius: 10px;
-  text-decoration: none;
-  font-family: inherit;
+}
+.infoknapp svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
 }
 .kaffeknapp {
-  background: #ffdd00;
-  color: #000;
+  --dsc-button-background: #ffdd00;
+  --dsc-button-background--hover: #ffe84d;
+  --dsc-button-background--active: #f2cf00;
+  --dsc-button-color: #000;
+  --dsc-button-border-color: #000;
+  --dsc-button-padding: 12px 20px;
+  align-self: flex-start;
+  gap: 12px;
   box-shadow: 0 2px 0 rgb(0 0 0 / 35%);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-.kaffeknapp:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 0 rgb(0 0 0 / 35%);
-}
-.kaffeknapp:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 35%);
 }
 .kaffeknapp > svg:first-child {
   width: 28px;
@@ -5599,24 +5593,6 @@ html[data-color-scheme='dark'] select.ds-input:open {
   height: 16px;
   flex: none;
   opacity: 0.7;
-}
-.kaffeknapp:focus-visible,
-.infoknapp:focus-visible {
-  outline: 3px solid var(--ds-color-focus-outer, #fff);
-  outline-offset: 3px;
-}
-.infoknapp {
-  border: 1px solid var(--ds-color-neutral-border-strong, currentcolor);
-  color: var(--ds-color-neutral-text-default, inherit);
-  font-weight: 500;
-}
-.infoknapp:hover {
-  background: var(--ds-color-neutral-surface-hover, rgb(255 255 255 / 8%));
-}
-.infoknapp svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
 }
 .info__stott,
 .info__seksjon:has(.infoknapp) {
@@ -5665,4 +5641,10 @@ html[data-color-scheme='dark'] select.ds-input:open {
   .innstillinger__faner [role='tabpanel'] {
     min-width: 0;
   }
+}
+
+/* Info er like høyt på alle fanene (vinduet endrer ikke størrelse når man bytter fane); innholdet skroller i vinduet. */
+.dialogvindu:has(.innstillinger__faner) {
+  height: min(720px, calc(100dvh - 32px));
+  max-height: calc(100dvh - 32px);
 }
