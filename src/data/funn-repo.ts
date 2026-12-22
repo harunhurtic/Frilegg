@@ -44,6 +44,9 @@ export async function hentFunn(prosjektId: string): Promise<Funn[]> {
 export interface TemaKort {
   id: string
   navn: string
+  /** Analyseversjonen temaet hører til. */
+  analyseId?: string
+  analyseNavn?: string
 }
 
 export async function hentTemaerPerFunn(funnIder: string[]): Promise<Map<string, TemaKort[]>> {
@@ -51,16 +54,17 @@ export async function hentTemaerPerFunn(funnIder: string[]): Promise<Map<string,
   if (funnIder.length === 0) return kart
   const db = hentDb()
   const plassholdere = funnIder.map(() => '?').join(', ')
-  const rader = await db.select<{ funn_id: string; tema_id: string; navn: string }>(
-    `SELECT ft.funn_id AS funn_id, tm.id AS tema_id, tm.navn AS navn
+  const rader = await db.select<{ funn_id: string; tema_id: string; navn: string; analyse_id: string | null; analyse_navn: string | null }>(
+    `SELECT ft.funn_id AS funn_id, tm.id AS tema_id, tm.navn AS navn, tm.analyse_id AS analyse_id, an.navn AS analyse_navn
      FROM funn_tema ft
      JOIN tema tm ON tm.id = ft.tema_id AND tm.slettet = 0
+     LEFT JOIN analyse an ON an.id = tm.analyse_id
      WHERE ft.funn_id IN (${plassholdere})`,
     funnIder,
   )
   for (const r of rader) {
     const liste = kart.get(r.funn_id) ?? []
-    liste.push({ id: r.tema_id, navn: r.navn })
+    liste.push({ id: r.tema_id, navn: r.navn, analyseId: r.analyse_id ?? undefined, analyseNavn: r.analyse_navn ?? undefined })
     kart.set(r.funn_id, liste)
   }
   return kart

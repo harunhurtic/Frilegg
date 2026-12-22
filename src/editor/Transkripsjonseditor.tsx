@@ -57,7 +57,7 @@ import { Button, Dropdown, Heading, Textfield, ToggleGroup } from '@digdir/desig
 import { createElement } from 'react'
 import { KildeTag } from '../components/StatusIkoner'
 import { STATUSVALG } from '../components/status-valg'
-import { ArrowLeftIcon, MagnifyingGlassIcon, WaveformIcon, PlusIcon, DownloadIcon, UploadIcon, PencilIcon } from '@navikt/aksel-icons'
+import { ArrowLeftIcon, MagnifyingGlassIcon, WaveformIcon, PlusIcon, DownloadIcon, UploadIcon, PencilIcon, ChevronDownIcon, ChevronUpIcon } from '@navikt/aksel-icons'
 import { RedigerNavn } from '../components/RedigerNavn'
 
 
@@ -126,6 +126,22 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
   const [moderator, setModerator] = useState(sesjon.moderator)
   const [redigerModerator, setRedigerModerator] = useState(false)
   const [redigerDeltakerId, setRedigerDeltakerId] = useState<string | null>(null)
+  const [demografiSkjult, setDemografiSkjultState] = useState(() => {
+    try {
+      return localStorage.getItem('frilegg:demografi-skjult') === '1'
+    } catch {
+      return false
+    }
+  })
+  function settDemografiSkjult(skjult: boolean) {
+    setDemografiSkjultState(skjult)
+    try {
+      if (skjult) localStorage.setItem('frilegg:demografi-skjult', '1')
+      else localStorage.removeItem('frilegg:demografi-skjult')
+    } catch {
+      /* lagring er valgfritt */
+    }
+  }
   const [sesjonIdForStatus, setSesjonIdForStatus] = useState(sesjon.id)
   // Hvilket utsagn og ord opptaket er ved nå. Oppdateres bare når det endrer seg (ikke for hver ramme).
   const [aktivPos, setAktivPos] = useState<{ id: string | null; ord: number | null }>({ id: null, ord: null })
@@ -729,9 +745,22 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
         </div>
         <div className="editor__gruppe" role="group" aria-label={t.tagger.tittel}>
           <span className="editor__status-tittel">{t.tagger.tittel}</span>
-          <div className="editor__verdier">
-            <TaggVelger tagger={tagger} forslag={taggForslag} onSett={(navn, verdi) => void settTagg(navn, verdi)} />
-          </div>
+          {/* Demografien kan skjules og vises igjen (valget huskes), så den ikke tar plass hele tiden. */}
+          {demografiSkjult ? (
+            <Button type="button" variant="tertiary" data-size="sm" aria-expanded={false} onClick={() => settDemografiSkjult(false)}>
+              <ChevronDownIcon aria-hidden="true" />
+              {t.tagger.visDemografi(tagger.length)}
+            </Button>
+          ) : (
+            <>
+              <div className="editor__verdier">
+                <TaggVelger tagger={tagger} forslag={taggForslag} onSett={(navn, verdi) => void settTagg(navn, verdi)} />
+              </div>
+              <Button type="button" icon variant="tertiary" data-size="sm" aria-expanded aria-label={t.tagger.skjulDemografi} title={t.tagger.skjulDemografi} onClick={() => settDemografiSkjult(true)}>
+                <ChevronUpIcon aria-hidden="true" />
+              </Button>
+            </>
+          )}
         </div>
       </div>
 

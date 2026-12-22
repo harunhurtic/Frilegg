@@ -17,6 +17,8 @@ export interface SitatValgItem {
   tagger?: Record<string, string>
   /** Kan ikke velges (f.eks. fordi gruppen er valgt bort). */
   deaktivert?: boolean
+  /** Temaene sitatet hører til (for «Fra valgte temaer»). */
+  temaIder?: string[]
 }
 
 interface Props {
@@ -27,6 +29,8 @@ interface Props {
   tomTekst?: string
   /** Styrer visningen utenfra (alle eller bare de fremhevede); da vises ikke valget «Alle / Fremhevede» her. */
   visning?: 'alle' | 'fremhevede'
+  /** Temaene som er valgt. Når den er gitt, finnes valget «Fra valgte temaer» (standard så lenge minst ett tema er valgt) ved siden av «Alle» og «Fremhevede». */
+  valgteTemaIder?: ReadonlySet<string>
 }
 
 function Rad({ s, valgt, onVelg }: { s: SitatValgItem; valgt: boolean; onVelg: Props['onVelg'] }) {
@@ -52,14 +56,25 @@ function Rad({ s, valgt, onVelg }: { s: SitatValgItem; valgt: boolean; onVelg: P
   )
 }
 
-export function SitatValg({ sitater, valgte, onVelg, tomTekst, visning: ytreVisning }: Props) {
-  const [indreVisning, setVisning] = useState<'alle' | 'fremhevede'>('alle')
-  const visning = ytreVisning ?? indreVisning
+type Visning = 'tema' | 'alle' | 'fremhevede'
+
+export function SitatValg({ sitater, valgte, onVelg, tomTekst, visning: ytreVisning, valgteTemaIder }: Props) {
+  const [indreVisning, setVisning] = useState<Visning | null>(null)
   if (sitater.length === 0) return tomTekst ? <p className="sitatvalg__tom">{tomTekst}</p> : null
   const harFremhevede = sitater.some((s) => s.fremhevet)
+  const medTemavalg = valgteTemaIder !== undefined
+  // Standard er sitatene fra de valgte temaene (når noen er valgt), ellers alle.
+  const standard: Visning = medTemavalg && valgteTemaIder.size > 0 ? 'tema' : 'alle'
+  const visning: Visning = ytreVisning ?? (indreVisning === 'tema' && standard !== 'tema' ? 'alle' : (indreVisning ?? standard))
   // Fremhevede øverst, ellers i den rekkefølgen de kom i.
   const sortert = [...sitater.filter((s) => s.fremhevet), ...sitater.filter((s) => !s.fremhevet)]
-  const synlige = harFremhevede && visning === 'fremhevede' ? sortert.filter((s) => s.fremhevet) : sortert
+  // Sitater som alt er valgt blir stående i listen, også når de ikke passer til visningen.
+  const synlige =
+    visning === 'fremhevede'
+      ? sortert.filter((s) => s.fremhevet || valgte.has(s.id))
+      : visning === 'tema'
+        ? sortert.filter((s) => valgte.has(s.id) || (s.temaIder ?? []).some((id) => valgteTemaIder?.has(id)))
+        : sortert
   const mulige = synlige.filter((s) => !s.deaktivert)
   const antallValgteSynlige = mulige.filter((s) => valgte.has(s.id)).length
   const antallValgte = sitater.filter((s) => valgte.has(s.id) && !s.deaktivert).length
@@ -69,13 +84,16 @@ export function SitatValg({ sitater, valgte, onVelg, tomTekst, visning: ytreVisn
         <span className="sitatvalg__antall" role="status">
           {t.sitatvalg.antallValgt(antallValgte, sitater.length)}
         </span>
-        {harFremhevede && !ytreVisning && (
-          <ToggleGroup value={visning} onChange={(v) => setVisning(v as 'alle' | 'fremhevede')} data-size="sm" aria-label={t.sitatvalg.vis}>
+        {(harFremhevede || medTemavalg) && !ytreVisning && (
+          <ToggleGroup value={visning} onChange={(v) => setVisning(v as Visning)} data-size="sm" aria-label={t.sitatvalg.vis}>
+            {medTemavalg && <ToggleGroup.Item value="tema">{t.sitatvalg.visFraTemaer}</ToggleGroup.Item>}
             <ToggleGroup.Item value="alle">{t.sitatvalg.visAlle}</ToggleGroup.Item>
-            <ToggleGroup.Item value="fremhevede">
-              <StarFillIcon aria-hidden="true" className="sitatvalg__stjerne" />
-              {t.sitatvalg.visFremhevede}
-            </ToggleGroup.Item>
+            {harFremhevede && (
+              <ToggleGroup.Item value="fremhevede">
+                <StarFillIcon aria-hidden="true" className="sitatvalg__stjerne" />
+                {t.sitatvalg.visFremhevede}
+              </ToggleGroup.Item>
+            )}
           </ToggleGroup>
         )}
         <div className="sitatvalg__knapper">
