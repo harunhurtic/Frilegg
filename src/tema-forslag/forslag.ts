@@ -9,29 +9,49 @@ export const TEMAFORSLAG_MODELL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'
 const PREFIKS = ''
 export const TEMAFORSLAG_STORRELSE_MB = 135
 
-const MAKS_UTDRAG = 6
-const MAKS_TEGN = 280
+/** Modellen leser bare ca. 128 ord (tokens) om gangen, så hver tekst holdes kort; har en kode mange utdrag, lages flere tekster. */
+const MAKS_TEGN_PER_TEKST = 420
+const MAKS_TEKSTER_PER_KODE = 3
+const MAKS_TEGN_PER_UTDRAG = 200
 
 export interface KodeMedUtdrag {
   kode: Kode
   utdrag: string[]
 }
 
-/** Tekstene som beskriver koden: først navn og definisjon, så noen av utdragene den er brukt på.  */
+/**
+ * Tekstene som beskriver koden. Hver tekst er navnet (og definisjonen) etterfulgt av noen av utdragene koden er brukt på, i én sammenhengende tekst:
+ * da forstår modellen utdragene i lys av hva koden heter. En kode med mange utdrag får opptil tre slike tekster.
+ */
 export function tekstForKode(k: KodeMedUtdrag): string[] {
   const beskrivelse = [k.kode.navn, k.kode.definisjon].map((s) => s.trim()).filter(Boolean).join('. ')
-  const utdrag = [...new Set(k.utdrag.map((u) => u.replace(/\s+/g, ' ').trim()).filter(Boolean))].slice(0, MAKS_UTDRAG)
-  return [beskrivelse, ...utdrag.map((u) => u.slice(0, MAKS_TEGN))].map((t) => `${PREFIKS}${t}`)
+  const utdrag = [...new Set(k.utdrag.map((u) => u.replace(/\s+/g, ' ').trim()).filter(Boolean))].map((u) => u.slice(0, MAKS_TEGN_PER_UTDRAG))
+  if (utdrag.length === 0) return [`${PREFIKS}${beskrivelse}`]
+  const tekster: string[] = []
+  let gjeldende = beskrivelse
+  let harUtdrag = false
+  for (const u of utdrag) {
+    if (harUtdrag && gjeldende.length + u.length + 1 > MAKS_TEGN_PER_TEKST) {
+      tekster.push(gjeldende)
+      if (tekster.length >= MAKS_TEKSTER_PER_KODE) return tekster.map((t) => `${PREFIKS}${t}`)
+      gjeldende = beskrivelse
+      harUtdrag = false
+    }
+    gjeldende += `. ${u}`
+    harUtdrag = true
+  }
+  tekster.push(gjeldende)
+  return tekster.map((t) => `${PREFIKS}${t}`)
 }
 
-/** Én vektor per kode: gjennomsnittet av vektorene til tekstene (navn og definisjon teller dobbelt), normalisert. */
+/** Én vektor per kode: gjennomsnittet av vektorene til tekstene den beskrives av, normalisert. */
 export function vektorerForKoder(koder: KodeMedUtdrag[], tekstVektorer: number[][]): number[][] {
   let neste = 0
   return koder.map((k) => {
     const antall = tekstForKode(k).length
     const deler = tekstVektorer.slice(neste, neste + antall)
     neste += antall
-    return normalisertSnitt(deler, deler.map((_, i) => (i === 0 ? 2 : 1)))
+    return normalisertSnitt(deler)
   })
 }
 

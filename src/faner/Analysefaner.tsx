@@ -3,7 +3,7 @@
 // lager en kopi man kan jobbe videre med (eller en tom start med bare kodene),
 // slik at man kan prøve ulike måter å gruppere på uten å miste den forrige.
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Button, Field, Label, Paragraph, Select, Textfield, Tooltip } from '@digdir/designsystemet-react'
+import { Button, Field, Label, Paragraph, Select, Spinner, Textfield, Tooltip } from '@digdir/designsystemet-react'
 import { PlusIcon, PencilIcon, TrashIcon, SparklesIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 import { Angrevarsel } from '../components/Angrevarsel'
@@ -13,7 +13,9 @@ import { hentKommandoBehandler } from '../core/commands'
 import { hentAktivAnalyseId, settAktivAnalyseId } from '../core/analyse-kontekst'
 import { byggGiAnalyseNyttNavnKommando, byggOpprettAnalyseKommando, byggGjenopprettAnalyseKommando, byggSlettAnalyseKommando, sikreAnalyser } from '../data/analyse-repo'
 import type { Analyse } from '../domain/types'
-import { ForeslaaTemaerDialog } from '../tema-forslag/ForeslaaTemaerDialog'
+import { visVarsel } from '../components/varsler'
+import { foreslaTemaer, ForFaaKoder, IngenTemaer, unikt } from '../tema-forslag/foresla'
+import type { Fremdrift } from '../tema-forslag/embedding-klient'
 
 export const ANALYSE_LAGRINGSNOKKEL = 'frilegg:analyse:'
 
@@ -25,7 +27,9 @@ interface Props {
 export function Analysefaner({ prosjektId, innhold }: Props) {
   const [analyser, setAnalyser] = useState<Analyse[]>([])
   const [aktivId, setAktivId] = useState(hentAktivAnalyseId())
-  const [dialog, setDialog] = useState<'ny' | 'navn' | 'slett' | 'forslag' | null>(null)
+  const [dialog, setDialog] = useState<'ny' | 'navn' | 'slett' | null>(null)
+  // Mens «Foreslå temaer» jobber: hva den gjør nå (vises i knappen).
+  const [foreslar, setForeslar] = useState<Fremdrift | null>(null)
   const [nyttNavn, setNyttNavn] = useState('')
   // «tom», eller id-en til versjonen som skal kopieres.
   const [startFra, setStartFra] = useState<string>('tom')
@@ -68,6 +72,22 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
       setDialog(null)
     } catch (e) {
       setFeil(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  async function foresla() {
+    if (foreslar) return
+    setForeslar({ fase: 'laster-modell', andel: null })
+    try {
+      const r = await foreslaTemaer(prosjektId, unikt(t.temaforslag.standardNavn, analyser.map((a) => a.navn)), t.temaforslag.versjonBeskrivelse, setForeslar)
+      await last()
+      velg(r.analyseId)
+      visVarsel({ tittel: t.temaforslag.ferdigTittel, tekst: t.temaforslag.ferdigTekst(r.navn, r.antallTemaer, r.antallUtenTema) })
+    } catch (e) {
+      const tekst = e instanceof ForFaaKoder ? t.temaforslag.forFaaKoder : e instanceof IngenTemaer ? t.temaforslag.ingenTemaer : t.temaforslag.feilHjelp
+      visVarsel({ tittel: e instanceof ForFaaKoder || e instanceof IngenTemaer ? t.temaforslag.ingenForslagTittel : t.temaforslag.feil, tekst, feil: !(e instanceof ForFaaKoder || e instanceof IngenTemaer) })
+    } finally {
+      setForeslar(null)
     }
   }
 
@@ -131,10 +151,12 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
             </Tooltip>
           </div>
           <div className="analysefaner__knapper">
-            <Button type="button" variant="secondary" data-size="sm" onClick={() => setDialog('forslag')}>
-              <SparklesIcon aria-hidden="true" />
-              {t.temaforslag.knapp}
-            </Button>
+            <Tooltip content={t.temaforslag.hjelp}>
+              <Button type="button" variant="secondary" data-size="sm" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={() => void foresla()}>
+                {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
+                {foreslar ? (foreslar.fase === 'regner' || foreslar.andel === null ? t.temaforslag.jobberRegner : t.temaforslag.jobberLaster(Math.round(foreslar.andel * 100))) : t.temaforslag.knapp}
+              </Button>
+            </Tooltip>
             <Button
               type="button"
               variant="secondary"
@@ -153,19 +175,6 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
         </div>
         <div className="analysefaner__panel">{innhold(aktiv.id)}</div>
       </div>
-
-      {dialog === 'forslag' && (
-        <ForeslaaTemaerDialog
-          prosjektId={prosjektId}
-          onLukk={() => setDialog(null)}
-          onFerdig={(id) => {
-            void last().then(() => {
-              velg(id)
-              setDialog(null)
-            })
-          }}
-        />
-      )}
 
       {nyligSlettet && <Angrevarsel melding={t.analyse.slettet(nyligSlettet.navn)} onAngre={() => void angreSletting()} onLukk={() => setNyligSlettet(null)} />}
 
