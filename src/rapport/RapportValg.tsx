@@ -8,7 +8,7 @@ import { ChevronDownIcon, ChevronUpIcon, LightBulbIcon } from '@navikt/aksel-ico
 import { t } from '../i18n'
 import { naviger } from '../core/router'
 import { SitatValg, type SitatValgItem } from '../components/SitatValg'
-import { erTemaMed, standardValg, type GrunnlagTema, type RapportGrunnlag, type Rapportvalg } from '../eksport/rapport-bygger'
+import { erTemaMed, type GrunnlagTema, type RapportGrunnlag, type Rapportvalg } from '../eksport/rapport-bygger'
 
 interface Props {
   grunnlag: RapportGrunnlag
@@ -245,7 +245,7 @@ function ManueltModus({ grunnlag, valg, onValg }: Props) {
   const alleSitatIder = grunnlag.temaer.flatMap((tm) => tm.sitater.map((s) => s.id))
   const hovedtemaer = grunnlag.temaer.filter((tm) => tm.overordnetId === null).sort((a, b) => a.navn.localeCompare(b.navn, 'nb'))
   // Hvilken av de tre hurtigvalgene som gjelder akkurat nå (tom streng når valget er satt sammen sitat for sitat).
-  const fremhevedeIder = standardValg(grunnlag).inkluderteSitater
+  const fremhevedeIder = grunnlag.temaer.flatMap((tm) => tm.sitater.filter((s) => s.fremhevet).map((s) => s.id))
   const valgteSett = new Set(valg.inkluderteSitater.filter((id) => alleSitatIder.includes(id)))
   const valgteAntall = valgteSett.size
   const erLik = (ider: string[]) => ider.length === valgteSett.size && ider.every((id) => valgteSett.has(id))

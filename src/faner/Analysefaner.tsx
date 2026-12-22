@@ -14,7 +14,7 @@ import { byggGiAnalyseNyttNavnKommando, byggOpprettAnalyseKommando, byggGjenoppr
 import type { Analyse } from '../domain/types'
 import { visVarsel } from '../components/varsler'
 import { foreslaTemaer, ForFaaKoder, IngenTemaer, unikt } from '../tema-forslag/foresla'
-import type { Fremdrift } from '../tema-forslag/embedding-klient'
+import { settFerdigAnalyse, settFremdrift, useFerdigAnalyse, useFremdrift } from '../tema-forslag/forslag-status'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
 import { FORESLA_TEMAER, type ForeslaTemaerDetalj } from '../tema-forslag/hendelser'
@@ -32,7 +32,8 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
   const [aktivId, setAktivId] = useState(hentAktivAnalyseId())
   const [dialog, setDialog] = useState<'ny' | 'navn' | 'slett' | null>(null)
   // Mens «Foreslå temaer» jobber: hva den gjør nå (vises i knappen).
-  const [foreslar, setForeslar] = useState<Fremdrift | null>(null)
+  const foreslar = useFremdrift('temaer')
+  const ferdigAnalyse = useFerdigAnalyse()
   const [nyttNavn, setNyttNavn] = useState('')
   // «tom», eller id-en til versjonen som skal kopieres.
   const [startFra, setStartFra] = useState<string>('tom')
@@ -98,13 +99,21 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
     return () => window.removeEventListener(FORESLA_TEMAER, lytt)
   }, [])
 
+  // Er forslaget ferdig, åpnes den nye versjonen.
+  useEffect(() => {
+    if (!ferdigAnalyse || ferdigAnalyse.prosjektId !== prosjektId) return
+    settFerdigAnalyse(null)
+    void last().then(() => velg(ferdigAnalyse.analyseId))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ferdigAnalyse, prosjektId])
+
   async function foresla(kodeIder?: string[]) {
     if (foreslar) return
-    setForeslar({ fase: 'laster-modell', andel: null })
+    settFremdrift('temaer', { fase: 'laster-modell', andel: null })
     try {
-      const r = await foreslaTemaer(prosjektId, unikt(t.temaforslag.standardNavn, analyser.map((a) => a.navn)), t.temaforslag.versjonBeskrivelse, setForeslar, kodeIder)
-      await last()
-      velg(r.analyseId)
+      const r = await foreslaTemaer(prosjektId, unikt(t.temaforslag.standardNavn, analyser.map((a) => a.navn)), t.temaforslag.versjonBeskrivelse, (f) => settFremdrift('temaer', f), kodeIder)
+      // Versjonen åpnes av Analyse (også når man var i en annen fane da forslaget ble ferdig).
+      settFerdigAnalyse({ prosjektId, analyseId: r.analyseId })
       visVarsel({ tittel: t.temaforslag.ferdigTittel, tekst: t.temaforslag.ferdigTekst(r.navn, r.antallTemaer, r.antallUtenTema) + (r.navnFraModell ? '' : ` ${t.temaforslag.navnFraKoder}${r.navnFeil ? ` (${r.navnFeil})` : ''}`) })
     } catch (e) {
       const forventet = e instanceof ForFaaKoder || e instanceof IngenTemaer
@@ -112,7 +121,7 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
       const tekst = e instanceof ForFaaKoder ? t.temaforslag.forFaaKoder : e instanceof IngenTemaer ? t.temaforslag.ingenTemaer : `${t.temaforslag.feilHjelp} (${feilDetalj(e)})`
       visVarsel({ tittel: e instanceof ForFaaKoder || e instanceof IngenTemaer ? t.temaforslag.ingenForslagTittel : t.temaforslag.feil, tekst, feil: !(e instanceof ForFaaKoder || e instanceof IngenTemaer) })
     } finally {
-      setForeslar(null)
+      settFremdrift('temaer', null)
     }
   }
 

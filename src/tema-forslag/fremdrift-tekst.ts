@@ -1,20 +1,35 @@
-// Teksten på knappen mens et forslag lages: hva som faktisk skjer nå (forbereder, grupperer, navngir/skriver, legger til), med prosent der det finnes.
+// Teksten på knappen mens et forslag lages: hva som faktisk skjer nå (forbereder, grupperer, navngir/skriver, legger til), og hvor langt jobben er kommet
+// i alt (prosent). Antall funn er ikke kjent på forhånd, så «Skriver funn» har ikke «x av y», bare prosenten.
 import { t } from '../i18n'
 import type { Fremdrift } from './embedding-klient'
 
 export type Forslagstype = 'temaer' | 'funn'
 
-export function fremdriftTekst(f: Fremdrift, type: Forslagstype): string {
-  const k = t.forslagFremdrift
-  const prosent = f.andel === null ? null : Math.round(f.andel * 100)
-  if (f.fase === 'lagrer') return type === 'temaer' ? k.leggerTilTemaer : k.leggerTilFunn
-  if (f.fase === 'skriver') {
-    if (!f.nr || !f.av) return type === 'temaer' ? k.navngirTemaer(null, null, null) : k.skriverFunn(null, null, null)
-    const p = Math.round(((f.nr - 1) / f.av) * 100)
-    return type === 'temaer' ? k.navngirTemaer(f.nr, f.av, p) : k.skriverFunn(f.nr, f.av, p)
+/** Hvor langt jobben er kommet i alt (0–100): hver fase har sin del av strekningen, og prosenten bare øker. */
+export function totalProsent(f: Fremdrift, type: Forslagstype): number {
+  const del = (fra: number, til: number, andel: number | null) => Math.round(fra + (til - fra) * Math.min(1, Math.max(0, andel ?? 0)))
+  const skriverAndel = f.nr && f.av ? (f.nr - 1) / f.av : 0
+  if (type === 'temaer') {
+    if (f.fase === 'laster-modell') return del(0, 20, f.andel)
+    if (f.fase === 'regner') return del(20, 40, f.andel)
+    if (f.fase === 'laster-skrivemodell') return del(40, 55, f.andel)
+    if (f.fase === 'skriver') return del(55, 95, skriverAndel)
+    return 97
   }
-  if (f.fase === 'regner') return k.grupperer(prosent)
-  // Laster modellen (første gang fra nettleserens lager, eller lastet ned): forberedelsen før selve jobben.
-  if (f.fase === 'laster-modell') return k.forberederTemaer(prosent)
-  return type === 'temaer' ? k.forberederNavn(prosent) : k.forberederFunn(prosent)
+  if (f.fase === 'laster-skrivemodell') return del(0, 25, f.andel)
+  if (f.fase === 'skriver') return del(25, 95, skriverAndel)
+  return 97
+}
+
+function beskrivelse(f: Fremdrift, type: Forslagstype): string {
+  const k = t.forslagFremdrift
+  if (f.fase === 'lagrer') return type === 'temaer' ? k.leggerTilTemaer : k.leggerTilFunn
+  if (f.fase === 'skriver') return type === 'temaer' ? k.navngirTemaer(f.nr ?? null, f.av ?? null) : k.skriverFunn
+  if (f.fase === 'regner') return k.grupperer
+  if (f.fase === 'laster-modell') return k.forberederTemaer
+  return type === 'temaer' ? k.forberederNavn : k.forberederFunn
+}
+
+export function fremdriftTekst(f: Fremdrift, type: Forslagstype): string {
+  return `${beskrivelse(f, type)} · ${totalProsent(f, type)} %`
 }

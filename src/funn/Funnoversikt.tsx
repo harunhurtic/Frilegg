@@ -7,13 +7,13 @@ import { hentFunn, hentTemaerPerFunn, hentDeltakerAntallPerFunn, hentSitatIderPe
 import { hentTemaSegmentTellinger } from '../data/tema-repo'
 import { hentSitaterForProsjekt, type SitatMedKontekst } from '../data/sitat-repo'
 import { taggTekst } from '../domain/tagger'
-import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon, SparklesIcon } from '@navikt/aksel-icons'
+import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon, SparklesIcon, ChevronDownIcon, ChevronUpIcon } from '@navikt/aksel-icons'
 import type { Funn, FunnPrioritet } from '../domain/types'
 import { BekreftDialog } from '../components/BekreftDialog'
 import { Button, Paragraph, Spinner, ToggleGroup, Tooltip } from '@digdir/designsystemet-react'
 import { Dialogvindu } from '../components/Dialogvindu'
 import { visVarsel } from '../components/varsler'
-import type { Fremdrift } from '../tema-forslag/embedding-klient'
+import { settFremdrift, useFremdrift } from '../tema-forslag/forslag-status'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
 import { IngenGpu } from '../tema-forslag/skriving-klient'
@@ -68,7 +68,7 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
   }, [prosjektId, versjon])
 
   const [slettKandidat, setSlettKandidat] = useState<Funn | null>(null)
-  const [foreslar, setForeslar] = useState<Fremdrift | null>(null)
+  const foreslar = useFremdrift('funn')
 
   const [forklarer, setForklarer] = useState(false)
   // Forslaget forklares i en dialog hver gang man trykker på knappen, og starter først når man bekrefter.
@@ -78,17 +78,17 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
 
   async function foresla() {
     if (foreslar) return
-    setForeslar({ fase: 'laster-skrivemodell', andel: null })
+    settFremdrift('funn', { fase: 'laster-skrivemodell', andel: null })
     try {
-      const r = await foreslaFunn(prosjektId, setForeslar)
+      const r = await foreslaFunn(prosjektId, (f) => settFremdrift('funn', f))
       onEndret()
-      visVarsel({ tittel: t.funn.foreslaFerdigTittel, tekst: t.funn.foreslaFerdigTekst(r.antall, r.utenGrunnlag) })
+      visVarsel({ tittel: t.funn.foreslaFerdigTittel, tekst: t.funn.foreslaFerdigTekst(r.antall) })
     } catch (e) {
       const forklaring = e instanceof IngenTemaerForFunn ? t.funn.foreslaIngenTemaer : e instanceof IngenSitater ? t.funn.foreslaIngenSitater : e instanceof IngenUtkast ? t.funn.foreslaIngenUtkast : e instanceof IngenGpu ? t.funn.foreslaIngenGpu : null
       if (!forklaring) console.error('Foreslå funn feilet:', e)
       visVarsel({ tittel: forklaring ? t.temaforslag.ingenForslagTittel : t.funn.foreslaFeil, tekst: forklaring ?? `${t.funn.foreslaFeilHjelp} (${feilDetalj(e)})`, feil: !forklaring })
     } finally {
-      setForeslar(null)
+      settFremdrift('funn', null)
     }
   }
 
@@ -237,8 +237,9 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
   )
 }
 
-/** Sitatene som er koblet til funnet: de fremhevede vises, resten ligger bak «Flere sitater». */
+/** Sitatene som er koblet til funnet: de fremhevede vises, og resten kommer fram med «Vis alle N sitater» (og skjules igjen med «Vis færre»), som på lerretet. */
 function SitaterUnderFunn({ sitater }: { sitater: SitatMedKontekst[] }) {
+  const [alle, setAlle] = useState(false)
   if (sitater.length === 0) return null
   const fremhevede = sitater.filter((si) => si.stjernemerket)
   const andre = sitater.filter((si) => !si.stjernemerket)
@@ -255,11 +256,12 @@ function SitaterUnderFunn({ sitater }: { sitater: SitatMedKontekst[] }) {
       {fremhevede.length > 0 && (
         <ul aria-label={t.funn.fremhevedeSitaterTittel}>{fremhevede.map(visning)}</ul>
       )}
+      {andre.length > 0 && alle && <ul>{andre.map(visning)}</ul>}
       {andre.length > 0 && (
-        <details>
-          <summary>{fremhevede.length > 0 ? t.funn.flereSitater(andre.length) : t.funn.sitaterAntall(andre.length)}</summary>
-          <ul>{andre.map(visning)}</ul>
-        </details>
+        <Button type="button" variant="tertiary" data-size="sm" aria-expanded={alle} onClick={() => setAlle((v) => !v)}>
+          {alle ? <ChevronUpIcon aria-hidden="true" /> : <ChevronDownIcon aria-hidden="true" />}
+          {alle ? t.lerret.skjulUtdrag : sitater.length === 1 ? t.rapport.visSitatet : t.lerret.visAlleUtdrag(sitater.length)}
+        </Button>
       )}
     </div>
   )

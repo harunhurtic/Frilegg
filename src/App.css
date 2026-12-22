@@ -3806,8 +3806,8 @@ html[data-color-scheme='dark'] select.ds-input:open {
   flex-direction: column;
   gap: 6px;
 }
-.funnkort__sitater details ul {
-  margin-top: 6px;
+.funnkort__sitater > button {
+  align-self: flex-start;
 }
 .funnkort__sitat {
   display: flex;
