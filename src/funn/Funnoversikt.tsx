@@ -1,5 +1,5 @@
 // Funnoversikt som en tavle, gruppert etter kategori eller prioritet.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { t } from '../i18n'
 import { hentKommandoBehandler } from '../core/commands'
 import { byggSlettFunnKommando } from '../core/funn-kommandoer'
@@ -7,13 +7,14 @@ import { hentFunn, hentTemaerPerFunn, hentDeltakerAntallPerFunn, hentSitatIderPe
 import { hentTemaSegmentTellinger } from '../data/tema-repo'
 import { hentSitaterForProsjekt, type SitatMedKontekst } from '../data/sitat-repo'
 import { taggTekst } from '../domain/tagger'
-import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon, SparklesIcon, ChevronDownIcon, ChevronUpIcon } from '@navikt/aksel-icons'
+import { PlusIcon, PencilIcon, TrashIcon, FolderIcon, ExclamationmarkTriangleIcon, StarFillIcon, SparklesIcon, ChevronDownIcon, ChevronUpIcon, XMarkIcon } from '@navikt/aksel-icons'
 import type { Funn, FunnPrioritet } from '../domain/types'
 import { BekreftDialog } from '../components/BekreftDialog'
-import { Button, Paragraph, Spinner, ToggleGroup, Tooltip } from '@digdir/designsystemet-react'
+import { Button, Heading, Paragraph, Spinner, ToggleGroup, Tooltip } from '@digdir/designsystemet-react'
 import { Dialogvindu } from '../components/Dialogvindu'
 import { visVarsel } from '../components/varsler'
-import { settFremdrift, useFremdrift } from '../tema-forslag/forslag-status'
+import { Avbrutt } from '../tema-forslag/embedding-klient'
+import { avbrytForslag, settFremdrift, startKjoring, useFremdrift } from '../tema-forslag/forslag-status'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
 import { IngenGpu } from '../tema-forslag/skriving-klient'
@@ -29,9 +30,11 @@ interface FunnoversiktProps {
   onRediger: (funn: Funn) => void
   onNyttFunn: () => void
   onEndret: () => void
+  /** Valget av analyseversjon (en filterlinje under toppen). */
+  versjonsvelger?: ReactNode
 }
 
-export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEndret }: FunnoversiktProps) {
+export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEndret, versjonsvelger }: FunnoversiktProps) {
   const [funn, setFunn] = useState<Funn[]>([])
   const [temaerPerFunn, setTemaerPerFunn] = useState<Map<string, TemaKort[]>>(new Map())
   const [deltakerAntallPerFunn, setDeltakerAntallPerFunn] = useState<Map<string, number>>(new Map())
@@ -79,11 +82,16 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
   async function foresla() {
     if (foreslar) return
     settFremdrift('funn', { fase: 'laster-skrivemodell', andel: null })
+    const signal = startKjoring('funn')
     try {
-      const r = await foreslaFunn(prosjektId, (f) => settFremdrift('funn', f))
+      const r = await foreslaFunn(prosjektId, (f) => settFremdrift('funn', f), signal)
       onEndret()
       visVarsel({ tittel: t.funn.foreslaFerdigTittel, tekst: t.funn.foreslaFerdigTekst(r.antall) })
     } catch (e) {
+      if (e instanceof Avbrutt) {
+        visVarsel({ tittel: t.forslagFremdrift.avbruttTittel, tekst: t.forslagFremdrift.avbruttTekst })
+        return
+      }
       const forklaring = e instanceof IngenTemaerForFunn ? t.funn.foreslaIngenTemaer : e instanceof IngenSitater ? t.funn.foreslaIngenSitater : e instanceof IngenUtkast ? t.funn.foreslaIngenUtkast : e instanceof IngenGpu ? t.funn.foreslaIngenGpu : null
       if (!forklaring) console.error('Foreslå funn feilet:', e)
       visVarsel({ tittel: forklaring ? t.temaforslag.ingenForslagTittel : t.funn.foreslaFeil, tekst: forklaring ?? `${t.funn.foreslaFeilHjelp} (${feilDetalj(e)})`, feil: !forklaring })
@@ -116,20 +124,34 @@ export function Funnoversikt({ prosjektId, versjon, onRediger, onNyttFunn, onEnd
 
   return (
     <div className="funnoversikt">
-      <div className="funnoversikt__header">
-        <h3>{t.funn.oversiktTittel}</h3>
-        <div className="funnoversikt__knapper">
+      {/* Toppen som under «Data og koding»: tittel og forklaring til venstre, knappene til høyre, og valget av versjon som en filterlinje under. */}
+      <div className="intervjuliste__topp">
+        <div>
+          <Heading level={2} data-size="md">
+            {t.funn.oversiktTittel}
+          </Heading>
+          <Paragraph data-size="sm">{t.funn.versjonHjelp}</Paragraph>
+        </div>
+        <div className="intervjuliste__topphandlinger">
           <Tooltip content={t.funn.foreslaFunnHjelp}>
             <Button type="button" variant="secondary" data-color="brand2" aria-busy={foreslar ? true : undefined} disabled={Boolean(foreslar)} onClick={startForesla}>
               {foreslar ? <Spinner aria-hidden="true" /> : <SparklesIcon aria-hidden="true" />}
               {foreslar ? fremdriftTekst(foreslar, 'funn') : t.funn.foreslaFunn}
             </Button>
           </Tooltip>
+          {foreslar && foreslar.fase !== 'lagrer' && (
+            <Tooltip content={t.forslagFremdrift.avbryt}>
+              <Button type="button" icon variant="secondary" data-color="brand2" aria-label={t.forslagFremdrift.avbryt} onClick={() => avbrytForslag('funn')}>
+                <XMarkIcon aria-hidden="true" />
+              </Button>
+            </Tooltip>
+          )}
           <Button type="button" variant="primary" onClick={onNyttFunn}>
             <PlusIcon aria-hidden="true" /> {t.funn.nyttFunn}
           </Button>
         </div>
       </div>
+      {versjonsvelger}
       <div className="funnoversikt__gruppering" role="group" aria-label={t.funn.gruppertPa}>
         <span>{t.funn.gruppertPa}</span>
         <ToggleGroup value={gruppering} onChange={(v) => setGruppering(v as Gruppering)} data-size="sm" aria-label={t.funn.gruppertPa}>

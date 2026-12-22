@@ -4,7 +4,7 @@
 // slik at man kan prøve ulike måter å gruppere på uten å miste den forrige.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Field, Label, Paragraph, Select, Spinner, Textfield, Tooltip } from '@digdir/designsystemet-react'
-import { PlusIcon, PencilIcon, TrashIcon, SparklesIcon } from '@navikt/aksel-icons'
+import { PlusIcon, PencilIcon, TrashIcon, SparklesIcon, XMarkIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 import { Angrevarsel } from '../components/Angrevarsel'
 import { RedigerNavn } from '../components/RedigerNavn'
@@ -15,7 +15,8 @@ import type { Analyse } from '../domain/types'
 import { visVarsel } from '../components/varsler'
 import { foreslaTemaer, ForFaaKoder, IngenTemaer, unikt } from '../tema-forslag/foresla'
 import { hentFunn } from '../data/funn-repo'
-import { settFerdigAnalyse, settFremdrift, useFerdigAnalyse, useFremdrift } from '../tema-forslag/forslag-status'
+import { Avbrutt } from '../tema-forslag/embedding-klient'
+import { avbrytForslag, settFerdigAnalyse, settFremdrift, startKjoring, useFerdigAnalyse, useFremdrift } from '../tema-forslag/forslag-status'
 import { feilDetalj } from '../tema-forslag/feil-tekst'
 import { fremdriftTekst } from '../tema-forslag/fremdrift-tekst'
 import { FORESLA_TEMAER, type ForeslaTemaerDetalj } from '../tema-forslag/hendelser'
@@ -118,12 +119,17 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
   async function foresla(kodeIder?: string[]) {
     if (foreslar) return
     settFremdrift('temaer', { fase: 'laster-modell', andel: null })
+    const signal = startKjoring('temaer')
     try {
-      const r = await foreslaTemaer(prosjektId, unikt(t.temaforslag.standardNavn, analyser.map((a) => a.navn)), t.temaforslag.versjonBeskrivelse, (f) => settFremdrift('temaer', f), kodeIder)
+      const r = await foreslaTemaer(prosjektId, unikt(t.temaforslag.standardNavn, analyser.map((a) => a.navn)), t.temaforslag.versjonBeskrivelse, (f) => settFremdrift('temaer', f), kodeIder, signal)
       // Versjonen åpnes av Analyse (også når man var i en annen fane da forslaget ble ferdig).
       settFerdigAnalyse({ prosjektId, analyseId: r.analyseId })
       visVarsel({ tittel: t.temaforslag.ferdigTittel, tekst: t.temaforslag.ferdigTekst(r.navn, r.antallTemaer, r.antallUtenTema) + (r.navnFraModell ? '' : ` ${t.temaforslag.navnFraKoder}${r.navnFeil ? ` (${r.navnFeil})` : ''}`) })
     } catch (e) {
+      if (e instanceof Avbrutt) {
+        visVarsel({ tittel: t.forslagFremdrift.avbruttTittel, tekst: t.forslagFremdrift.avbruttTekst })
+        return
+      }
       const forventet = e instanceof ForFaaKoder || e instanceof IngenTemaer
       if (!forventet) console.error('Foreslå temaer feilet:', e)
       const tekst = e instanceof ForFaaKoder ? t.temaforslag.forFaaKoder : e instanceof IngenTemaer ? t.temaforslag.ingenTemaer : `${t.temaforslag.feilHjelp} (${feilDetalj(e)})`
@@ -199,6 +205,13 @@ export function Analysefaner({ prosjektId, innhold }: Props) {
                 {foreslar ? fremdriftTekst(foreslar, 'temaer') : t.temaforslag.knapp}
               </Button>
             </Tooltip>
+            {foreslar && foreslar.fase !== 'lagrer' && (
+              <Tooltip content={t.forslagFremdrift.avbryt}>
+                <Button type="button" icon variant="secondary" data-color="brand2" aria-label={t.forslagFremdrift.avbryt} onClick={() => avbrytForslag('temaer')}>
+                  <XMarkIcon aria-hidden="true" />
+                </Button>
+              </Tooltip>
+            )}
             <Button
               type="button"
               variant="secondary"

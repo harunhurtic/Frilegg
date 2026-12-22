@@ -45,3 +45,18 @@ export function useFerdigAnalyse(): { prosjektId: string; analyseId: string } | 
 export function hentFremdrift(slag: Forslagsslag): Fremdrift | null {
   return tilstand[slag]
 }
+
+// Hvert forslag kan avbrytes mens det jobber (knappen ved siden av fremdriften).
+const kontrollere: Partial<Record<Forslagsslag, AbortController>> = {}
+
+/** Starter et nytt forslag og gir signalet som avbryter det. */
+export function startKjoring(slag: Forslagsslag): AbortSignal {
+  kontrollere[slag]?.abort()
+  const k = new AbortController()
+  kontrollere[slag] = k
+  return k.signal
+}
+
+export function avbrytForslag(slag: Forslagsslag): void {
+  kontrollere[slag]?.abort()
+}

@@ -772,8 +772,9 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
                 <TaggVelger tagger={tagger} forslag={taggForslag} onSett={(navn, verdi) => void settTagg(navn, verdi)} />
               </div>
               {demografiOverflyt && (
-                <Button type="button" icon variant="tertiary" data-size="sm" aria-expanded aria-label={t.tagger.skjulDemografi} title={t.tagger.skjulDemografi} onClick={() => settDemografiSkjult(true)}>
+                <Button type="button" variant="tertiary" data-size="sm" aria-expanded onClick={() => settDemografiSkjult(true)}>
                   <ChevronUpIcon aria-hidden="true" />
+                  {t.tagger.skjulDemografi}
                 </Button>
               )}
             </>

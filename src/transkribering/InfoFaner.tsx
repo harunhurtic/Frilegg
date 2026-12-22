@@ -1,6 +1,7 @@
 // Fanene «Om Frilegg» og «Lisenser» i Info-dialogen.
+import { useState } from 'react'
 import { Button, Heading, Link, Paragraph } from '@digdir/designsystemet-react'
-import { PadlockLockedIcon } from '@navikt/aksel-icons'
+import { ChevronDownIcon, ChevronUpIcon, PadlockLockedIcon } from '@navikt/aksel-icons'
 import { t } from '../i18n'
 
 import designsystemetLisens from '../../node_modules/@digdir/designsystemet-react/LICENSE?raw'
@@ -106,6 +107,20 @@ export function OnboardingFane({ onVisIntro }: { onVisIntro?: () => void }) {
   )
 }
 
+/** Lisensteksten bak en knapp som viser og skjuler den, som «Vis alle sitater» ellers i appen. */
+function Lisenstekst({ tekst }: { tekst: string }) {
+  const [apen, setApen] = useState(false)
+  return (
+    <div className="info__lisenstekst">
+      <Button type="button" variant="tertiary" data-size="sm" aria-expanded={apen} onClick={() => setApen((v) => !v)}>
+        {apen ? <ChevronUpIcon aria-hidden="true" /> : <ChevronDownIcon aria-hidden="true" />}
+        {apen ? t.info.skjulLisenstekst : t.info.visLisenstekst}
+      </Button>
+      {apen && <pre>{tekst}</pre>}
+    </div>
+  )
+}
+
 export function LisensFane() {
   return (
     <>
@@ -119,10 +134,7 @@ export function LisensFane() {
             </strong>
             <span>{b.lisens} · {b.eier}</span>
             {b.tekst ? (
-              <details className="info__lisenstekst">
-                <summary>{t.info.visLisenstekst}</summary>
-                <pre>{b.tekst.trim()}</pre>
-              </details>
+              <Lisenstekst tekst={b.tekst.trim()} />
             ) : (
               <span>
                 {b.merknad ?? t.info.lisensIkkeIPakken}{' '}

@@ -3,7 +3,7 @@
 import { hentKommandoBehandler } from '../core/commands'
 import { hentKoder } from '../data/kode-repo'
 import { hentSegmenterForProsjekt } from '../data/segment-repo'
-import { beregnVektorer, type Fremdrift } from './embedding-klient'
+import { Avbrutt, beregnVektorer, type Fremdrift } from './embedding-klient'
 import { lagForslag, tekstForKode, vektorerForKoder, type KodeMedUtdrag, type Temaforslag } from './forslag'
 import { byggForeslaTemaerKommando } from './forslag-kommando'
 import { feilDetalj } from './feil-tekst'
@@ -34,17 +34,18 @@ export function unikt(navn: string, eksisterende: string[]): string {
 }
 
 /** Hvis `kodeIder` er oppgitt, foreslås temaer bare ut fra de kodene (f.eks. kodene i temaene som er valgt på lerretet). */
-export async function foreslaTemaer(prosjektId: string, navn: string, beskrivelse: string, onFremdrift: (f: Fremdrift) => void, kodeIder?: string[]): Promise<ForslagResultat> {
+export async function foreslaTemaer(prosjektId: string, navn: string, beskrivelse: string, onFremdrift: (f: Fremdrift) => void, kodeIder?: string[], signal?: AbortSignal): Promise<ForslagResultat> {
   const [alleKoder, segmenter] = await Promise.all([hentKoder(prosjektId), hentSegmenterForProsjekt(prosjektId)])
   const koder = kodeIder ? alleKoder.filter((k) => kodeIder.includes(k.id)) : alleKoder
   if (koder.length < 4) throw new ForFaaKoder()
   const utdrag = new Map<string, string[]>()
   for (const s of segmenter) for (const kode of s.koder) utdrag.set(kode.id, [...(utdrag.get(kode.id) ?? []), s.tekstutdrag])
   const grunnlag: KodeMedUtdrag[] = koder.map((kode) => ({ kode, utdrag: utdrag.get(kode.id) ?? [] }))
-  const tekstVektorer = await beregnVektorer(grunnlag.flatMap(tekstForKode), onFremdrift)
+  const tekstVektorer = await beregnVektorer(grunnlag.flatMap(tekstForKode), onFremdrift, signal)
   const forslag = lagForslag(koder, vektorerForKoder(grunnlag, tekstVektorer))
   if (forslag.temaer.length === 0) throw new IngenTemaer()
-  const navnResultat = await gaTemaeneNavn(forslag, grunnlag, onFremdrift)
+  const navnResultat = await gaTemaeneNavn(forslag, grunnlag, onFremdrift, signal)
+  if (signal?.aborted) throw new Avbrutt()
   onFremdrift({ fase: 'lagrer', andel: null })
   const { kommando, analyseId } = byggForeslaTemaerKommando(prosjektId, navn, beskrivelse, forslag)
   await hentKommandoBehandler().utfor(kommando)
@@ -55,7 +56,7 @@ export async function foreslaTemaer(prosjektId: string, navn: string, beskrivels
  * Språkmodellen leser kodene i hver gruppe (navn og et utdrag) og finner et navn på temaet; det kan være nytt og ligne på kodenavnene eller ikke.
  * Lykkes det ikke (modellen kan ikke lastes ned, eller svaret er ikke et navn), beholder temaet navnet etter koden i midten.
  */
-async function gaTemaeneNavn(forslag: Temaforslag, grunnlag: KodeMedUtdrag[], onFremdrift: (f: Fremdrift) => void): Promise<{ alle: boolean; feil?: string }> {
+async function gaTemaeneNavn(forslag: Temaforslag, grunnlag: KodeMedUtdrag[], onFremdrift: (f: Fremdrift) => void, signal?: AbortSignal): Promise<{ alle: boolean; feil?: string }> {
   const perId = new Map(grunnlag.map((g) => [g.kode.id, g]))
   const oppgaver = forslag.temaer.map((tema) => {
     const rekke = [tema.sentralKodeId, ...tema.kodeIder.filter((id) => id !== tema.sentralKodeId)]
@@ -63,7 +64,7 @@ async function gaTemaeneNavn(forslag: Temaforslag, grunnlag: KodeMedUtdrag[], on
   })
   let alleNavn = true
   try {
-    const svar = await skrivSvar(oppgaver, onFremdrift)
+    const svar = await skrivSvar(oppgaver, onFremdrift, signal)
     const brukt = new Set<string>()
     forslag.temaer.forEach((tema, i) => {
       const navn = tolkTemanavn(svar[i] ?? '')
@@ -76,6 +77,7 @@ async function gaTemaeneNavn(forslag: Temaforslag, grunnlag: KodeMedUtdrag[], on
       brukt.add(tema.navn.toLowerCase())
     }
   } catch (e) {
+    if (e instanceof Avbrutt) throw e
     console.warn('Språkmodellen kunne ikke skrive temanavn:', e)
     return { alle: false, feil: feilDetalj(e) }
   }

@@ -156,6 +156,14 @@ function utdragSvg(utdrag: LerretUtdrag[], antall: number, x: number, y: number,
   return { svg, hoyde: Math.max(0, dy - 8) }
 }
 
+/** Rammen sier statusen, som på lerretet: korte streker (initielt), lange streker (under revisjon), hel (endelig og forkastet). */
+const RAMMEMONSTER: Record<string, string> = {
+  initielt: ' stroke-dasharray="5 5"',
+  under_revisjon: ' stroke-dasharray="16 5"',
+  endelig: '',
+  forkastet: '',
+}
+
 function temakort(tema: Tema, data: LerretData, overordnet: Tema | undefined, valg: LerretValg): Tegning {
   const x = tema.posisjonX
   const y = tema.posisjonY
@@ -234,8 +242,10 @@ function temakort(tema: Tema, data: LerretData, overordnet: Tema | undefined, va
   }
   const h = dy + 18
   // Hvit bunn under, så linjene til undertemaene ikke skinner gjennom kortet.
-  const kort = `<rect x="${x}" y="${y}" width="${TEMA_BREDDE}" height="${h}" rx="12" fill="#ffffff"/><rect x="${x}" y="${y}" width="${TEMA_BREDDE}" height="${h}" rx="12" fill="${tema.farge ? `${farge}14` : '#e9f3f1'}" stroke="${farge}" stroke-width="2"/>`
-  return { svg: kort + svg, x, y, b: TEMA_BREDDE, h }
+  const kort = `<rect x="${x}" y="${y}" width="${TEMA_BREDDE}" height="${h}" rx="12" fill="#ffffff"/><rect x="${x}" y="${y}" width="${TEMA_BREDDE}" height="${h}" rx="12" fill="${tema.farge ? `${farge}14` : '#e9f3f1'}" stroke="${farge}" stroke-width="2"${RAMMEMONSTER[tema.status]}/>`
+  // Forkastede temaer er nedtonet (og grå), som på lerretet.
+  const innhold = kort + svg
+  return { svg: tema.status === 'forkastet' ? `<g opacity="0.5" style="filter: grayscale(1)">${innhold}</g>` : innhold, x, y, b: TEMA_BREDDE, h }
 }
 
 function kodekort(kode: Kode, data: LerretData, x: number, y: number, valg: LerretValg): Tegning {

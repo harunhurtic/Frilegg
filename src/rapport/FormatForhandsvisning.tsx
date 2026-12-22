@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Paragraph, Tabs } from '@digdir/designsystemet-react'
 import { t } from '../i18n'
 import { RapportForhandsvisning } from './RapportForhandsvisning'
+import { PdfForhandsvisning } from './PdfForhandsvisning'
 import { hentLerretData, hentXlsxArk, type Format } from './format'
 import { byggLysbilder } from '../eksport/pptx-eksport'
 import { genererRapportHtml, genererRapportMarkdown } from '../eksport/md-html-eksport'
@@ -95,7 +96,17 @@ export function FormatForhandsvisning({ format, innhold, prosjektId, kartMedSita
   const markdown = useMemo(() => (format === 'markdown' ? genererRapportMarkdown(innhold) : ''), [format, innhold])
   const lysbilder = useMemo(() => (format === 'pptx' ? byggLysbilder(innhold) : []), [format, innhold])
 
-  if (format === 'pdf') return <RapportForhandsvisning innhold={innhold} />
+  if (format === 'pdf') {
+    return (
+      <>
+        <PdfForhandsvisning innhold={innhold} />
+        {/* Tekstversjonen av det samme innholdet: ligger utenfor skjermen, men leses opp av skjermlesere. */}
+        <div className="rapport__tekstversjon">
+          <RapportForhandsvisning innhold={innhold} />
+        </div>
+      </>
+    )
+  }
   if (format === 'html') return <iframe className="forhandsvis__ramme" title={t.rapport.nettsideForhandsvisning} sandbox="" srcDoc={html} />
   if (format === 'markdown') return <pre className="forhandsvis__kode" tabIndex={0} aria-label={t.rapport.markdownForhandsvisning}>{markdown}</pre>
   if (format === 'xlsx') return <Regneark prosjektId={prosjektId} />

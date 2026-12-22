@@ -4,17 +4,27 @@
 import { useState } from 'react'
 import { KodeMerke } from '../../components/KodeMerke'
 import { Button, Tag } from '@digdir/designsystemet-react'
-import { XMarkIcon, HexagonGridIcon, ChevronDownIcon, ChevronUpIcon } from '@navikt/aksel-icons'
+import { XMarkIcon, HexagonGridIcon, ChevronDownIcon, ChevronUpIcon, CircleIcon, PencilWritingIcon, CheckmarkCircleIcon, XMarkOctagonIcon } from '@navikt/aksel-icons'
 import { t } from '../../i18n'
 import { VisIkon } from '../../components/ikonvalg'
 import { RedigerNavn } from '../../components/RedigerNavn'
-import { formaterSitatReferanse } from '../kart-modell'
 import type { SitatMedKontekst } from '../../data/sitat-repo'
 import type { SegmentMedKontekst } from '../../data/segment-repo'
 import { UtdragListe } from './UtdragListe'
 import { medDeltakerInfo } from '../../domain/tagger'
 
-import type { Kode, Tema } from '../../domain/types'
+import type { Kode, Tema, TemaStatus } from '../../domain/types'
+
+/** Ikon per status (det samme sier rammen rundt kortet: stiplet, lange streker, hel, hel og nedtonet). */
+const STATUSIKON: Record<TemaStatus, typeof CircleIcon> = {
+  initielt: CircleIcon,
+  under_revisjon: PencilWritingIcon,
+  endelig: CheckmarkCircleIcon,
+  forkastet: XMarkOctagonIcon,
+}
+
+/** Så mange koder vises før «Vis alle N koder». */
+const KODER_FORST = 6
 
 interface Props {
   tema: Tema
@@ -33,11 +43,18 @@ interface Props {
 
 export function TemaNode({ tema, overordnet, koder, antallUtdrag, antallNotater, sitater, utdrag, redigerNavn, dropMal, onNyttNavn, onAvbrytNavn, onFjernKode }: Props) {
   const [visSitater, setVisSitater] = useState(false)
+  const [alleKoder, setAlleKoder] = useState(false)
+  const synligeKoder = alleKoder ? koder : koder.slice(0, KODER_FORST)
+  const StatusIkon = STATUSIKON[tema.status]
   // Kortet viser de fremhevede sitatene (de som er valgt ut til rapporten).
   const fremhevede = sitater.filter((s) => s.stjernemerket)
 
   return (
-    <div className={`temanode${dropMal ? ' temanode--dropmal' : ''}${tema.farge ? ' temanode--farge' : ''}`} style={tema.farge ? { ['--temafarge' as string]: tema.farge } : undefined}>
+    <div className={`temanode temanode--status-${tema.status}${dropMal ? ' temanode--dropmal' : ''}${tema.farge ? ' temanode--farge' : ''}`} style={tema.farge ? { ['--temafarge' as string]: tema.farge } : undefined}>
+      {/* Rammen sier statusen: stiplet (initielt), lange streker (under revisjon), hel (endelig); forkastet er hel og nedtonet. */}
+      <svg className="temanode__ramme" aria-hidden="true" focusable="false">
+        <rect width="100%" height="100%" rx="12" ry="12" fill="none" strokeWidth="4" className="temanode__ramme-linje" />
+      </svg>
       <div className="temanode__topp">
         <span className="temanode__ikon" aria-hidden="true">
           <VisIkon ikon={tema.ikon} reserve={<HexagonGridIcon aria-hidden="true" />} />
@@ -49,6 +66,7 @@ export function TemaNode({ tema, overordnet, koder, antallUtdrag, antallNotater,
         )}
         {!redigerNavn && (
           <Tag data-size="sm" data-color="info" className="temanode__status">
+            <StatusIkon aria-hidden="true" />
             {t.koding.temaStatus[tema.status]}
           </Tag>
         )}
@@ -57,7 +75,7 @@ export function TemaNode({ tema, overordnet, koder, antallUtdrag, antallNotater,
 
       <ul className="temanode__koder" aria-label={t.kart.koderITema}>
         {koder.length === 0 && <li className="temanode__tom">{t.lerret.temaKort.ingenKoder}</li>}
-        {koder.map((kode) => (
+        {synligeKoder.map((kode) => (
           <li key={kode.id} className="temanode__kode" style={{ ['--kodefarge' as string]: kode.farge }}>
             <KodeMerke farge={kode.farge} ikon={kode.ikon} />
             {kode.navn}
@@ -67,6 +85,12 @@ export function TemaNode({ tema, overordnet, koder, antallUtdrag, antallNotater,
           </li>
         ))}
       </ul>
+      {koder.length > KODER_FORST && (
+        <Button type="button" variant="tertiary" data-size="sm" data-ikke-dra aria-expanded={alleKoder} onClick={() => setAlleKoder((v) => !v)}>
+          {alleKoder ? <ChevronUpIcon aria-hidden="true" /> : <ChevronDownIcon aria-hidden="true" />}
+          {alleKoder ? t.lerret.skjulUtdrag : t.lerret.temaKort.visAlleKoder(koder.length)}
+        </Button>
+      )}
 
       <div className="temanode__meta">
         <Tag data-size="sm" data-color="neutral">
@@ -97,7 +121,7 @@ export function TemaNode({ tema, overordnet, koder, antallUtdrag, antallNotater,
               {fremhevede.map((s) => (
                 <li key={s.id}>
                   <blockquote>«{s.renskeTekst || s.tekst}»</blockquote>
-                  <cite>{medDeltakerInfo(formaterSitatReferanse(s.taler, s.startSekund, s.harTid), s.gruppe, s.tagger)}</cite>
+                  <cite>{medDeltakerInfo(s.deltakerKode || s.taler, s.gruppe, s.tagger)}</cite>
                 </li>
               ))}
             </ul>

@@ -2890,6 +2890,28 @@
   /* Plass til to linjer, så knappen under står på samme sted uansett hvor lang forklaringen er. */
   min-height: 2lh;
 }
+.rapport__tekstversjon {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 720px;
+}
+.pdfforhandsvisning {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pdfforhandsvisning__ramme {
+  width: 100%;
+  height: 75vh;
+  border: 1px solid var(--border);
+  border-radius: var(--ds-border-radius-md, 8px);
+  background: #fff;
+}
+.pdfforhandsvisning__lenke {
+  align-self: flex-end;
+  font-size: 14px;
+}
 .rapportside__nedlasting {
   /* Valget (for kartet) til venstre og «Last ned» til høyre; knappen står øverst i raden, så den ligger likt for alle formater. */
   display: flex;
@@ -4535,7 +4557,9 @@ html[data-color-scheme='dark'] select.ds-input:open {
 }
 .rapportstudie__lagret {
   font-size: 13px;
-  color: #1a7f37;
+  font-weight: 600;
+  /* Egen grønn tekstfarge fra fargetemaet (god kontrast både i lys og mørk drakt). */
+  color: var(--ds-color-success-text-default, var(--text-h));
 }
 
 /* Under gjennomgangen vises temaets detaljpanel bare i steget om detaljer. */
@@ -4912,8 +4936,13 @@ html[data-color-scheme='dark'] select.ds-input:open {
   margin-inline-start: -15px;
 }
 
-.info__lisenstekst > summary {
-  cursor: pointer;
+.info__lisenstekst {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.info__lisenstekst > button {
+  align-self: flex-start;
 }
 
 /* «Åpne fra mappe» og «Importer prosjekt» står på samme linje; under hverandre på nettbrett og mobil. */

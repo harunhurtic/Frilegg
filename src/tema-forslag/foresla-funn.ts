@@ -58,7 +58,7 @@ interface Omgang {
   sitatIder: string[]
 }
 
-export async function foreslaFunn(prosjektId: string, onFremdrift: (f: Fremdrift) => void): Promise<FunnforslagResultat> {
+export async function foreslaFunn(prosjektId: string, onFremdrift: (f: Fremdrift) => void, signal?: AbortSignal): Promise<FunnforslagResultat> {
   const temaer = await hentTemaer(prosjektId)
   if (temaer.length === 0) throw new IngenTemaerForFunn()
   // Funn som finnes fra før (skrevet for hånd eller foreslått tidligere) røres ikke; de nevnes bare for modellen, så den foreslår noe annet.
@@ -123,6 +123,7 @@ export async function foreslaFunn(prosjektId: string, onFremdrift: (f: Fremdrift
     const svar = await skrivSvar(
       grunnlag.map((g) => oppgaveFunn(g.tema.navn, g.omganger[omgang].tekster, [...(titlerPerTema.get(g.tema.id) ?? []), ...(nyeTitlerPerTema.get(g.tema.id) ?? [])])),
       (f) => onFremdrift(f.fase === 'skriver' && f.nr && f.av ? { ...f, nr: f.nr + omgang * grunnlag.length, av: grunnlag.length * OMGANGER } : f),
+      signal,
     )
     grunnlag.forEach((g, i) => {
       const utkast = tolkFunn(svar[i] ?? '')

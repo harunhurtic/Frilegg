@@ -132,6 +132,7 @@
 }
 
 .temanode {
+  position: relative;
   width: 290px;
   box-sizing: border-box;
   padding: var(--ds-size-4, 16px);
@@ -139,13 +140,45 @@
   flex-direction: column;
   gap: var(--ds-size-3, 12px);
   background: var(--ds-color-accent-surface-default);
-  border: 2px solid var(--ds-color-accent-border-default);
+ /* Selve rammen tegnes av .temanode__ramme (så streken kan ha ulik mønster per status); kanten er bare plass til den. */
+  border: 2px solid transparent;
   border-radius: var(--ds-border-radius-lg, 12px);
   box-shadow: var(--ds-shadow-sm);
 }
+.temanode__ramme {
+  position: absolute;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ds-color-accent-border-default);
+}
+.temanode__ramme-linje {
+  stroke: currentColor;
+}
+/* Initielt: korte streker. Under revisjon: lengre streker med kortere mellomrom. Endelig: hel. Forkastet: hel, nedtonet og uskarp, med ikon i statusmerket. */
+.temanode--status-initielt .temanode__ramme-linje {
+  stroke-dasharray: 5 5;
+}
+.temanode--status-under_revisjon .temanode__ramme-linje {
+  stroke-dasharray: 16 5;
+}
+.temanode--status-forkastet {
+  opacity: 0.6;
+  filter: grayscale(1) blur(0.35px);
+}
+.temanode__status svg {
+  width: 1em;
+  height: 1em;
+  margin-right: 3px;
+  vertical-align: -0.12em;
+}
+.temanode--dropmal .temanode__ramme-linje {
+  stroke-dasharray: 6 4;
+}
 .temanode--dropmal {
   background: var(--ds-color-accent-surface-tinted);
-  border-style: dashed;
   box-shadow:
     0 0 0 4px color-mix(in srgb, var(--ds-color-accent-base-default) 30%, transparent),
     var(--ds-shadow-md);
@@ -706,8 +739,10 @@
 }
 
 /* Egen farge på et tema: ramme, ikon og dropp-markering følger fargen. */
+.temanode--farge .temanode__ramme {
+  color: var(--temafarge);
+}
 .temanode--farge {
-  border-color: var(--temafarge);
   background: color-mix(in srgb, var(--temafarge) 8%, var(--ds-color-neutral-background-default));
 }
 .temanode--farge .temanode__ikon {

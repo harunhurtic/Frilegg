@@ -23,6 +23,22 @@ export interface Oppforing {
   side: number
 }
 
+/** Logoen (de tolv avrundede firkantene i logoens tre farger), tegnet som flater så den blir skarp i PDF-en. `hoyde` er i mm. */
+const LOGOFIRKANTER: { x: number; y: number; farge: [number, number, number] }[] = [
+  ...[[0, 0], [74.4546, 0], [0, 74.4545], [74.4546, 74.4545]].map(([x, y]) => ({ x, y, farge: [87, 56, 116] as [number, number, number] })),
+  ...[[63.8182, 148.909], [21.2727, 223.364]].map(([x, y]) => ({ x, y, farge: [11, 98, 89] as [number, number, number] })),
+  ...[[191.273, 0], [265.727, 0], [191.273, 74.4545], [265.727, 74.4545]].map(([x, y]) => ({ x, y, farge: [34, 69, 121] as [number, number, number] })),
+  ...[[255.091, 148.909], [212.545, 223.364]].map(([x, y]) => ({ x, y, farge: [11, 98, 89] as [number, number, number] })),
+]
+
+function tegnLogo(doc: jsPDF, x: number, y: number, hoyde: number): void {
+  const skala = hoyde / 288
+  for (const f of LOGOFIRKANTER) {
+    doc.setFillColor(...f.farge)
+    doc.roundedRect(x + f.x * skala, y + f.y * skala, 63.8182 * skala, 63.8182 * skala, 10.6364 * skala, 10.6364 * skala, 'F')
+  }
+}
+
 class Skriver {
   doc: jsPDF
   y = MARG
@@ -198,6 +214,8 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
   const s = new Skriver(doc)
 
   // Forside
+  // Logoen over tittelen.
+  tegnLogo(doc, MARG, 48, 26)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(28)
   doc.setTextColor(...MORK)
