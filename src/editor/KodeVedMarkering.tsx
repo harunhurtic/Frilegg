@@ -100,7 +100,7 @@ export function KodeVedMarkering({ markering, mobil, koder, topKoder, onKod, onO
         <div className="kodemarkering__koder">
           {topKoder.slice(0, 6).map((k) => (
             <Button key={k.id} type="button" variant="secondary" data-size="sm" onClick={() => onKod([k.id])}>
-              <KodeMerke farge={k.farge} ikon={k.ikon} />
+              <KodeMerke farge={k.farge} />
               {k.navn}
             </Button>
           ))}

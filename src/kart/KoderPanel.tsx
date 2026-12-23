@@ -30,7 +30,7 @@ export function KoderPanel({ koder, temaer, forekomster, onFinn }: Props) {
           return (
             <li key={k.id}>
               <button type="button" className="koderpanel__rad" onClick={() => onFinn(k)} title={t.lerret.koderPanel.finnPaaLerret}>
-                <KodeMerke farge={k.farge} ikon={k.ikon} />
+                <KodeMerke farge={k.farge} />
                 <span className="koderpanel__tekst">
                   <span className="koderpanel__navn">{k.navn}</span>
                   <Tag data-size="sm" data-color={tema ? 'info' : 'neutral'}>

@@ -2316,16 +2316,6 @@
   outline: 3px solid var(--ds-color-focus-outer, #0a4);
   outline-offset: 2px;
 }
-.kodeskjema__mer summary {
-  cursor: pointer;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-.kodeskjema__mer-innhold {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 .nytttema {
   display: flex;
   flex-direction: column;

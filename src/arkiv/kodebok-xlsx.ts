@@ -9,8 +9,8 @@ export function genererKodebokXlsx(koder: Kode[], temaer: Tema[]): Blob {
     {
       navn: 'Kodebok',
       rader: [
-        ['Navn', 'Beskrivelse', 'Inklusjonskriterier', 'Eksklusjonskriterier', 'Eksempel', 'Tema'],
-        ...koder.map((k) => [k.navn, k.definisjon, k.inklusjonskriterier, k.eksklusjonskriterier, k.eksempel, k.temaId ? (temaNavnPerId.get(k.temaId) ?? '') : '']),
+        ['Navn', 'Beskrivelse', 'Tema'],
+        ...koder.map((k) => [k.navn, k.definisjon, k.temaId ? (temaNavnPerId.get(k.temaId) ?? '') : '']),
       ],
     },
     {

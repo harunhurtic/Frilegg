@@ -19,7 +19,7 @@ export function KodeNode({ kode, antallUtdrag, utdrag, onGjorTilTema }: Props) {
   return (
     <div className="kodenode" style={{ ['--kodefarge' as string]: kode.farge }}>
       <div className="kodenode__topp">
-        <KodeMerke farge={kode.farge} ikon={kode.ikon} stor />
+        <KodeMerke farge={kode.farge} stor />
         <strong className="kodenode__navn">{kode.navn}</strong>
       </div>
       {kode.eksempel && <p className="kodenode__eksempel">«{kode.eksempel}»</p>}

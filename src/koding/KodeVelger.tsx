@@ -75,7 +75,7 @@ export function KodeVelger({ koder, topKoder, valgte, onToggle, onOpprettOgVelg,
                 aria-pressed={valgte.has(k.id)}
               >
                 {hurtigtall !== -1 && <span className="kodevelger__hurtigtall">{hurtigtall + 1}</span>}
-                <KodeMerke farge={k.farge} ikon={k.ikon} />
+                <KodeMerke farge={k.farge} />
                 {k.navn}
               </button>
             </li>

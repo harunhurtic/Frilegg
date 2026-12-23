@@ -117,14 +117,11 @@ function ikon(Komponent: IkonKomponent | typeof HexagonGridIcon, x: number, y: n
 }
 
 /** Kodens merke: avrundet firkant i kodens farge med # eller kodens eget ikon, som overalt i appen. */
-function kodemerke(x: number, y: number, farge: string, kodeIkon: string | null, stor = false): string {
+function kodemerke(x: number, y: number, farge: string, stor = false): string {
   const bokstorrelse = stor ? 26 : 20
   const ikonstorrelse = stor ? 18 : 14
-  let inni: string
-  const valgt = finnIkon(kodeIkon)
-  if (valgt) inni = ikon(valgt, x + (bokstorrelse - ikonstorrelse) / 2, y + (bokstorrelse - ikonstorrelse) / 2, ikonstorrelse, '#ffffff')
-  else if (kodeIkon) inni = `<text x="${x + bokstorrelse / 2}" y="${y + bokstorrelse / 2 + 5}" text-anchor="middle" font-family="${SKRIFT}" font-size="${ikonstorrelse}" fill="#ffffff">${escapeXml(kodeIkon)}</text>`
-  else inni = ikon(HashtagIcon, x + (bokstorrelse - ikonstorrelse) / 2, y + (bokstorrelse - ikonstorrelse) / 2, ikonstorrelse, '#ffffff')
+  // Koder har ikke eget ikon: alle har kodeikonet (#).
+  const inni = ikon(HashtagIcon, x + (bokstorrelse - ikonstorrelse) / 2, y + (bokstorrelse - ikonstorrelse) / 2, ikonstorrelse, '#ffffff')
   return `<rect x="${x}" y="${y}" width="${bokstorrelse}" height="${bokstorrelse}" rx="${(bokstorrelse * 0.22).toFixed(1)}" fill="${farge}"/>${inni}`
 }
 
@@ -206,7 +203,7 @@ function temakort(tema: Tema, data: LerretData, overordnet: Tema | undefined, va
         ky += 32 + 12
       }
       svg += `<rect x="${x + 18 + kx}" y="${y + ky}" width="${bb}" height="32" rx="16" fill="#ffffff" stroke="${KANT}"/>`
-      svg += kodemerke(x + 18 + kx + 6, y + ky + 6, k.farge, k.ikon)
+      svg += kodemerke(x + 18 + kx + 6, y + ky + 6, k.farge)
       svg += tekstLinjer([navn], x + 18 + kx + 34, y + ky + 20, 13, TEKST)
       kx += bb + 12
     }
@@ -257,7 +254,7 @@ function kodekort(kode: Kode, data: LerretData, x: number, y: number, valg: Lerr
   let svg = ''
   const navn = brytTekst(kode.navn, indre - 34, 16, true, 3)
   const toppHoyde = Math.max(26, navn.length * 22)
-  svg += kodemerke(venstre, y + pad + (toppHoyde - 26) / 2, kode.farge, kode.ikon, true)
+  svg += kodemerke(venstre, y + pad + (toppHoyde - 26) / 2, kode.farge, true)
   svg += tekstLinjer(navn, venstre + 34, y + pad + 17 + (toppHoyde - navn.length * 22) / 2, 16, TEKST, { fet: true })
   let dy = pad + toppHoyde + 8
   if (kode.eksempel) {

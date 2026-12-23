@@ -1,19 +1,19 @@
-// Kodens merke: en avrundet firkant i kodens farge med kodeikonet (#), eller kodens eget ikon, inni. Brukes overalt der en kode vises,
+// Kodens merke: en avrundet firkant i kodens farge med kodeikonet (#) inni. Koder har ikke eget ikon. Brukes overalt der en kode vises,
 // så koder ser like ut i utsagn, på lerretet, i kodeboken og i listene. `KodeTagg` er merket med navnet ved siden av.
-import { KodeVisIkon } from './ikonvalg'
+import { KodeIcon } from '../lerret/ikoner'
 
-export function KodeMerke({ farge, ikon, stor = false }: { farge: string; ikon?: string | null; stor?: boolean }) {
+export function KodeMerke({ farge, stor = false }: { farge: string; stor?: boolean }) {
   return (
     <span className={`kodemerke${stor ? ' kodemerke--stor' : ''}`} style={{ background: farge }} aria-hidden="true">
-      <KodeVisIkon ikon={ikon} />
+      <KodeIcon aria-hidden="true" />
     </span>
   )
 }
 
-export function KodeTagg({ farge, ikon, navn }: { farge: string; ikon?: string | null; navn: string }) {
+export function KodeTagg({ farge, navn }: { farge: string; navn: string }) {
   return (
     <span className="kodetagg">
-      <KodeMerke farge={farge} ikon={ikon} />
+      <KodeMerke farge={farge} />
       {navn}
     </span>
   )

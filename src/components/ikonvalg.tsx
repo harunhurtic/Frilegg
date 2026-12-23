@@ -1,12 +1,6 @@
 import { createElement, useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { FARGENAVN, FARGEVALG, IKONVALG, finnIkon } from './ikonvalg-data'
-import { KodeIcon } from '../lerret/ikoner'
-
-/** Ikonet til en kode: det valgte ikonet, ellers kodeikonet (#) slik koder vises overalt. */
-export function KodeVisIkon({ ikon }: { ikon: string | null | undefined }) {
-  return <VisIkon ikon={ikon} reserve={<KodeIcon aria-hidden="true" />} />
-}
 
 /** Viser et valgt ikon (Aksel-ikon eller gammel tekst); `reserve` vises når ingenting er valgt. */
 export function VisIkon({ ikon, reserve }: { ikon: string | null | undefined; reserve: React.ReactNode }) {
@@ -67,17 +61,19 @@ function Fargehjul({ farge, egendefinert, onFarge, onLive }: { farge: string; eg
 
 interface Props {
   farge: string
-  ikon: string | null
+  ikon?: string | null
   onFarge: (farge: string) => void
   /** Løpende farge mens man drar i fargehjulet (til visning med en gang); `onFarge` kalles når valget er gjort. */
   onFargeLive?: (farge: string) => void
-  onIkon: (ikon: string | null) => void
+  onIkon?: (ikon: string | null) => void
   /** Unik gruppe, så flere velgere på samme side ikke deler radioknapper. */
   gruppe: string
+  /** Bare farge (koder har ikke eget ikon). */
+  utenIkon?: boolean
 }
 
 /** Fargeprøver og ikonrutenett som radiogrupper — begge kan velges med tastatur. */
-export function UtseendeValg({ farge, ikon, onFarge, onFargeLive, onIkon, gruppe }: Props) {
+export function UtseendeValg({ farge, ikon, onFarge, onFargeLive, onIkon, gruppe, utenIkon }: Props) {
   // Fargen er en av de faste, eller en egen farge valgt med fargehjulet.
   const egendefinert = Boolean(farge) && !FARGEVALG.includes(farge)
   return (
@@ -94,21 +90,23 @@ export function UtseendeValg({ farge, ikon, onFarge, onFargeLive, onIkon, gruppe
           <Fargehjul farge={farge} egendefinert={egendefinert} onFarge={onFarge} onLive={onFargeLive} />
         </div>
       </div>
+      {!utenIkon && (
       <div className="utseendevalg__gruppe" role="radiogroup" aria-label={t.utseende.ikon}>
         <span className="utseendevalg__tittel">{t.utseende.ikon}</span>
         <div className="utseendevalg__rad">
           <label className={`utseendevalg__ikon${!ikon ? ' utseendevalg__ikon--valgt' : ''}`} title={t.utseende.ingenIkon}>
-            <input type="radio" name={`${gruppe}-ikon`} value="" checked={!ikon} onChange={() => onIkon(null)} aria-label={t.utseende.ingenIkon} />
+            <input type="radio" name={`${gruppe}-ikon`} value="" checked={!ikon} onChange={() => onIkon?.(null)} aria-label={t.utseende.ingenIkon} />
             <span aria-hidden="true">–</span>
           </label>
           {IKONVALG.map((i) => (
             <label key={i.nokkel} className={`utseendevalg__ikon${ikon === i.nokkel ? ' utseendevalg__ikon--valgt' : ''}`} title={i.navn}>
-              <input type="radio" name={`${gruppe}-ikon`} value={i.nokkel} checked={ikon === i.nokkel} onChange={() => onIkon(i.nokkel)} aria-label={i.navn} />
+              <input type="radio" name={`${gruppe}-ikon`} value={i.nokkel} checked={ikon === i.nokkel} onChange={() => onIkon?.(i.nokkel)} aria-label={i.navn} />
               {createElement(i.ikon, { 'aria-hidden': true })}
             </label>
           ))}
         </div>
       </div>
+      )}
     </div>
   )
 }

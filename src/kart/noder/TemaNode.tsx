@@ -70,7 +70,7 @@ export function TemaNode({ tema, overordnet, koder, antallUtdrag, antallNotater,
         {koder.length === 0 && <li className="temanode__tom">{t.lerret.temaKort.ingenKoder}</li>}
         {synligeKoder.map((kode) => (
           <li key={kode.id} className="temanode__kode" style={{ ['--kodefarge' as string]: kode.farge }}>
-            <KodeMerke farge={kode.farge} ikon={kode.ikon} />
+            <KodeMerke farge={kode.farge} />
             {kode.navn}
             <button type="button" data-ikke-dra className="temanode__fjern" aria-label={t.lerret.handlinger.taUtAvTema(kode.navn)} onClick={() => onFjernKode(kode)}>
               <XMarkIcon aria-hidden="true" />

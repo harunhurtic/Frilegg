@@ -125,7 +125,7 @@ export function Kodebok({ prosjektId }: KodebokProps) {
                   >
                     {lukkede.has(kode.id) ? <ChevronDownIcon aria-hidden="true" /> : <ChevronUpIcon aria-hidden="true" />}
                   </button>
-                  <KodeMerke farge={kode.farge} ikon={kode.ikon} />
+                  <KodeMerke farge={kode.farge} />
                   <strong>{kode.navn}</strong>
                   <span className="kodekort__forekomster">
                     {t.koding.forekomster(forekomster.get(kode.id)?.totalt ?? 0)}
@@ -204,24 +204,7 @@ export function KodeSkjema({ input, setInput, onLagre, onAvbryt, utenKnapper }: 
         <Field.Description>{t.koding.definisjonHjelp}</Field.Description>
         <Textarea rows={2} value={input.definisjon} onChange={(e) => setInput({ ...input, definisjon: e.target.value })} />
       </Field>
-      <UtseendeValg gruppe="kode" farge={input.farge} ikon={input.ikon} onFarge={(farge) => setInput({ ...input, farge })} onFargeLive={(farge) => setInput({ ...input, farge })} onIkon={(ikon) => setInput({ ...input, ikon })} />
-      <details className="kodeskjema__mer">
-        <summary>{t.koding.flereFelt}</summary>
-        <div className="kodeskjema__mer-innhold">
-          <Field>
-            <Label>{t.koding.inklusjonskriterier}</Label>
-            <Textarea rows={2} value={input.inklusjonskriterier} onChange={(e) => setInput({ ...input, inklusjonskriterier: e.target.value })} />
-          </Field>
-          <Field>
-            <Label>{t.koding.eksklusjonskriterier}</Label>
-            <Textarea rows={2} value={input.eksklusjonskriterier} onChange={(e) => setInput({ ...input, eksklusjonskriterier: e.target.value })} />
-          </Field>
-          <Field>
-            <Label>{t.koding.eksempel}</Label>
-            <Textarea rows={2} value={input.eksempel} onChange={(e) => setInput({ ...input, eksempel: e.target.value })} />
-          </Field>
-        </div>
-      </details>
+      <UtseendeValg gruppe="kode" utenIkon farge={input.farge} onFarge={(farge) => setInput({ ...input, farge })} onFargeLive={(farge) => setInput({ ...input, farge })} />
       {!utenKnapper && (
         <div className="kodeskjema__handlinger">
           <Button type="button" variant="primary" onClick={onLagre} disabled={!input.navn.trim()}>

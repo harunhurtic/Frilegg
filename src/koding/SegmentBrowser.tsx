@@ -122,7 +122,7 @@ export function SegmentBrowser({ prosjektId, versjon, onEndret, utenTittel }: Se
             <div className="segmentkort__meta">
               <span>{medDeltakerInfo(seg.deltakerKoder.join(', '), seg.gruppe, seg.tagger)}</span>
               {seg.koder.map((k) => (
-                <KodeTagg key={k.id} farge={k.farge} ikon={k.ikon} navn={k.navn} />
+                <KodeTagg key={k.id} farge={k.farge} navn={k.navn} />
               ))}
               <Button
                 type="button"

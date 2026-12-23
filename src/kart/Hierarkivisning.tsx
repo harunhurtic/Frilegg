@@ -198,7 +198,7 @@ export function Hierarkivisning({ prosjektId, versjon, valgtTemaId, onVelgTema, 
               {koderITema.map((kode) => (
                 <li key={kode.id} className="hierarki__kode">
                   <span className="hierarki__kodenavn">
-                    <KodeMerke farge={kode.farge} ikon={kode.ikon} />
+                    <KodeMerke farge={kode.farge} />
                     {kode.navn}
                   </span>
                   <Select aria-label={`${t.kart.flyttKodeTil}: ${kode.navn}`} data-size="sm" value={kode.temaId ?? ''} onChange={(e) => flyttKode(kode, e.target.value)}>
@@ -253,7 +253,7 @@ export function Hierarkivisning({ prosjektId, versjon, valgtTemaId, onVelgTema, 
             {koderUtenTema.map((kode) => (
               <li key={kode.id} className="hierarki__kode">
                 <span className="hierarki__kodenavn">
-                  <KodeMerke farge={kode.farge} ikon={kode.ikon} />
+                  <KodeMerke farge={kode.farge} />
                   {kode.navn}
                 </span>
                 <Select aria-label={`${t.kart.flyttKodeTil}: ${kode.navn}`} data-size="sm" value="" onChange={(e) => flyttKode(kode, e.target.value)}>

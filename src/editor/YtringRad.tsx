@@ -485,7 +485,7 @@ function KodeChip({ kode, onFarge }: { kode: KodeKort; onFarge: (farge: string) 
   return (
     <>
       <button type="button" className="ytringsrad__kodechip" style={{ ['--kodefarge' as string]: kode.farge }} popovertarget={id} aria-label={t.editor.endreFargePaa(kode.navn)} title={t.editor.endreFarge}>
-        <KodeMerke farge={kode.farge} ikon={kode.ikon} />
+        <KodeMerke farge={kode.farge} />
         {kode.navn}
       </button>
       <Popover id={id} placement="bottom-start" className="kodefargevalg">

@@ -185,7 +185,7 @@ export function TemaDetaljpanel({ prosjektId, temaId, versjon, onLukk, onEndret,
               <ul className="temadetaljpanel__koder">
                 {koderITema.map((k) => (
                   <li key={k.id}>
-                    <KodeTagg farge={k.farge} ikon={k.ikon} navn={k.navn} />
+                    <KodeTagg farge={k.farge} navn={k.navn} />
                   </li>
                 ))}
               </ul>
@@ -223,7 +223,7 @@ export function TemaDetaljpanel({ prosjektId, temaId, versjon, onLukk, onEndret,
                   <div className="temadetaljpanel__sitatmeta">
                     <span>{medDeltakerInfo(seg.deltakerKoder.join(', ') || seg.taler, seg.gruppe, seg.tagger)}</span>
                     {seg.koder.map((k) => (
-                      <KodeTagg key={k.id} farge={k.farge} ikon={k.ikon} navn={k.navn} />
+                      <KodeTagg key={k.id} farge={k.farge} navn={k.navn} />
                     ))}
                     <Button
                       type="button"
