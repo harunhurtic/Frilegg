@@ -276,7 +276,7 @@ function byggKapitler(innhold: Rapportinnhold): Kapittel[] {
       tittel: 'Vedlegg: kodebok',
       skillelysbilde: true,
       underOppforinger: false,
-      seksjoner: [{ tittel: 'Vedlegg: kodebok', avsnitt: innhold.vedleggKodebok.map((k) => ({ tekst: k.definisjon ? `${k.navn}: ${k.definisjon}` : k.navn, punkt: true, etter: 3 })) }],
+      seksjoner: [{ tittel: 'Vedlegg: kodebok', avsnitt: innhold.vedleggKodebok.map((k) => ({ tekst: k.navn, punkt: true, etter: 3 })) }],
     })
   }
   return kapitler

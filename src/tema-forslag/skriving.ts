@@ -4,7 +4,6 @@ import type { FunnPrioritet, Tiltak } from '../domain/types'
 
 /** Språkmodellen som skriver (Gemma 3, 1 milliard parametere), kjørt lokalt i nettleseren. */
 export const SKRIVEMODELL = 'onnx-community/gemma-3-1b-it-ONNX-GQA'
-export const SKRIVEMODELL_STORRELSE_MB = 835
 
 export interface Oppgave {
   /** Hva svaret skal brukes til; styrer bare hvilken enkel motor som brukes i tester. */

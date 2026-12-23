@@ -55,11 +55,3 @@ export async function hentMemoerForObjekt(objektType: string, objektId: string):
   return rader.map(tilMemo)
 }
 
-/** Frittstående memoer (lappnotater) plassert direkte på lerretet. */
-export async function hentLerretMemoer(prosjektId: string): Promise<Memo[]> {
-  const rader = await hentDb().select<MemoRad>(
-    "SELECT * FROM memo WHERE prosjekt_id = ? AND objekt_type = 'lerret' AND analyse_id = ? AND slettet = 0 ORDER BY opprettet",
-    [prosjektId, hentAktivAnalyseId()],
-  )
-  return rader.map(tilMemo)
-}

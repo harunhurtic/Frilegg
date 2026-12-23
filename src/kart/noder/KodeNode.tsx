@@ -22,7 +22,6 @@ export function KodeNode({ kode, antallUtdrag, utdrag, onGjorTilTema }: Props) {
         <KodeMerke farge={kode.farge} stor />
         <strong className="kodenode__navn">{kode.navn}</strong>
       </div>
-      {kode.eksempel && <p className="kodenode__eksempel">«{kode.eksempel}»</p>}
       <UtdragListe utdrag={utdrag} />
       <Tag data-size="sm" data-color="neutral">
         {t.lerret.kodeKort.utdrag(antallUtdrag)}

@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS deltaker (
   prosjekt_id TEXT NOT NULL REFERENCES prosjekt(id),
   kode TEXT NOT NULL,
   attributter TEXT NOT NULL DEFAULT '{}',
+  -- samtykkestatus og sletteplan_dato brukes ikke lenger av appen; kolonnene beholdes så eldre databaser og prosjektarkiver fortsatt passer.
   samtykkestatus TEXT NOT NULL DEFAULT 'ikke_innhentet',
   sletteplan_dato TEXT
 );

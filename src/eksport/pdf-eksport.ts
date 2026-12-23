@@ -341,8 +341,7 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
   if (innhold.vedleggKodebok.length > 0) {
     kapittel('Vedlegg: kodebok')
     for (const kode of innhold.vedleggKodebok) {
-      s.tekst(kode.navn, { stil: 'bold', etter: 0 })
-      if (kode.definisjon) s.tekst(kode.definisjon, { etter: 3 })
+      s.tekst(kode.navn, { etter: 2 })
     }
   }
 

@@ -160,15 +160,25 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
         <Field>
           <Label>{t.funn.kategoriFelt}</Label>
           {kategorier.length > 0 && <Field.Description>{t.funn.kategoriHjelp}</Field.Description>}
-          <Suggestion creatable defaultSelected={startKategori || undefined} onSelectedChange={(valgt) => valgt && setKategori(valgt.value)}>
+          <Suggestion creatable defaultSelected={startKategori || undefined} onSelectedChange={(valgt) => {
+              if (!valgt) return
+              kategoriRef.current = valgt.value
+              setKategori(valgt.value)
+            }}>
             <Suggestion.Input
               ref={kategoriFelt}
               placeholder={t.funn.kategoriPlaceholder}
               autoComplete="off"
               onInput={(e) => {
-                // Valglisten tømmer feltet (med en input-hendelse) når man går ut av det; det er ikke noe brukeren har skrevet.
-                if (e.currentTarget.value === '' && document.activeElement !== e.currentTarget) return
-                setKategori(e.currentTarget.value)
+                // Når man går ut av feltet uten å ha valgt noe, tilbakestiller valglisten feltet (til tidligere valg, eller tomt) med en input-hendelse.
+                // Det er ikke noe brukeren har skrevet, så teksten settes rett tilbake: en kategori man har skrevet, beholdes.
+                const felt = e.currentTarget
+                if (document.activeElement !== felt) {
+                  if (felt.value !== kategoriRef.current) felt.value = kategoriRef.current
+                  return
+                }
+                kategoriRef.current = felt.value
+                setKategori(felt.value)
               }}
               onBlur={(e) => {
                 const felt = e.currentTarget
@@ -177,10 +187,20 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
                 }, 0)
               }}
             />
-            <Suggestion.Clear onClick={() => setKategori('')} />
+            <Suggestion.Clear
+              onPointerDown={() => {
+                // Settes før valglisten tømmer feltet, så tømmingen ikke tas for en tilbakestilling.
+                kategoriRef.current = ''
+                setKategori('')
+              }}
+              onClick={() => {
+                kategoriRef.current = ''
+                setKategori('')
+              }}
+            />
             <Suggestion.Toggle />
             <Suggestion.List>
-              <Suggestion.Empty data-empty={t.funn.nyKategoriValg}>{t.funn.nyKategoriValg}</Suggestion.Empty>
+              <Suggestion.Empty data-empty={t.funn.nyKategoriValg} />
               {kategorier.map((k) => (
                 <Suggestion.Option key={k} value={k}>
                   {k}

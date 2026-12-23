@@ -43,7 +43,7 @@ export function formatInfo(format: Format): FormatInfo {
 export async function hentXlsxArk(prosjektId: string): Promise<XlsxArk[]> {
   const [koder, temaer, segmenter, sitater] = await Promise.all([hentKoder(prosjektId), hentTemaer(prosjektId), hentSegmenterForProsjekt(prosjektId), hentSitaterForProsjekt(prosjektId)])
   return [
-    { navn: 'Kodebok', rader: [['Navn', 'Beskrivelse'], ...koder.map((k) => [k.navn, k.definisjon])] },
+    { navn: 'Kodebok', rader: [['Navn'], ...koder.map((k) => [k.navn])] },
     { navn: 'Temaer', rader: [['Navn', 'Beskrivelse'], ...temaer.map((tm) => [tm.navn, tm.beskrivelse])] },
     {
       navn: 'Kodede sitater',

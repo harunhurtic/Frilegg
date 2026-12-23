@@ -188,10 +188,7 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
           <h2>{t.rapport.vedleggKodebok}</h2>
           <ul>
             {innhold.vedleggKodebok.map((k) => (
-              <li key={k.navn}>
-                <strong>{k.navn}</strong>
-                {k.definisjon && `: ${k.definisjon}`}
-              </li>
+              <li key={k.navn}>{k.navn}</li>
             ))}
           </ul>
         </>

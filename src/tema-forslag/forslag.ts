@@ -7,7 +7,6 @@ import { grupper, normalisertSnitt, sentralIndeks, sentrer, velgAntallTemaer } f
 export const TEMAFORSLAG_MODELL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'
 /** Noen modeller (E5) vil ha en prefiks foran hver tekst; denne gjør ikke det. */
 const PREFIKS = ''
-export const TEMAFORSLAG_STORRELSE_MB = 135
 
 /** Modellen leser bare ca. 128 ord (tokens) om gangen, så hver tekst holdes kort; har en kode mange utdrag, lages flere tekster. */
 const MAKS_TEGN_PER_TEKST = 420
@@ -20,11 +19,11 @@ export interface KodeMedUtdrag {
 }
 
 /**
- * Tekstene som beskriver koden. Hver tekst er navnet (og definisjonen) etterfulgt av noen av utdragene koden er brukt på, i én sammenhengende tekst:
+ * Tekstene som beskriver koden. Hver tekst er navnet etterfulgt av noen av utdragene koden er brukt på, i én sammenhengende tekst:
  * da forstår modellen utdragene i lys av hva koden heter. En kode med mange utdrag får opptil tre slike tekster.
  */
 export function tekstForKode(k: KodeMedUtdrag): string[] {
-  const beskrivelse = [k.kode.navn, k.kode.definisjon].map((s) => s.trim()).filter(Boolean).join('. ')
+  const beskrivelse = k.kode.navn.trim()
   const utdrag = [...new Set(k.utdrag.map((u) => u.replace(/\s+/g, ' ').trim()).filter(Boolean))].map((u) => u.slice(0, MAKS_TEGN_PER_UTDRAG))
   if (utdrag.length === 0) return [`${PREFIKS}${beskrivelse}`]
   const tekster: string[] = []

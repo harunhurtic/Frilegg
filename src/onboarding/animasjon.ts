@@ -75,19 +75,3 @@ export function flyttKort(kort: HTMLElement, dx: number, dy: number, ms: number)
   return kort.animate([{ transform: 'translate(0px, 0px)' }, { transform: `translate(${dx}px, ${dy}px)` }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' })
 }
 
-/** Tegner opp en markeringsboks (som når man drar et rektangel på lerretet) fra ett hjørne til et annet. */
-export async function tegnMarkeringsboks(fra: { x: number; y: number }, til: { x: number; y: number }, ms: number, rydd: (f: () => void) => void): Promise<void> {
-  const boks = document.createElement('div')
-  boks.className = 'onboarding__markeringsboks'
-  boks.style.left = `${Math.min(fra.x, til.x)}px`
-  boks.style.top = `${Math.min(fra.y, til.y)}px`
-  boks.style.width = '0px'
-  boks.style.height = '0px'
-  document.body.appendChild(boks)
-  rydd(() => boks.remove())
-  boks.getBoundingClientRect()
-  boks.style.transition = `width ${ms}ms ease-in-out, height ${ms}ms ease-in-out`
-  boks.style.width = `${Math.abs(til.x - fra.x)}px`
-  boks.style.height = `${Math.abs(til.y - fra.y)}px`
-  await vent(ms + 40)
-}

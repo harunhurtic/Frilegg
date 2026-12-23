@@ -306,12 +306,7 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
   async function opprettKode(navn: string, farge?: string): Promise<string> {
     const { kommando, kodeId } = byggOpprettKodeKommando(prosjektId, {
       navn,
-      definisjon: '',
-      inklusjonskriterier: '',
-      eksklusjonskriterier: '',
       farge: farge ?? nesteFarge(koder.length),
-      ikon: null,
-      eksempel: '',
     })
     await hentKommandoBehandler().utfor(kommando)
     const nyKode = await hentKoder(prosjektId)
@@ -899,7 +894,7 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
                   const k = koder.find((x) => x.id === kodeId)
                   if (!k) return
                   await hentKommandoBehandler().utfor(
-                    byggOppdaterKodeKommando(prosjektId, k, { navn: k.navn, definisjon: k.definisjon, inklusjonskriterier: k.inklusjonskriterier, eksklusjonskriterier: k.eksklusjonskriterier, farge, ikon: k.ikon, eksempel: k.eksempel }),
+                    byggOppdaterKodeKommando(prosjektId, k, { navn: k.navn, farge }),
                   )
                   setKoder(await hentKoder(prosjektId))
                   await lastSegmenterPaNytt()

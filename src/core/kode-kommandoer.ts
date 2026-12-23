@@ -6,14 +6,10 @@ import { hentAktivAnalyseId } from './analyse-kontekst'
 import { settKodePosisjon } from './analyse-sql'
 import type { Kode } from '../domain/types'
 
+/** En kode har bare navn og farge. (Kolonnene for definisjon, kriterier, ikon og eksempel finnes fortsatt i databasen, men brukes ikke.) */
 export interface KodeInput {
   navn: string
-  definisjon: string
-  inklusjonskriterier: string
-  eksklusjonskriterier: string
   farge: string
-  ikon: string | null
-  eksempel: string
 }
 
 export function byggOpprettKodeKommando(prosjektId: string, input: KodeInput): { kommando: Kommando; kodeId: string } {
@@ -26,21 +22,9 @@ export function byggOpprettKodeKommando(prosjektId: string, input: KodeInput): {
       prosjektId,
       gjor: () => [
         {
-          sql: `INSERT INTO kode (id, opprettet, endret, opphav, slettet, prosjekt_id, tema_id, navn, definisjon, inklusjonskriterier, eksklusjonskriterier, farge, ikon, eksempel)
-                VALUES (?, ?, ?, 'menneske', 0, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`,
-          parametre: [
-            kodeId,
-            na,
-            na,
-            prosjektId,
-            input.navn,
-            input.definisjon,
-            input.inklusjonskriterier,
-            input.eksklusjonskriterier,
-            input.farge,
-            input.ikon,
-            input.eksempel,
-          ],
+          sql: `INSERT INTO kode (id, opprettet, endret, opphav, slettet, prosjekt_id, tema_id, navn, farge)
+                VALUES (?, ?, ?, 'menneske', 0, ?, NULL, ?, ?)`,
+          parametre: [kodeId, na, na, prosjektId, input.navn, input.farge],
         },
       ],
       angre: () => [{ sql: 'DELETE FROM kode WHERE id = ?', parametre: [kodeId] }],
@@ -55,34 +39,14 @@ export function byggOppdaterKodeKommando(prosjektId: string, kode: Kode, input: 
     prosjektId,
     gjor: () => [
       {
-        sql: `UPDATE kode SET navn = ?, definisjon = ?, inklusjonskriterier = ?, eksklusjonskriterier = ?, farge = ?, ikon = ?, eksempel = ?, endret = ? WHERE id = ?`,
-        parametre: [
-          input.navn,
-          input.definisjon,
-          input.inklusjonskriterier,
-          input.eksklusjonskriterier,
-          input.farge,
-          input.ikon,
-          input.eksempel,
-          na,
-          kode.id,
-        ],
+        sql: `UPDATE kode SET navn = ?, farge = ?, endret = ? WHERE id = ?`,
+        parametre: [input.navn, input.farge, na, kode.id],
       },
     ],
     angre: () => [
       {
-        sql: `UPDATE kode SET navn = ?, definisjon = ?, inklusjonskriterier = ?, eksklusjonskriterier = ?, farge = ?, ikon = ?, eksempel = ?, endret = ? WHERE id = ?`,
-        parametre: [
-          kode.navn,
-          kode.definisjon,
-          kode.inklusjonskriterier,
-          kode.eksklusjonskriterier,
-          kode.farge,
-          kode.ikon,
-          kode.eksempel,
-          kode.endret,
-          kode.id,
-        ],
+        sql: `UPDATE kode SET navn = ?, farge = ?, endret = ? WHERE id = ?`,
+        parametre: [kode.navn, kode.farge, kode.endret, kode.id],
       },
     ],
   }

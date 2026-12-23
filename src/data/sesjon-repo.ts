@@ -195,11 +195,3 @@ export async function hentMedieForSesjon(sesjonId: string): Promise<Medie | null
   }
 }
 
-/** Har prosjektet minst ett intervju med video eller lyd? Styrer navnet på første fane (Transkribering eller Data). */
-export async function harProsjektMedie(prosjektId: string): Promise<boolean> {
-  const [rad] = await hentDb().select<{ antall: number }>(
-    'SELECT COUNT(*) AS antall FROM medie m JOIN sesjon s ON s.id = m.sesjon_id WHERE s.prosjekt_id = ? AND s.slettet = 0 AND m.slettet = 0',
-    [prosjektId],
-  )
-  return (rad?.antall ?? 0) > 0
-}

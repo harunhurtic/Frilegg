@@ -1,4 +1,4 @@
-// Detaljer om én kode: definisjon, hvilke utdrag som har den, og redigering
+// Detaljer om én kode: hvilke utdrag som har den, og redigering
 // og sletting — i et flytende panel ved siden av lerretet.
 import { useEffect, useState } from 'react'
 import { Button, Paragraph, Heading, Tag } from '@digdir/designsystemet-react'
@@ -22,12 +22,7 @@ interface Props {
 function tilInput(kode: Kode): KodeInput {
   return {
     navn: kode.navn,
-    definisjon: kode.definisjon,
-    inklusjonskriterier: kode.inklusjonskriterier,
-    eksklusjonskriterier: kode.eksklusjonskriterier,
     farge: kode.farge,
-    ikon: kode.ikon,
-    eksempel: kode.eksempel,
   }
 }
 
@@ -55,10 +50,6 @@ export function KodeInspektor({ prosjektId, kode, versjon, onEndret }: Props) {
         <KodeSkjema input={input} setInput={setInput} onLagre={() => void lagre()} onAvbryt={() => { setInput(tilInput(kode)); setRedigerer(false) }} />
       ) : (
         <>
-          <Heading level={3} data-size="2xs">
-            {t.lerret.inspektor.definisjon}
-          </Heading>
-          <Paragraph data-size="sm">{kode.definisjon || t.lerret.inspektor.ingenDefinisjon}</Paragraph>
           {Object.keys(perDeltaker).length > 0 && (
             <div className="inspektor__tagger">
               {Object.entries(perDeltaker).map(([d, n]) => (

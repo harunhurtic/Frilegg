@@ -41,8 +41,8 @@ export async function byggImporterSesjonKommando(
 
   if (!eksisterendeDeltaker) {
     gjor.push({
-      sql: `INSERT INTO deltaker (id, opprettet, endret, opphav, slettet, prosjekt_id, kode, attributter, samtykkestatus, sletteplan_dato)
-            VALUES (?, ?, ?, 'menneske', 0, ?, ?, '{}', 'ikke_innhentet', NULL)`,
+      sql: `INSERT INTO deltaker (id, opprettet, endret, opphav, slettet, prosjekt_id, kode, attributter)
+            VALUES (?, ?, ?, 'menneske', 0, ?, ?, '{}')`,
       parametre: [deltakerId, na, na, input.prosjektId, input.deltakerKode],
     })
     slettDeltaker = { sql: 'DELETE FROM deltaker WHERE id = ?', parametre: [deltakerId] }

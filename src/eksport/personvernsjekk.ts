@@ -1,7 +1,7 @@
 // Personvernsjekk før eksport. Ren mønstergjenkjenning i teksten som
 // eksporteres — ingen garanti for å finne alt, men fanger de vanligste
 // tilfellene (e-post, telefonnummer, fødselsnummer). Sjekken varsler bare når
-// den finner noe. Samtykke kan ikke registreres i appen, så det sjekkes ikke.
+// den finner noe.
 
 export interface PersonvernFunn {
   type: 'epost' | 'telefon' | 'fodselsnummer'

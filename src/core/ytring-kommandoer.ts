@@ -33,31 +33,6 @@ export function byggOppdaterYtringTekstKommando(
   }
 }
 
-export function byggOppdaterYtringTidKommando(
-  prosjektId: string,
-  ytring: Ytring,
-  nyStart: number,
-  nySlutt: number,
-): Kommando {
-  const na = naTidsstempel()
-  return {
-    etikett: 'Juster tidskode',
-    prosjektId,
-    gjor: () => [
-      {
-        sql: 'UPDATE ytring SET start_sekund = ?, slutt_sekund = ?, endret = ? WHERE id = ?',
-        parametre: [nyStart, nySlutt, na, ytring.id],
-      },
-    ],
-    angre: () => [
-      {
-        sql: 'UPDATE ytring SET start_sekund = ?, slutt_sekund = ?, endret = ? WHERE id = ?',
-        parametre: [ytring.startSekund, ytring.sluttSekund, ytring.endret, ytring.id],
-      },
-    ],
-  }
-}
-
 /** Grensene et tidspunkt for dette utsagnet må holde seg innenfor: mellom nabo-utsagnene som har fått tidspunkt. */
 export function tidsgrenserForYtring(ytringer: Ytring[], ytringId: string): { min: number; max: number | null } {
   const indeks = ytringer.findIndex((y) => y.id === ytringId)
@@ -153,27 +128,6 @@ export function byggSlettYtringKommando(prosjektId: string, ytring: Ytring): Kom
       { sql: `UPDATE sitat SET slettet = 0 WHERE slettet = 1 AND endret = ? AND segment_id IN ${segmenter}`, parametre: [na, na, ytring.id, ytring.id] },
       { sql: 'UPDATE segment SET slettet = 0 WHERE slettet = 1 AND endret = ? AND (ytring_id_start = ? OR ytring_id_slutt = ?)', parametre: [na, ytring.id, ytring.id] },
       { sql: 'UPDATE ytring SET slettet = 0, endret = ? WHERE id = ?', parametre: [ytring.endret, ytring.id] },
-    ],
-  }
-}
-
-export function byggSettMarkertUsikkerKommando(
-  prosjektId: string,
-  ytring: Ytring,
-  markert: boolean,
-): Kommando {
-  const na = naTidsstempel()
-  return {
-    etikett: markert ? 'Marker som usikker' : 'Fjern usikker-merking',
-    prosjektId,
-    gjor: () => [
-      { sql: 'UPDATE ytring SET markert_usikker = ?, endret = ? WHERE id = ?', parametre: [markert ? 1 : 0, na, ytring.id] },
-    ],
-    angre: () => [
-      {
-        sql: 'UPDATE ytring SET markert_usikker = ?, endret = ? WHERE id = ?',
-        parametre: [ytring.markertUsikker ? 1 : 0, ytring.endret, ytring.id],
-      },
     ],
   }
 }

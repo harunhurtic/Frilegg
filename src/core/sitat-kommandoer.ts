@@ -1,43 +1,7 @@
-// Kommandoer for sitater: løfte et segment til sitat, rensket versjon,
-// stjernemerking og temakobling.
+// Kommandoer for sitater: stjernemerking, temakobling og fremheving.
 import type { Kommando } from './commands'
 import { naTidsstempel } from './commands'
 import type { Sitat } from '../domain/types'
-
-export function byggLoftSegmentTilSitatKommando(
-  prosjektId: string,
-  segmentId: string,
-  deltakerId: string,
-  originalTekst: string,
-): { kommando: Kommando; sitatId: string } {
-  const na = naTidsstempel()
-  const sitatId = crypto.randomUUID()
-  return {
-    sitatId,
-    kommando: {
-      etikett: 'Løft segment til sitat',
-      prosjektId,
-      gjor: () => [
-        {
-          sql: `INSERT INTO sitat (id, opprettet, endret, opphav, slettet, segment_id, tekst, renske_tekst, deltaker_id, stjernemerket)
-                VALUES (?, ?, ?, 'menneske', 0, ?, ?, ?, ?, 0)`,
-          parametre: [sitatId, na, na, segmentId, originalTekst, originalTekst, deltakerId],
-        },
-      ],
-      angre: () => [{ sql: 'DELETE FROM sitat WHERE id = ?', parametre: [sitatId] }],
-    },
-  }
-}
-
-export function byggOppdaterRensketSitatKommando(prosjektId: string, sitat: Sitat, nyRenskeTekst: string): Kommando {
-  const na = naTidsstempel()
-  return {
-    etikett: 'Oppdater rensket sitat',
-    prosjektId,
-    gjor: () => [{ sql: 'UPDATE sitat SET renske_tekst = ?, endret = ? WHERE id = ?', parametre: [nyRenskeTekst, na, sitat.id] }],
-    angre: () => [{ sql: 'UPDATE sitat SET renske_tekst = ?, endret = ? WHERE id = ?', parametre: [sitat.renskeTekst, sitat.endret, sitat.id] }],
-  }
-}
 
 export function byggSettStjernemerkeKommando(prosjektId: string, sitat: Sitat, merket: boolean): Kommando {
   const na = naTidsstempel()
@@ -55,15 +19,6 @@ export function byggKnyttSitatTilTemaKommando(prosjektId: string, sitatId: strin
     prosjektId,
     gjor: () => [{ sql: 'INSERT OR IGNORE INTO sitat_tema (sitat_id, tema_id) VALUES (?, ?)', parametre: [sitatId, temaId] }],
     angre: () => [{ sql: 'DELETE FROM sitat_tema WHERE sitat_id = ? AND tema_id = ?', parametre: [sitatId, temaId] }],
-  }
-}
-
-export function byggFjernSitatFraTemaKommando(prosjektId: string, sitatId: string, temaId: string): Kommando {
-  return {
-    etikett: 'Fjern sitat fra tema',
-    prosjektId,
-    gjor: () => [{ sql: 'DELETE FROM sitat_tema WHERE sitat_id = ? AND tema_id = ?', parametre: [sitatId, temaId] }],
-    angre: () => [{ sql: 'INSERT OR IGNORE INTO sitat_tema (sitat_id, tema_id) VALUES (?, ?)', parametre: [sitatId, temaId] }],
   }
 }
 

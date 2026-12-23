@@ -161,9 +161,8 @@ async function lagLag(lag: DemoLag): Promise<void> {
     b.sesjoner.video = await lagSesjon('P01', transkripsjon(['P01'], []), { type: 'video', varighet: 17 }, 'opplastet')
     b.sesjoner.lyd = await lagSesjon('P02', LYD, { type: 'lyd', varighet: 20 }, 'opplastet')
     b.sesjoner.tekst = await lagSesjon('P03', TEKST, null, 'skrevet')
-    const kodeInput = { definisjon: '', inklusjonskriterier: '', eksklusjonskriterier: '', ikon: null, eksempel: '' }
-    const a = byggOpprettKodeKommando(prosjektId, { ...kodeInput, navn: 'Imøtekommenhet', farge: '#2563eb' })
-    const k2 = byggOpprettKodeKommando(prosjektId, { ...kodeInput, navn: 'Enkel start', farge: '#16a34a' })
+    const a = byggOpprettKodeKommando(prosjektId, { navn: 'Imøtekommenhet', farge: '#2563eb' })
+    const k2 = byggOpprettKodeKommando(prosjektId, { navn: 'Enkel start', farge: '#16a34a' })
     await kjor(a.kommando)
     await kjor(k2.kommando)
     b.kodeA = a.kodeId

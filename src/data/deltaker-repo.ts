@@ -1,5 +1,5 @@
 import { hentDb } from './db-client'
-import type { Deltaker, Samtykkestatus } from '../domain/types'
+import type { Deltaker } from '../domain/types'
 import { hentTagger } from '../domain/tagger'
 
 interface DeltakerRad {
@@ -11,8 +11,6 @@ interface DeltakerRad {
   prosjekt_id: string
   kode: string
   attributter: string
-  samtykkestatus: string
-  sletteplan_dato: string | null
 }
 
 function tilDeltaker(rad: DeltakerRad): Deltaker {
@@ -25,8 +23,6 @@ function tilDeltaker(rad: DeltakerRad): Deltaker {
     prosjektId: rad.prosjekt_id,
     kode: rad.kode,
     attributter: JSON.parse(rad.attributter),
-    samtykkestatus: rad.samtykkestatus as Samtykkestatus,
-    sletteplanDato: rad.sletteplan_dato,
   }
 }
 

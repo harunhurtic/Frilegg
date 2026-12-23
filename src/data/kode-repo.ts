@@ -11,12 +11,7 @@ interface KodeRad {
   prosjekt_id: string
   tema_id: string | null
   navn: string
-  definisjon: string
-  inklusjonskriterier: string
-  eksklusjonskriterier: string
   farge: string
-  ikon: string | null
-  eksempel: string
   posisjon_x: number | null
   posisjon_y: number | null
   /** Plassering i den åpne analysen (fra analyse_kode). */
@@ -35,12 +30,7 @@ function tilKode(r: KodeRad): Kode {
     prosjektId: r.prosjekt_id,
     temaId: r.a_tema_id ?? null,
     navn: r.navn,
-    definisjon: r.definisjon,
-    inklusjonskriterier: r.inklusjonskriterier,
-    eksklusjonskriterier: r.eksklusjonskriterier,
     farge: r.farge,
-    ikon: r.ikon,
-    eksempel: r.eksempel,
     posisjonX: r.a_x ?? null,
     posisjonY: r.a_y ?? null,
   }

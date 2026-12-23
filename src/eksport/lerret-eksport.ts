@@ -257,11 +257,6 @@ function kodekort(kode: Kode, data: LerretData, x: number, y: number, valg: Lerr
   svg += kodemerke(venstre, y + pad + (toppHoyde - 26) / 2, kode.farge, true)
   svg += tekstLinjer(navn, venstre + 34, y + pad + 17 + (toppHoyde - navn.length * 22) / 2, 16, TEKST, { fet: true })
   let dy = pad + toppHoyde + 8
-  if (kode.eksempel) {
-    const eks = brytTekst(`«${kode.eksempel}»`, indre, 13, false, 2)
-    svg += tekstLinjer(eks, venstre, y + dy + 12, 13, DEMPET)
-    dy += eks.length * 18 + 8
-  }
   const utdrag = data.utdragPerKode.get(kode.id) ?? []
   if (valg.medSitater && utdrag.length > 0) {
     const u = utdragSvg(utdrag, utdrag.length, venstre, y + dy, indre, kode.farge)

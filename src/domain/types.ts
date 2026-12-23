@@ -20,14 +20,10 @@ export interface Prosjekt extends Sporbar {
   arkivert: boolean
 }
 
-export type Samtykkestatus = 'ikke_innhentet' | 'samtykket' | 'trukket'
-
 export interface Deltaker extends Sporbar {
   prosjektId: string
   kode: string // f.eks. «P01»
   attributter: Record<string, string | number | boolean>
-  samtykkestatus: Samtykkestatus
-  sletteplanDato: string | null
 }
 
 export type SesjonStatus = 'ra' | 'korrekturlest' | 'klar_for_analyse'
@@ -72,25 +68,11 @@ export interface Ytring extends Sporbar {
   tidSatt: boolean
 }
 
-export interface Segment extends Sporbar {
-  transkripsjonId: string
-  ytringIdStart: string
-  ytringIdSlutt: string
-  tekstutdrag: string
-  startSekund: number
-  sluttSekund: number
-}
-
 export interface Kode extends Sporbar {
   prosjektId: string
   temaId: string | null
   navn: string
-  definisjon: string
-  inklusjonskriterier: string
-  eksklusjonskriterier: string
   farge: string
-  ikon: string | null
-  eksempel: string
   posisjonX: number | null
   posisjonY: number | null
 }
@@ -137,14 +119,6 @@ export interface Memo extends Sporbar {
   farge: string
 }
 
-export interface Kommentar extends Sporbar {
-  objektType: string
-  objektId: string
-  tekst: string
-  lost: boolean
-  forelderId: string | null
-}
-
 export type FunnPrioritet = 'lav' | 'middels' | 'hoy' | 'kritisk'
 
 /** Et tiltak under et funn: en kort tittel og en beskrivelse (så tittelen kan holdes kort). */
@@ -164,31 +138,3 @@ export interface Funn extends Sporbar {
   analyseId: string
 }
 
-export interface Rapportkapittel extends Sporbar {
-  prosjektId: string
-  tittel: string
-  rekkefolge: number
-}
-
-export type KiForslagType =
-  | 'initiell_koding'
-  | 'initiell_klynging'
-  | 'hullsjekk'
-  | 'motstridende_tilfelle'
-  | 'navn_og_definisjon'
-  | 'overlapp'
-  | 'funnutkast'
-
-export type KiForslagStatus = 'ubehandlet' | 'godtatt' | 'avvist'
-
-export interface KiForslag extends Sporbar {
-  prosjektId: string
-  type: KiForslagType
-  objektType: string
-  objektId: string | null
-  innhold: string
-  begrunnelse: string
-  kildeSegmentIder: string[]
-  modell: string
-  status: KiForslagStatus
-}

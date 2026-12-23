@@ -76,7 +76,7 @@ export interface Rapportinnhold {
   tiltak: RapportTiltak[]
   /** Alle temaene som vedlegg (når det er valgt). */
   vedleggTemaer: RapportTema[]
-  vedleggKodebok: { navn: string; definisjon: string }[]
+  vedleggKodebok: { navn: string }[]
 }
 
 /** «Brukere», «Ledere og Alder: 34» med «og» før den siste. */

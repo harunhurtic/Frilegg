@@ -10,19 +10,14 @@ import { byggOppdaterKodeKommando, byggOpprettKodeKommando, byggSlettKodeKommand
 import { hentKoder, hentKodeForekomster, type KodeForekomst } from '../data/kode-repo'
 import { nesteFarge } from './fargepalett'
 import type { Kode } from '../domain/types'
-import { Button, Field, Label, Textarea, Textfield } from '@digdir/designsystemet-react'
+import { Button, Textfield } from '@digdir/designsystemet-react'
 import { Dialogvindu } from '../components/Dialogvindu'
 import { BekreftDialog } from '../components/BekreftDialog'
 import { CheckmarkIcon, ChevronDownIcon, ChevronUpIcon, PlusIcon, XMarkIcon } from '@navikt/aksel-icons'
 
 const TOM_INPUT: KodeInput = {
   navn: '',
-  definisjon: '',
-  inklusjonskriterier: '',
-  eksklusjonskriterier: '',
   farge: '#2563eb',
-  ikon: null,
-  eksempel: '',
 }
 
 interface KodebokProps {
@@ -61,12 +56,7 @@ export function Kodebok({ prosjektId }: KodebokProps) {
   function startRediger(kode: Kode) {
     setInput({
       navn: kode.navn,
-      definisjon: kode.definisjon,
-      inklusjonskriterier: kode.inklusjonskriterier,
-      eksklusjonskriterier: kode.eksklusjonskriterier,
       farge: kode.farge,
-      ikon: kode.ikon,
-      eksempel: kode.eksempel,
     })
     setRedigererId(kode.id)
   }
@@ -131,7 +121,6 @@ export function Kodebok({ prosjektId }: KodebokProps) {
                     {t.koding.forekomster(forekomster.get(kode.id)?.totalt ?? 0)}
                   </span>
                 </div>
-                {!lukkede.has(kode.id) && kode.definisjon && <p className="kodekort__definisjon">{kode.definisjon}</p>}
                 {!lukkede.has(kode.id) && Object.keys(forekomster.get(kode.id)?.perDeltaker ?? {}).length > 0 && (
                   <p className="kodekort__per-deltaker">
                     {Object.entries(forekomster.get(kode.id)!.perDeltaker)
@@ -199,11 +188,6 @@ export function KodeSkjema({ input, setInput, onLagre, onAvbryt, utenKnapper }: 
   return (
     <div className="kodeskjema">
       <Textfield label={t.koding.navnPaaKode} value={input.navn} onChange={(e) => setInput({ ...input, navn: e.target.value })} autoFocus />
-      <Field>
-        <Label>{t.koding.definisjon}</Label>
-        <Field.Description>{t.koding.definisjonHjelp}</Field.Description>
-        <Textarea rows={2} value={input.definisjon} onChange={(e) => setInput({ ...input, definisjon: e.target.value })} />
-      </Field>
       <UtseendeValg gruppe="kode" utenIkon farge={input.farge} onFarge={(farge) => setInput({ ...input, farge })} onFargeLive={(farge) => setInput({ ...input, farge })} />
       {!utenKnapper && (
         <div className="kodeskjema__handlinger">

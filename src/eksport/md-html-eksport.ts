@@ -130,7 +130,7 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
   }
   if (innhold.vedleggKodebok.length > 0) {
     linjer.push('## Vedlegg: kodebok', '')
-    for (const k of innhold.vedleggKodebok) linjer.push(`- **${k.navn}**: ${k.definisjon}`)
+    for (const k of innhold.vedleggKodebok) linjer.push(`- ${k.navn}`)
   }
   return linjer.join('\n')
 }
@@ -203,7 +203,7 @@ export function genererRapportHtml(innhold: Rapportinnhold): string {
   }
   if (innhold.vedleggKodebok.length > 0) {
     deler.push(`<h2 id="${idFor('Vedlegg: kodebok')}">Vedlegg: kodebok</h2><ul>`)
-    for (const k of innhold.vedleggKodebok) deler.push(`<li><strong>${escapeHtml(k.navn)}</strong>: ${escapeHtml(k.definisjon)}</li>`)
+    for (const k of innhold.vedleggKodebok) deler.push(`<li>${escapeHtml(k.navn)}</li>`)
     deler.push('</ul>')
   }
   deler.push('</main>')

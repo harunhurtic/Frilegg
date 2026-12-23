@@ -67,7 +67,7 @@ export interface RapportGrunnlag {
   grupper: string[]
   /** Navnene på taggene som finnes (Alder, Kjønn …), til valget av hva som vises under sitatene. */
   taggNavn?: string[]
-  kodebok: { navn: string; definisjon: string }[]
+  kodebok: { navn: string }[]
 }
 
 /** Brukerens valg i forhåndsvisningen. Alt er med som standard, bortsett fra sitater som ikke er fremhevet. */
@@ -187,7 +187,7 @@ export async function hentRapportgrunnlag(prosjektId: string): Promise<RapportGr
     funnSitatIder: [...new Set([...sitaterPerFunn.values()].flatMap((liste) => liste.map((s) => s.id)))],
     grupper: await hentGrupper(prosjektId),
     taggNavn: [...(await hentTaggNavn(prosjektId)).keys()],
-    kodebok: koder.map((k) => ({ navn: k.navn, definisjon: k.definisjon })),
+    kodebok: koder.map((k) => ({ navn: k.navn })),
   }
 }
 

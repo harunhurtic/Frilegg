@@ -39,7 +39,7 @@ function tekstUtvalg(innhold: Rapportinnhold): string[] {
     tekster.push(f.tittel, f.innsikt, ...f.anbefalinger, ...f.sitater.map((s) => s.renskeTekst))
     f.temaDetaljer.forEach(tema)
   }
-  for (const k of innhold.vedleggKodebok) tekster.push(k.navn, k.definisjon)
+  for (const k of innhold.vedleggKodebok) tekster.push(k.navn)
   return tekster
 }
 
