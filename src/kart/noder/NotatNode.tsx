@@ -28,7 +28,7 @@ export function NotatNode({ notat, redigerer, onLagre, onAvbryt }: Props) {
 function Redigering({ startTekst, farge: nokkel, onLagre, onAvbryt }: { startTekst: string; farge: string; onLagre: (tekst: string) => void; onAvbryt: () => void }) {
   return (
     <div className="notatnode" style={farge(notatfarge(nokkel))}>
-      <RedigerNavn flerlinjet kompakt tillatTom tillatUendret startverdi={startTekst} etikett={t.kart.memoTekst} onLagre={onLagre} onAvbryt={onAvbryt} />
+      <RedigerNavn flerlinjet kompakt tillatTom tillatUendret lagreVedKlikkUtenfor startverdi={startTekst} etikett={t.kart.memoTekst} onLagre={onLagre} onAvbryt={onAvbryt} />
     </div>
   )
 }

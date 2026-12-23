@@ -1,6 +1,6 @@
 // Opprette/redigere funn — tittel, innsikt, kategori, prioritet,
 // anbefalinger, og kobling til ett eller flere temaer og sitater.
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { hentKommandoBehandler } from '../core/commands'
 import { byggOpprettFunnKommando, byggOppdaterFunnKommando, type FunnInput } from '../core/funn-kommandoer'
@@ -8,7 +8,7 @@ import { hentTemaIderForFunn, hentSitatIderForFunn, hentFunn } from '../data/fun
 import { hentTemaer } from '../data/tema-repo'
 import { hentSitaterForProsjekt, type SitatMedKontekst } from '../data/sitat-repo'
 import type { Funn, FunnPrioritet, Tema, Tiltak } from '../domain/types'
-import { Button, Field, Fieldset, Label, Paragraph, Select, Textarea, Textfield } from '@digdir/designsystemet-react'
+import { Button, Field, Fieldset, Label, Paragraph, Select, EXPERIMENTAL_Suggestion as Suggestion, Textarea, Textfield } from '@digdir/designsystemet-react'
 import { SitatValg, type SitatValgItem } from '../components/SitatValg'
 import { Dialogvindu } from '../components/Dialogvindu'
 import { useOnboardingTilstand } from '../onboarding/styring'
@@ -28,14 +28,19 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
   const eksempel = useOnboardingTilstand().demo !== null && !funn
   const [tittel, setTittel] = useState(funn?.tittel ?? (eksempel ? 'Åpenhet gir tillit' : ''))
   const [innsikt, setInnsikt] = useState(funn?.innsikt ?? (eksempel ? 'Deltakerne følte seg tatt imot og kom raskt i gang.' : ''))
-  const [kategori, setKategori] = useState(funn?.kategori ?? (eksempel ? 'Førsteinntrykk' : ''))
+  const startKategori = funn?.kategori ?? (eksempel ? 'Førsteinntrykk' : '')
+  // Kategorien er det som står i feltet. Valglisten (Designsystemets Suggestion) tømmer feltet når man går ut av det uten å ha valgt eller trykket Enter,
+  // så teksten holdes her og settes tilbake: en kategori man har skrevet, skal ikke forsvinne når man klikker videre.
+  const [kategori, setKategori] = useState(startKategori)
+  const kategoriFelt = useRef<HTMLInputElement>(null)
+  const kategoriRef = useRef(kategori)
+  kategoriRef.current = kategori
   const [prioritet, setPrioritet] = useState<FunnPrioritet>(funn?.prioritet ?? 'middels')
   const [anbefalinger, setAnbefalinger] = useState<Tiltak[]>(funn?.anbefalinger ?? [])
   const [nyTiltakTittel, setNyTiltakTittel] = useState('')
   const [nyTiltakBeskrivelse, setNyTiltakBeskrivelse] = useState('')
 
   const [kategorier, setKategorier] = useState<string[]>([])
-  const kategoriListe = useId()
   const [temaer, setTemaer] = useState<Tema[]>([])
   const [sitater, setSitater] = useState<SitatMedKontekst[]>([])
   const [valgteTemaer, setValgteTemaer] = useState<Set<string>>(new Set())
@@ -151,21 +156,39 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
           <Label>{t.funn.innsiktFelt}</Label>
           <Textarea rows={4} value={innsikt} onChange={(e) => setInnsikt(e.target.value)} />
         </Field>
-        {/* Kategorien skrives inn; kategoriene som er brukt fra før kommer opp som forslag mens man skriver (og kan velges fra listen). */}
-        <Textfield
-          label={t.funn.kategoriFelt}
-          description={kategorier.length > 0 ? t.funn.kategoriHjelp : undefined}
-          value={kategori}
-          onChange={(e) => setKategori(e.target.value)}
-          placeholder={t.funn.kategoriPlaceholder}
-          list={kategoriListe}
-          autoComplete="off"
-        />
-        <datalist id={kategoriListe}>
-          {kategorier.map((k) => (
-            <option key={k} value={k} />
-          ))}
-        </datalist>
+        {/* Kategorien skrives inn, og kategoriene som er brukt fra før kan velges fra listen (Designsystemets Suggestion, med samme chevron som de andre valglistene). */}
+        <Field>
+          <Label>{t.funn.kategoriFelt}</Label>
+          {kategorier.length > 0 && <Field.Description>{t.funn.kategoriHjelp}</Field.Description>}
+          <Suggestion creatable defaultSelected={startKategori || undefined} onSelectedChange={(valgt) => valgt && setKategori(valgt.value)}>
+            <Suggestion.Input
+              ref={kategoriFelt}
+              placeholder={t.funn.kategoriPlaceholder}
+              autoComplete="off"
+              onInput={(e) => {
+                // Valglisten tømmer feltet (med en input-hendelse) når man går ut av det; det er ikke noe brukeren har skrevet.
+                if (e.currentTarget.value === '' && document.activeElement !== e.currentTarget) return
+                setKategori(e.currentTarget.value)
+              }}
+              onBlur={(e) => {
+                const felt = e.currentTarget
+                window.setTimeout(() => {
+                  if (felt.isConnected && felt.value !== kategoriRef.current) felt.value = kategoriRef.current
+                }, 0)
+              }}
+            />
+            <Suggestion.Clear onClick={() => setKategori('')} />
+            <Suggestion.Toggle />
+            <Suggestion.List>
+              <Suggestion.Empty data-empty={t.funn.nyKategoriValg}>{t.funn.nyKategoriValg}</Suggestion.Empty>
+              {kategorier.map((k) => (
+                <Suggestion.Option key={k} value={k}>
+                  {k}
+                </Suggestion.Option>
+              ))}
+            </Suggestion.List>
+          </Suggestion>
+        </Field>
         <Field>
           <Label>{t.funn.prioritetFelt}</Label>
           <Select value={prioritet} onChange={(e) => setPrioritet(e.target.value as FunnPrioritet)}>

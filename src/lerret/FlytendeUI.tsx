@@ -10,10 +10,10 @@ import { lerretTilSkjerm, skjermTilLerret, type Boks, type Kamera } from './kame
 import type { NavModus } from './navigasjon'
 import type { Verktoy } from './Lerret'
 
-function IkonKnapp({ etikett, ikon, trykket, onClick, deaktivert, variant = 'tertiary' }: { etikett: string; ikon: ReactNode; trykket?: boolean; onClick: () => void; deaktivert?: boolean; variant?: 'primary' | 'secondary' | 'tertiary' }) {
+function IkonKnapp({ etikett, ikon, trykket, onClick, deaktivert, variant = 'tertiary', hurtigtast }: { etikett: string; ikon: ReactNode; trykket?: boolean; onClick: () => void; deaktivert?: boolean; variant?: 'primary' | 'secondary' | 'tertiary'; hurtigtast?: string }) {
   return (
     <Tooltip content={etikett} placement="right">
-      <Button type="button" icon variant={trykket ? 'primary' : variant} aria-label={etikett} aria-pressed={trykket} disabled={deaktivert} onClick={onClick}>
+      <Button type="button" icon variant={trykket ? 'primary' : variant} aria-label={etikett} aria-pressed={trykket} aria-keyshortcuts={hurtigtast} data-hurtigtast={hurtigtast} disabled={deaktivert} onClick={onClick}>
         {ikon}
       </Button>
     </Tooltip>
@@ -77,11 +77,11 @@ export function Verktoylinje(p: VerktoylinjeProps) {
       <div className="flytende__verktoyinnhold">
       <SkjulKnapp etikett={t.lerret.verktoy.skjul} retning="venstre" klasse="flytende__skjul--verktoy" onClick={() => p.onSkjult(true)} />
       <hr className="flytende__skille" />
-      <IkonKnapp etikett={t.lerret.verktoy.velg} ikon={<PekerIkon />} trykket={p.verktoy === 'velg' && !p.plasserNotat && !p.plasserTema} onClick={() => p.onVerktoy('velg')} />
-      <IkonKnapp etikett={t.lerret.verktoy.hand} ikon={<HandIcon aria-hidden="true" />} trykket={p.verktoy === 'hand'} onClick={() => p.onVerktoy('hand')} />
+      <IkonKnapp etikett={t.lerret.verktoy.velg} ikon={<PekerIkon />} trykket={p.verktoy === 'velg' && !p.plasserNotat && !p.plasserTema} hurtigtast="V" onClick={() => p.onVerktoy('velg')} />
+      <IkonKnapp etikett={t.lerret.verktoy.hand} ikon={<HandIcon aria-hidden="true" />} trykket={p.verktoy === 'hand'} hurtigtast="H" onClick={() => p.onVerktoy('hand')} />
       <hr className="flytende__skille" />
-      <IkonKnapp etikett={t.lerret.verktoy.nyttTema} ikon={<HexagonGridIcon aria-hidden="true" />} trykket={p.plasserTema} onClick={p.onNyttTema} />
-      <IkonKnapp etikett={t.lerret.verktoy.nyttNotat} ikon={<NotePencilIcon aria-hidden="true" />} trykket={p.plasserNotat} onClick={p.onNyttNotat} />
+      <IkonKnapp etikett={t.lerret.verktoy.nyttTema} ikon={<HexagonGridIcon aria-hidden="true" />} trykket={p.plasserTema} hurtigtast="T" onClick={p.onNyttTema} />
+      <IkonKnapp etikett={t.lerret.verktoy.nyttNotat} ikon={<NotePencilIcon aria-hidden="true" />} trykket={p.plasserNotat} hurtigtast="N" onClick={p.onNyttNotat} />
       <hr className="flytende__skille" />
       <IkonKnapp etikett={t.lerret.verktoy.koder} ikon={<KodeIcon aria-hidden="true" />} trykket={p.koderApen} onClick={p.onKoder} />
       <IkonKnapp etikett={t.lerret.verktoy.sitater} ikon={<QuoteIcon />} trykket={p.sitaterApen} onClick={p.onSitater} />

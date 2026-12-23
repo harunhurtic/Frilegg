@@ -1006,7 +1006,7 @@ export const nb = {
       mus: 'Mus',
       styreflateTekst: 'To fingre flytter lerretet. Klyp for å zoome.',
       musTekst: 'Hjulet zoomer. Hold mellomrom eller midtknappen og dra for å flytte lerretet.',
-      felles: 'Dra på tom flate for å markere flere. Dobbeltklikk på tom flate for å lage et notat. Tast 1 for å tilpasse til innholdet.',
+      felles: 'Dra på tom flate for å markere flere. Tast 1 for å tilpasse til innholdet. Bytt verktøy med V (velg og flytt), H (flytt lerretet), T (nytt tema) og N (nytt notat); Esc går tilbake til «Velg og flytt».',
     },
     valgt: (n: number) => (n === 1 ? '1 valgt' : `${n} valgt`),
     handlinger: {
@@ -1019,6 +1019,7 @@ export const nb = {
       somUndertema: (a: string, b: string) => `Gjør «${a}» til undertema av «${b}»`,
       detaljer: 'Detaljer',
       giNyttNavn: 'Gi nytt navn',
+      rediger: 'Rediger',
       slett: 'Slett',
       slettEllerFjern: 'Slett eller fjern markeringen',
       fjernValg: 'Fjern valg',
@@ -1256,7 +1257,8 @@ export const nb = {
     tittelFelt: 'Tittel',
     innsiktFelt: 'Oppsummering av funn',
     kategoriFelt: 'Kategori',
-    kategoriHjelp: 'Skriv en kategori, eller velg en du har brukt før.',
+    kategoriHjelp: 'Velg en kategori du har brukt før, eller skriv en ny.',
+    nyKategoriValg: 'Bruk «%s» som ny kategori',
     kategoriPlaceholder: 'F.eks. Brukervennlighet, Tillit, Motivasjon',
     prioritetFelt: 'Prioritet',
     prioritetNavn: {

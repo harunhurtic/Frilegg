@@ -3,7 +3,7 @@
 // hjulet, og marker flere objekter ved å dra et rektangel. Flytende
 // verktøy ligger utenfor dette laget (se TemaLerret.tsx) og påvirker ikke
 // kameraet. Selve kamera- og hjulmatematikken er i kamera.ts/navigasjon.ts.
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { boksFraPunkter, panorer, skjermTilLerret, zoomRundt, STANDARD_KAMERA, type Boks, type Kamera, type Punkt } from './kamera'
 import { tolkHjul, type NavModus } from './navigasjon'
 
@@ -26,7 +26,6 @@ interface LerretProps {
   /** Underveis i en markering (null når en ny begynner), slik at rekkefølgen objektene ble dratt over kan huskes. */
   onMarkeringUnderveis?: (boks: Boks | null) => void
   onBakgrunnKlikk: (lerretPunkt: Punkt) => void
-  onBakgrunnDobbeltklikk: (lerretPunkt: Punkt) => void
   onTilpass: () => void
   /** Meldes når lerretets størrelse endres (til minikart og «tilpass til innhold»). */
   onVisning?: (bredde: number, hoyde: number) => void
@@ -40,7 +39,7 @@ function erSkrivefelt(el: EventTarget | null): boolean {
 }
 
 export const Lerret = forwardRef<LerretHandtak, LerretProps>(function Lerret(
-  { kamera, onKamera, navModus, verktoy, plasserer, etikett, beskrivelseId, onMarkering, onMarkeringUnderveis, onBakgrunnKlikk, onBakgrunnDobbeltklikk, onTilpass, onVisning, children },
+  { kamera, onKamera, navModus, verktoy, plasserer, etikett, beskrivelseId, onMarkering, onMarkeringUnderveis, onBakgrunnKlikk, onTilpass, onVisning, children },
   ref,
 ) {
   const flateRef = useRef<HTMLDivElement>(null)
@@ -215,11 +214,6 @@ export const Lerret = forwardRef<LerretHandtak, LerretProps>(function Lerret(
     }
   }
 
-  function onDoubleClick(e: MouseEvent<HTMLDivElement>) {
-    if (!erBakgrunn(e)) return
-    onBakgrunnDobbeltklikk(skjermTilLerret(kameraRef.current, relativ(e.clientX, e.clientY)))
-  }
-
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.target !== e.currentTarget) return
     const v = flateRef.current?.getBoundingClientRect()
@@ -263,7 +257,9 @@ export const Lerret = forwardRef<LerretHandtak, LerretProps>(function Lerret(
     '--kamera-zoom': kamera.zoom,
   } as CSSProperties
 
-  const pekerKlasse = drar ? 'lerret--drar' : verktoy === 'hand' || mellomrom ? 'lerret--hand' : plasserer ? 'lerret--plasserer' : ''
+  // Med hånd-verktøyet (eller mellomrom) kan lerretet bare flyttes: objektene på det kan ikke velges, flyttes eller trykkes på.
+  const handAktiv = verktoy === 'hand' || mellomrom
+  const pekerKlasse = `${drar ? 'lerret--drar' : handAktiv ? 'lerret--hand' : plasserer ? 'lerret--plasserer' : ''}${handAktiv ? ' lerret--bare-flytting' : ''}`
   const rektangel = markering ? boksFraPunkter(markering.fra, markering.til) : null
 
   return (
@@ -280,7 +276,6 @@ export const Lerret = forwardRef<LerretHandtak, LerretProps>(function Lerret(
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onDoubleClick={onDoubleClick}
         onKeyDown={onKeyDown}
       >
         <div className="lerret__verden" style={{ transform: `translate(${kamera.x}px, ${kamera.y}px) scale(${kamera.zoom})` }}>

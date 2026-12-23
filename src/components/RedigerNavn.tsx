@@ -20,9 +20,11 @@ interface Props {
   tillatTom?: boolean
   /** Et trykk utenfor feltet avbryter redigeringen (uten å lagre). */
   avbrytVedKlikkUtenfor?: boolean
+  /** Et trykk utenfor feltet lagrer det som er skrevet (er det endret), ellers lukkes feltet; ingenting går tapt. */
+  lagreVedKlikkUtenfor?: boolean
 }
 
-export function RedigerNavn({ startverdi, etikett, onLagre, onAvbryt, flerlinjet, kompakt, tillatUendret, tillatTom, avbrytVedKlikkUtenfor }: Props) {
+export function RedigerNavn({ startverdi, etikett, onLagre, onAvbryt, flerlinjet, kompakt, tillatUendret, tillatTom, avbrytVedKlikkUtenfor, lagreVedKlikkUtenfor }: Props) {
   const [verdi, setVerdi] = useState(startverdi)
   const rot = useRef<HTMLDivElement>(null)
   const avbrytRef = useRef(onAvbryt)
@@ -37,6 +39,20 @@ export function RedigerNavn({ startverdi, etikett, onLagre, onAvbryt, flerlinjet
   }, [avbrytVedKlikkUtenfor])
   const kanLagre = (tillatTom || verdi.trim().length > 0) && (tillatUendret || verdi.trim() !== startverdi.trim())
   const lagre = () => kanLagre && onLagre(verdi.trim())
+  // Ved klikk utenfor: endret tekst lagres, uendret (eller ugyldig) lukker feltet.
+  const utenforRef = useRef<() => void>(() => {})
+  utenforRef.current = () => {
+    if ((tillatTom || verdi.trim().length > 0) && verdi.trim() !== startverdi.trim()) onLagre(verdi.trim())
+    else onAvbryt()
+  }
+  useEffect(() => {
+    if (!lagreVedKlikkUtenfor) return
+    const utenfor = (ev: PointerEvent) => {
+      if (rot.current && !rot.current.contains(ev.target as Node)) utenforRef.current()
+    }
+    document.addEventListener('pointerdown', utenfor, true)
+    return () => document.removeEventListener('pointerdown', utenfor, true)
+  }, [lagreVedKlikkUtenfor])
 
   return (
     <div ref={rot} className={`redigernavn${kompakt ? ' redigernavn--kompakt' : ''}`} data-ikke-dra>

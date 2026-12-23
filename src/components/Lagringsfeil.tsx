@@ -1,5 +1,5 @@
 // Vises i stedet for appen når databasen ikke kan åpnes (for eksempel fordi nettleseren ikke gir tilgang til lagringen).
-import { Button, Heading, Paragraph } from '@digdir/designsystemet-react'
+import { Button, Details, Heading, Paragraph } from '@digdir/designsystemet-react'
 import { t } from '../i18n'
 import { Merkevare } from './Merkevare'
 
@@ -30,10 +30,12 @@ export function Lagringsfeil({ melding, arsak }: { melding: string; /** Årsaken
         </Button>
       </div>
       {melding && (
-        <details>
-          <summary>{t.lagring.feilDetaljer}</summary>
-          <pre>{melding}</pre>
-        </details>
+        <Details>
+          <Details.Summary>{t.lagring.feilDetaljer}</Details.Summary>
+          <Details.Content>
+            <pre>{melding}</pre>
+          </Details.Content>
+        </Details>
       )}
     </main>
   )

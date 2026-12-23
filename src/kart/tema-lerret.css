@@ -39,6 +39,9 @@
 .lerret--drar {
   cursor: grabbing;
 }
+.lerret--bare-flytting [data-node] {
+  pointer-events: none;
+}
 .lerret--plasserer {
   cursor: crosshair;
 }
@@ -975,4 +978,20 @@
   color: #2b2410;
   border-color: #2b2410;
   background: rgba(255, 255, 255, 0.55);
+}
+
+/* Hurtigtasten til verktøyet vises som en liten bokstav nede til høyre på knappen. */
+.flytende--verktoy [data-hurtigtast] {
+  position: relative;
+}
+.flytende--verktoy [data-hurtigtast]::after {
+  content: attr(data-hurtigtast);
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0.75;
+  pointer-events: none;
 }

@@ -71,6 +71,11 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
   const [navModus, setNavModus] = useState<NavModus>(lesNavModus)
   const [verktoy, setVerktoy] = useState<Verktoy>('velg')
   const [plasser, setPlasser] = useState<'notat' | 'tema' | null>(null)
+  /** «Nytt tema» og «Nytt notat» er egne verktøy: de bytter bort fra hånd-verktøyet, og er det eneste som lar et klikk på lerretet lage noe. */
+  function startPlassering(type: 'notat' | 'tema') {
+    setVerktoy('velg')
+    setPlasser((p) => (p === type ? null : type))
+  }
   const plasserNotat = plasser === 'notat'
   const plasserTema = plasser === 'tema'
   const [valgte, setValgte] = useState<Set<string>>(new Set())
@@ -94,6 +99,40 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
   const harTilpasset = useRef(false)
   const [kanAngre, setKanAngre] = useState(() => hentKommandoBehandler().kanAngre())
   const [kanGjoreOm, setKanGjoreOm] = useState(() => hentKommandoBehandler().kanGjoreOm())
+
+  // Hurtigtaster for verktøyene (som i Figma/Miro): V velg og flytt, H flytt lerretet, T nytt tema, N nytt notat, Esc tilbake til «Velg og flytt».
+  const startPlasseringRef = useRef(startPlassering)
+  startPlasseringRef.current = startPlassering
+  const plasserRef = useRef(plasser)
+  plasserRef.current = plasser
+  const aktivtVerktoyRef = useRef(verktoy)
+  aktivtVerktoyRef.current = verktoy
+  useEffect(() => {
+    function tast(e: globalThis.KeyboardEvent) {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      const mal = e.target as HTMLElement | null
+      if (mal && (mal.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(mal.tagName) || mal.closest('dialog[open]'))) return
+      // Bare når lerretet er synlig (fanen er åpen).
+      const rot = rotRef.current
+      if (!rot || rot.offsetParent === null) return
+      const tast = e.key.toLowerCase()
+      if (tast === 'v') {
+        setVerktoy('velg')
+        setPlasser(null)
+      } else if (tast === 'h') {
+        setVerktoy('hand')
+        setPlasser(null)
+      } else if (tast === 't') startPlasseringRef.current('tema')
+      else if (tast === 'n') startPlasseringRef.current('notat')
+      else if (e.key === 'Escape' && (plasserRef.current || aktivtVerktoyRef.current === 'hand')) {
+        setVerktoy('velg')
+        setPlasser(null)
+      } else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', tast)
+    return () => window.removeEventListener('keydown', tast)
+  }, [])
 
   const { temaer, koder, notater } = data
 
@@ -593,7 +632,6 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
           else if (plasserTema) void nyttTema(p)
           else setValgte(new Set())
         }}
-        onBakgrunnDobbeltklikk={(p) => void plasserNyttNotat(p)}
         onTilpass={tilpass}
         onVisning={onVisning}
       >
@@ -720,8 +758,8 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
         }}
         plasserNotat={plasserNotat}
         plasserTema={plasserTema}
-        onNyttNotat={() => setPlasser((p) => (p === 'notat' ? null : 'notat'))}
-        onNyttTema={() => setPlasser((p) => (p === 'tema' ? null : 'tema'))}
+        onNyttNotat={() => startPlassering('notat')}
+        onNyttTema={() => startPlassering('tema')}
         kanAngre={kanAngre}
         kanGjoreOm={kanGjoreOm}
         onAngre={() => void hentKommandoBehandler().angreSiste().then(() => { data.oppdater(); onEndret() })}
@@ -855,6 +893,12 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
             <Button type="button" variant="secondary" data-size="sm" onClick={() => setSkillUtTemaId(enTema.id)}>
               <BranchingIcon aria-hidden="true" />
               {t.kart.skillUt}
+            </Button>
+          )}
+          {valgteNotater.length === 1 && valgteTemaer.length === 0 && valgteKoder.length === 0 && (
+            <Button type="button" variant="secondary" data-size="sm" onClick={() => setRedigerNotatId(valgteNotater[0].id)}>
+              <PencilIcon aria-hidden="true" />
+              {t.lerret.handlinger.rediger}
             </Button>
           )}
           <div className="flytende__avslutt" role="group" aria-label={t.lerret.handlinger.slettEllerFjern}>
