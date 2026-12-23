@@ -988,5 +988,6 @@
   justify-items: center;
   align-items: center;
   column-gap: 10px;
-  row-gap: 8px;
+  row-gap: 16px;
+  padding-block: 12px;
 }
