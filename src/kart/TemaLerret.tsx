@@ -529,6 +529,8 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
   }
   // Valgmenyen svever over det første valgte kortet (og følger det når kameraet eller kortet flyttes). På små skjermer ligger den fast øverst.
   const verktoyRef = useRef<HTMLDivElement>(null)
+  // Ett valgt notat: «1 valgt» og fargene på første linje, «Rediger», «Slett» og «Fjern valg» på neste.
+  const enNotat = valgteNotater.length === 1 && valgteTemaer.length === 0 && valgteKoder.length === 0
   const [verktoyPos, setVerktoyPos] = useState<{ left: number; top: number; under: boolean } | null>(null)
   const forsteValgt = [...gyldigeValgte][0]
   useLayoutEffect(() => {
@@ -800,7 +802,7 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
       {valgtListe.length > 0 && (
         <div
           ref={verktoyRef}
-          className={`flytende flytende--valgbar${verktoyPos ? ' flytende--valgbar-over-kort' : ''}`}
+          className={`flytende flytende--valgbar${verktoyPos ? ' flytende--valgbar-over-kort' : ''}${enNotat ? ' flytende--valgbar-notat' : ''}`}
           role="toolbar"
           aria-label={t.lerret.valgt(valgtListe.length)}
           style={verktoyPos ? { left: verktoyPos.left, top: verktoyPos.top, transform: verktoyPos.under ? 'translateX(-50%)' : 'translate(-50%, -100%)' } : undefined}
@@ -895,7 +897,7 @@ export function TemaLerret({ prosjektId, versjon, onEndret, onTilIntervjuer }: P
               {t.kart.skillUt}
             </Button>
           )}
-          {valgteNotater.length === 1 && valgteTemaer.length === 0 && valgteKoder.length === 0 && (
+          {enNotat && (
             <Button type="button" variant="secondary" data-size="sm" onClick={() => setRedigerNotatId(valgteNotater[0].id)}>
               <PencilIcon aria-hidden="true" />
               {t.lerret.handlinger.rediger}

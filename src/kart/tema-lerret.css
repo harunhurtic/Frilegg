@@ -979,3 +979,14 @@
   border-color: #2b2410;
   background: rgba(255, 255, 255, 0.55);
 }
+
+/* Ett valgt notat: to linjer i et rutenett («1 valgt» og fargene, så «Rediger» og «Slett»/«Fjern valg»). */
+.flytende--valgbar.flytende--valgbar-notat {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  justify-items: center;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 8px;
+}
