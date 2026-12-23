@@ -10,11 +10,13 @@ import { lerretTilSkjerm, skjermTilLerret, type Boks, type Kamera } from './kame
 import type { NavModus } from './navigasjon'
 import type { Verktoy } from './Lerret'
 
+// Hurtigtasten står i tooltipen («Nytt notat (N)»). Knappen får navnet fra skjult tekst, så tooltipen (som ellers ville blitt navnet) bare er en beskrivelse.
 function IkonKnapp({ etikett, ikon, trykket, onClick, deaktivert, variant = 'tertiary', hurtigtast }: { etikett: string; ikon: ReactNode; trykket?: boolean; onClick: () => void; deaktivert?: boolean; variant?: 'primary' | 'secondary' | 'tertiary'; hurtigtast?: string }) {
   return (
-    <Tooltip content={etikett} placement="right">
-      <Button type="button" icon variant={trykket ? 'primary' : variant} aria-label={etikett} aria-pressed={trykket} aria-keyshortcuts={hurtigtast} data-hurtigtast={hurtigtast} disabled={deaktivert} onClick={onClick}>
+    <Tooltip content={hurtigtast ? `${etikett} (${hurtigtast})` : etikett} placement="right">
+      <Button type="button" icon variant={trykket ? 'primary' : variant} aria-pressed={trykket} aria-keyshortcuts={hurtigtast} disabled={deaktivert} onClick={onClick}>
         {ikon}
+        <span className="skjult-visuelt">{etikett}</span>
       </Button>
     </Tooltip>
   )
