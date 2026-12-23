@@ -199,7 +199,8 @@ export function standardValg(grunnlag: RapportGrunnlag): Rapportvalg {
     ekskluderteTemaer: grunnlag.temaer.filter((t) => t.status === 'forkastet').map((t) => t.id),
     inkluderteSitater: grunnlag.temaer.flatMap((t) => t.sitater.map((s) => s.id)),
     ekskluderteFunn: [],
-    medMetode: true,
+    // «Skriv selv»: forskerens egen metodetekst står i rapporten i stedet for den automatiske.
+    medMetode: false,
     medOmfang: true,
     medFunn: grunnlag.funn.length > 0,
     medTiltak: grunnlag.funn.some((f) => f.anbefalinger.length > 0),

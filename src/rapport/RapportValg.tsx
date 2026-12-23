@@ -199,7 +199,8 @@ function Deler({ grunnlag, valg, onValg }: Props) {
         description={antallTiltak === 0 ? t.rapport.ingenTiltak : t.rapport.tiltakForValgteFunn(antallTiltak)}
         onChange={() => onValg({ ...valg, medTiltak: !valg.medTiltak })}
       />
-      <Checkbox checked={valg.medOmfang ?? true} label={t.rapport.omfangDel} description={t.rapport.omfangHjelp} onChange={() => onValg({ ...valg, medOmfang: !(valg.medOmfang ?? true) })} />
+      {/* Skriver man metodeteksten selv, erstatter den den automatiske teksten om deltakere og analyse. */}
+      {!valg.medMetode && <Checkbox checked={valg.medOmfang ?? true} label={t.rapport.omfangDel} description={t.rapport.omfangHjelp} onChange={() => onValg({ ...valg, medOmfang: !(valg.medOmfang ?? true) })} />}
       <Checkbox checked={valg.medTemaVedlegg ?? false} label={t.rapport.vedleggTemaer} description={t.rapport.vedleggTemaerHjelp} onChange={() => onValg({ ...valg, medTemaVedlegg: !(valg.medTemaVedlegg ?? false) })} />
       <Checkbox checked={valg.medKodebok} label={t.rapport.vedleggKodebok} onChange={() => onValg({ ...valg, medKodebok: !valg.medKodebok })} />
     </section>

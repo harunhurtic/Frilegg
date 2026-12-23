@@ -84,11 +84,14 @@ function oppramsing(deler: string[]): string {
   return deler.length <= 1 ? (deler[0] ?? '') : `${deler.slice(0, -1).join(', ')} og ${deler[deler.length - 1]}`
 }
 
-/** Det automatiske metodeavsnittet: hvem som er med (fordelt på det som er lagt inn av grupper og demografi), og metode. Er metoden ikke beskrevet, tas ikke avsnittet med i rapporten (se byggRapportinnhold). */
+/** Metodeavsnittet: som standard den automatiske teksten (hvem som er med, fordelt på det som er lagt inn av grupper og demografi); med `metode` (valget «Skriv selv») forskerens egen tekst i stedet. */
 export function byggMetodeTekst(metadata: RapportMetadata, valg: { omfang?: boolean; metode?: boolean; kiTemaer?: number; kiFunn?: number } = {}): string[] {
   const linjer: string[] = []
-  // Deltakerne og dataene er et eget valg, uavhengig av om metoden er beskrevet. Selve metodeteksten tas bare med når den er skrevet.
-  if (valg.omfang ?? true) {
+  // Skriver forskeren teksten selv («Skriv selv»), er det den som står i rapporten i stedet for den automatiske teksten.
+  // Ellers er deltakerne og dataene et eget valg, uavhengig av om metoden er beskrevet.
+  const egenTekst = (valg.metode ?? false) ? metadata.metodeBeskrivelse.trim() : ''
+  if (egenTekst) linjer.push(egenTekst)
+  else if (valg.omfang ?? true) {
     const deltakere = metadata.antallDeltakere === 1 ? '1 deltaker' : `${metadata.antallDeltakere} deltakere`
     const fordeling = (metadata.fordeling ?? []).filter((f) => f.antall > 0)
     const hvorav = fordeling.length > 0 ? `, hvor ${oppramsing(fordeling.map((f) => `${f.antall} var ${f.tekst}`))}` : ''
@@ -96,7 +99,6 @@ export function byggMetodeTekst(metadata: RapportMetadata, valg: { omfang?: bool
     const gruppert = grupper.length > 0 ? ` Deltakerne ble gruppert etter ${oppramsing(grupper)}.` : ''
     linjer.push(`Innsiktsarbeid ble utført med ${deltakere}${hvorav}.${gruppert} Data er kodet og analysert med Frilegg.no.`)
   }
-  if ((valg.metode ?? true) && metadata.metodeBeskrivelse.trim()) linjer.push(metadata.metodeBeskrivelse.trim())
   // Er noe av innholdet foreslått av språkmodellen og ikke redigert, sier rapporten det, uansett hva som ellers er valgt.
   const ki = kiSetning(valg.kiTemaer ?? 0, valg.kiFunn ?? 0)
   if (ki) linjer.push(ki)

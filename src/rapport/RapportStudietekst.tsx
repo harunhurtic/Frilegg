@@ -1,7 +1,7 @@
 // «Metode og dokumentasjon»: teksten om studien som står først i rapporten.
 // Den lagres i prosjektet, så den ligger klar neste gang og følger prosjektet ved eksport.
 import { useEffect, useState } from 'react'
-import { Checkbox, Field, Heading, Label, Paragraph, Textarea } from '@digdir/designsystemet-react'
+import { Checkbox, Fieldset, Textarea } from '@digdir/designsystemet-react'
 import { t } from '../i18n'
 import { hentKommandoBehandler } from '../core/commands'
 import { byggOppdaterStudietekstKommando } from '../core/prosjekt-kommandoer'
@@ -40,19 +40,26 @@ export function RapportStudietekst({ prosjektId, valg, onValg, onLagret }: Props
   }
 
   return (
-    <section className="rapportvalg__gruppe rapportstudie" aria-label={t.rapport.metode}>
-      <Heading level={3} data-size="2xs">
-        {t.rapport.metode}
-      </Heading>
-      <Paragraph data-size="sm">{t.rapport.metodeHjelp}</Paragraph>
-      <Field>
-        <Label>{t.rapport.metodeFelt}</Label>
-        <Textarea rows={5} value={metode} placeholder={t.rapport.metodePlaceholder} onChange={(e) => { setMetode(e.target.value); setLagret(false) }} onBlur={() => void lagre()} />
-      </Field>
-      <div className="rapportstudie__bunn">
-        <Checkbox checked={valg.medMetode} label={t.rapport.medMetode} onChange={() => onValg({ ...valg, medMetode: !valg.medMetode })} />
-        {lagret && <span role="status" className="rapportstudie__lagret">{t.rapport.studieLagret}</span>}
-      </div>
-    </section>
+    <Fieldset className="rapportvalg__gruppe rapportstudie">
+      {/* Tittelen står bare her. «Skriv selv»: teksten man skriver erstatter den automatiske metodeteksten i rapporten. */}
+      <Fieldset.Legend>{t.rapport.metode}</Fieldset.Legend>
+      <Checkbox checked={valg.medMetode} label={t.rapport.skrivSelv} onChange={() => onValg({ ...valg, medMetode: !valg.medMetode })} />
+      {valg.medMetode && (
+        <>
+          <Textarea
+            rows={5}
+            aria-label={t.rapport.metodeFelt}
+            value={metode}
+            placeholder={t.rapport.metodePlaceholder}
+            onChange={(e) => {
+              setMetode(e.target.value)
+              setLagret(false)
+            }}
+            onBlur={() => void lagre()}
+          />
+          <div className="rapportstudie__bunn">{lagret && <span role="status" className="rapportstudie__lagret">{t.rapport.studieLagret}</span>}</div>
+        </>
+      )}
+    </Fieldset>
   )
 }
