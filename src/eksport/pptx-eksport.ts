@@ -4,7 +4,7 @@
 import PptxGenJS from 'pptxgenjs'
 import { RAPPORTNAVN, GENERERT_AV } from './rapport-tekster'
 import { LOGO_BREDDE, LOGO_FIRKANTER, LOGO_FIRKANT_STORRELSE, LOGO_HOYDE, logoPng } from './logo'
-import { gruppertEtterPrioritet, type Rapportinnhold, type RapportTema } from './rapport-modell'
+import { kapittel as kapittelFor, nummerertFunngrupper, type Rapportinnhold, type RapportTema } from './rapport-modell'
 
 export const LYSBILDE_BREDDE = 10
 export const LYSBILDE_HOYDE = 5.625
@@ -80,6 +80,9 @@ const INNHOLD_B = 9
 const INNHOLD_TOPP = 1.2
 const INNHOLD_BUNN = 5.0
 const INNHOLD_H = INNHOLD_BUNN - INNHOLD_TOPP
+/** Lysbilder uten egen tittel (kapitlet har tittelen på skillelysbildet) får mer plass til teksten. */
+const INNHOLD_TOPP_UTEN_TITTEL = 0.6
+const INNHOLD_H_UTEN_TITTEL = INNHOLD_BUNN - INNHOLD_TOPP_UTEN_TITTEL
 const LINJEFAKTOR = 1.22
 /** Gjennomsnittlig tegnbredde i forhold til skriftstørrelsen (litt romslig, så teksten aldri løper ut av boksen). */
 const TEGNBREDDE = 0.53
@@ -217,18 +220,25 @@ interface Kapittel {
   intro?: string
 }
 
+/** Et kapittel med eget skillelysbilde og bare én seksjon med samme tittel gjentar ikke tittelen på lysbildene under. */
+function utenTittel(k: Kapittel, s: Seksjon): boolean {
+  return k.skillelysbilde && s.tittel === k.tittel
+}
+
 function byggKapitler(innhold: Rapportinnhold): Kapittel[] {
   const kapitler: Kapittel[] = []
   const sammendrag: Avsnitt[] = [{ tekst: innhold.sammendrag.innledning, etter: 8 }]
   for (const p of innhold.sammendrag.punkter) sammendrag.push({ tekst: p.tittel, fet: true, etter: 1, overskrift: true }, { tekst: p.tekst, etter: 6 })
-  kapitler.push({ tittel: 'Sammendrag', skillelysbilde: false, underOppforinger: false, seksjoner: [{ tittel: 'Sammendrag', avsnitt: sammendrag }] })
+  const sammendragTittel = kapittelFor(innhold, 'sammendrag').tittel
+  kapitler.push({ tittel: sammendragTittel, skillelysbilde: false, underOppforinger: false, seksjoner: [{ tittel: sammendragTittel, avsnitt: sammendrag }] })
 
   if (innhold.metodetekst.length > 0) {
-    kapitler.push({ tittel: 'Metode og dokumentasjon', skillelysbilde: true, underOppforinger: false, seksjoner: [{ tittel: 'Metode og dokumentasjon', avsnitt: innhold.metodetekst.map((m) => ({ tekst: m, etter: 8 })) }] })
+    const metodeTittel = kapittelFor(innhold, 'metode').tittel
+    kapitler.push({ tittel: metodeTittel, skillelysbilde: true, underOppforinger: false, seksjoner: [{ tittel: metodeTittel, avsnitt: innhold.metodetekst.map((m) => ({ tekst: m, etter: 8 })) }] })
   }
 
   if (innhold.funn.length > 0) {
-    const seksjoner: Seksjon[] = gruppertEtterPrioritet(innhold.funn).flatMap((g) =>
+    const seksjoner: Seksjon[] = nummerertFunngrupper(innhold).flatMap((g) =>
       g.funn.map(({ funn: f, nummer }) => {
         const tittel = `Funn ${nummer}: ${f.tittel}`
         const a: Avsnitt[] = [{ tekst: [f.kategori, `${f.antallDeltakere} deltaker(e)`].filter(Boolean).join('  ·  '), farge: GRAA, storrelse: 13, etter: 6 }, { tekst: f.innsikt, etter: 6 }]
@@ -242,18 +252,19 @@ function byggKapitler(innhold: Rapportinnhold): Kapittel[] {
           if (sitat.referanse) a.push({ tekst: sitat.referanse, farge: GRAA, storrelse: 12, etter: 6 })
         }
         f.temaDetaljer.forEach((t, j) => a.push(...temaAvsnitt(t, `${nummer}.${j + 1}`, 1)))
-        return { tittel, avsnitt: a, oppforing: tittel, gruppe: g.tittel }
+        return { tittel, avsnitt: a, oppforing: tittel, gruppe: g.tittelMedNr }
       }),
     )
-    kapitler.push({ tittel: 'Funn', skillelysbilde: true, underOppforinger: true, seksjoner, intro: 'Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.' })
+    kapitler.push({ tittel: kapittelFor(innhold, 'funn').tittel, skillelysbilde: true, underOppforinger: true, seksjoner, intro: 'Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.' })
   }
 
   if (innhold.temaer.length > 0) {
+    const ovrige = kapittelFor(innhold, 'ovrige')
     kapitler.push({
-      tittel: innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer',
+      tittel: ovrige.tittel,
       skillelysbilde: true,
       underOppforinger: true,
-      seksjoner: innhold.temaer.map((t, i) => ({ tittel: `${i + 1}  ${t.navn}`, avsnitt: temaAvsnitt(t, String(i + 1), 0).slice(1), oppforing: `${i + 1}  ${t.navn}` })),
+      seksjoner: innhold.temaer.map((t, i) => ({ tittel: `${ovrige.nr}.${i + 1}  ${t.navn}`, avsnitt: temaAvsnitt(t, `${ovrige.nr}.${i + 1}`, 0).slice(1), oppforing: `${ovrige.nr}.${i + 1}  ${t.navn}` })),
     })
   }
 
@@ -264,23 +275,26 @@ function byggKapitler(innhold: Rapportinnhold): Kapittel[] {
       for (const p of tl.punkter) a.push({ tekst: p, punkt: true, etter: 3 })
       a[a.length - 1].etter = 10
     }
-    kapitler.push({ tittel: 'Tiltak', skillelysbilde: true, underOppforinger: false, seksjoner: [{ tittel: 'Tiltak', avsnitt: a }] })
+    const tiltakTittel = kapittelFor(innhold, 'tiltak').tittel
+    kapitler.push({ tittel: tiltakTittel, skillelysbilde: true, underOppforinger: false, seksjoner: [{ tittel: tiltakTittel, avsnitt: a }] })
   }
 
   if (innhold.vedleggTemaer.length > 0) {
+    const vedlegg = kapittelFor(innhold, 'vedleggTemaer')
     kapitler.push({
-      tittel: 'Vedlegg: alle temaer',
+      tittel: vedlegg.tittel,
       skillelysbilde: true,
       underOppforinger: false,
-      seksjoner: innhold.vedleggTemaer.map((t, i) => ({ tittel: `${i + 1}  ${t.navn}`, avsnitt: temaAvsnitt(t, String(i + 1), 0).slice(1) })),
+      seksjoner: innhold.vedleggTemaer.map((t, i) => ({ tittel: `${vedlegg.nr}.${i + 1}  ${t.navn}`, avsnitt: temaAvsnitt(t, `${vedlegg.nr}.${i + 1}`, 0).slice(1) })),
     })
   }
   if (innhold.vedleggKodebok.length > 0) {
+    const kodebokTittel = kapittelFor(innhold, 'vedleggKodebok').tittel
     kapitler.push({
-      tittel: 'Vedlegg: kodebok',
+      tittel: kodebokTittel,
       skillelysbilde: true,
       underOppforinger: false,
-      seksjoner: [{ tittel: 'Vedlegg: kodebok', avsnitt: innhold.vedleggKodebok.map((k) => ({ tekst: k.navn, punkt: true, etter: 3 })) }],
+      seksjoner: [{ tittel: kodebokTittel, avsnitt: innhold.vedleggKodebok.map((k) => ({ tekst: k.navn, punkt: true, etter: 3 })) }],
     })
   }
   return kapitler
@@ -335,7 +349,7 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
         nr += 1
       }
       forrigeGruppe = s.gruppe
-      const sider = fordelAvsnitt(s.avsnitt, 16)
+      const sider = fordelAvsnitt(s.avsnitt, 16, INNHOLD_B, utenTittel(k, s) ? INNHOLD_H_UTEN_TITTEL : INNHOLD_H)
       if (s.oppforing && k.underOppforinger) oppforinger.push({ tekst: s.oppforing, niva: s.gruppe ? 3 : 2, side: nr + 1 })
       nr += sider.length
       seksjonsSider.push({ seksjon: s, sider })
@@ -389,7 +403,9 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
           type: 'kapittel',
           tittel: seksjon.gruppe,
           elementer: [
-            tekstEl(0.5, 1.6, 9, 1.2, [{ tekst: seksjon.gruppe, fet: true, etter: 0 }], 28, MORK, 'bunn'),
+            // Underkapittel av Funn: kapitlet står som liten tekst over («3. Funn»), og tittelen («3.1 Kritisk») er mindre enn kapitteltittelen.
+            tekstEl(0.5, 1.0, 9, 0.4, [{ tekst: kapittel.tittel, etter: 0 }], 14, GRAA, 'bunn'),
+            tekstEl(0.5, 1.6, 9, 1.2, [{ tekst: seksjon.gruppe, fet: true, etter: 0 }], 24, MORK, 'bunn'),
             { type: 'figur', form: 'rekt', x: 0.5, y: 2.95, w: 1.2, h: 0.06, farge: TEAL },
             ...bunntekst(prosjektNavn, n),
           ],
@@ -401,7 +417,9 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
         bilder.push({
           type: 'innhold-side',
           tittel: seksjon.tittel,
-          elementer: [tittelEl(i === 0 ? seksjon.tittel : `${seksjon.tittel} (forts.)`), tekstEl(INNHOLD_X, INNHOLD_TOPP, INNHOLD_B, INNHOLD_H, side, 16), ...bunntekst(prosjektNavn, n)],
+          elementer: utenTittel(kapittel, seksjon)
+            ? [tekstEl(INNHOLD_X, INNHOLD_TOPP_UTEN_TITTEL, INNHOLD_B, INNHOLD_H_UTEN_TITTEL, side, 16), ...bunntekst(prosjektNavn, n)]
+            : [tittelEl(i === 0 ? seksjon.tittel : `${seksjon.tittel} (forts.)`), tekstEl(INNHOLD_X, INNHOLD_TOPP, INNHOLD_B, INNHOLD_H, side, 16), ...bunntekst(prosjektNavn, n)],
         })
       })
     }

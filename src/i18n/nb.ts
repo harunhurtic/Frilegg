@@ -760,6 +760,8 @@ export const nb = {
     redigerUtsagnet: 'Rediger utsagnet',
     redigerUtsagnetHjelp: 'Rediger teksten i utsagnet (du kan også trykke på teksten)',
     omIntervjuet: 'Om dataene',
+    skjulVerktoy: 'Skjul verktøy',
+    visVerktoy: 'Vis verktøy',
     sokOgErstatt: 'Søk og erstatt',
     sokefelt: 'Søk etter',
     erstattMed: 'Erstatt med',

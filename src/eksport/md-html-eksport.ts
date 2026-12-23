@@ -1,7 +1,7 @@
 // Eksport til Markdown og HTML, fra samme nøytrale Rapportinnhold som PDF og
 // PowerPoint bruker: temaer med beskrivelse, koder, sitater og undertemaer.
 import { logoSvg } from './logo'
-import { gruppertEtterPrioritet, type Rapportinnhold, type RapportTema } from './rapport-modell'
+import { kapittel as kapittelFor, nummerertFunngrupper, rapportKapitler, type Rapportinnhold, type RapportTema } from './rapport-modell'
 
 /** Anker som i GitHub og de fleste Markdown-visere: små bokstaver, uten tegnsetting, mellomrom blir bindestrek. */
 export function ankerFor(tekst: string): string {
@@ -30,22 +30,17 @@ interface Innholdsoppforing {
 
 /** Innholdsfortegnelsen: hovedkapitlene, funnene og temaene, som i PDF-en. */
 function innholdsoppforinger(innhold: Rapportinnhold): Innholdsoppforing[] {
-  const ut: Innholdsoppforing[] = [{ tekst: 'Sammendrag', niva: 1 }]
-  if (innhold.metodetekst.length > 0) ut.push({ tekst: 'Metode og dokumentasjon', niva: 1 })
-  if (innhold.funn.length > 0) {
-    ut.push({ tekst: 'Funn', niva: 1 })
-    for (const g of gruppertEtterPrioritet(innhold.funn)) {
-      ut.push({ tekst: g.tittel, niva: 2 })
-      for (const { funn, nummer } of g.funn) ut.push({ tekst: `Funn ${nummer}: ${funn.tittel}`, niva: 3 })
+  const ut: Innholdsoppforing[] = []
+  for (const k of rapportKapitler(innhold)) {
+    ut.push({ tekst: k.tittel, niva: 1 })
+    if (k.id === 'funn') {
+      for (const g of nummerertFunngrupper(innhold)) {
+        ut.push({ tekst: g.tittelMedNr, niva: 2 })
+        for (const { funn, nummer } of g.funn) ut.push({ tekst: `Funn ${nummer}: ${funn.tittel}`, niva: 3 })
+      }
     }
+    if (k.id === 'ovrige') innhold.temaer.forEach((t, i) => ut.push({ tekst: `${k.nr}.${i + 1} ${t.navn}`, niva: 2 }))
   }
-  if (innhold.temaer.length > 0) {
-    ut.push({ tekst: innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer', niva: 1 })
-    innhold.temaer.forEach((t, i) => ut.push({ tekst: `${i + 1} ${t.navn}`, niva: 2 }))
-  }
-  if (innhold.tiltak.length > 0) ut.push({ tekst: 'Tiltak', niva: 1 })
-  if (innhold.vedleggTemaer.length > 0) ut.push({ tekst: 'Vedlegg: alle temaer', niva: 1 })
-  if (innhold.vedleggKodebok.length > 0) ut.push({ tekst: 'Vedlegg: kodebok', niva: 1 })
   return ut
 }
 
@@ -82,20 +77,20 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
   for (const o of oppforinger) linjer.push(`${'  '.repeat(o.niva - 1)}- [${o.tekst}](#${ankerFor(o.tekst)})`)
   linjer.push('')
 
-  linjer.push('## Sammendrag', '', innhold.sammendrag.innledning, '')
+  linjer.push(`## ${kapittelFor(innhold, 'sammendrag').tittel}`, '', innhold.sammendrag.innledning, '')
   for (const p of innhold.sammendrag.punkter) linjer.push(`- **${p.tittel}:** ${p.tekst}`)
   if (innhold.sammendrag.punkter.length > 0) linjer.push('')
 
   if (innhold.metodetekst.length > 0) {
-    linjer.push('## Metode og dokumentasjon', '')
+    linjer.push(`## ${kapittelFor(innhold, 'metode').tittel}`, '')
     for (const avsnitt of innhold.metodetekst) linjer.push(avsnitt, '')
   }
 
   // Funnene er fundamentet: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitater) under.
   if (innhold.funn.length > 0) {
-    linjer.push('## Funn', '', '*Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.*', '')
-    for (const g of gruppertEtterPrioritet(innhold.funn)) {
-      linjer.push(`### ${g.tittel}`, '')
+    linjer.push(`## ${kapittelFor(innhold, 'funn').tittel}`, '', '*Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.*', '')
+    for (const g of nummerertFunngrupper(innhold)) {
+      linjer.push(`### ${g.tittelMedNr}`, '')
       for (const { funn: f, nummer } of g.funn) {
         linjer.push(`#### Funn ${nummer}: ${f.tittel}`, '', `*${[f.kategori, `${f.antallDeltakere} deltaker(e)`].filter(Boolean).join(' · ')}*`, '', f.innsikt, '')
         if (f.temaer.length > 0) linjer.push(`*Bygger på ${f.temaer.length === 1 ? 'temaet' : 'temaene'}: ${f.temaer.join(', ')}*`, '')
@@ -111,12 +106,13 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
   }
 
   if (innhold.temaer.length > 0) {
-    linjer.push(innhold.funn.length > 0 ? '## Øvrige temaer' : '## Temaer', '')
-    innhold.temaer.forEach((t, i) => mdTema(linjer, t, 3, String(i + 1)))
+    const ovrige = kapittelFor(innhold, 'ovrige')
+    linjer.push(`## ${ovrige.tittel}`, '')
+    innhold.temaer.forEach((t, i) => mdTema(linjer, t, 3, `${ovrige.nr}.${i + 1}`))
   }
 
   if (innhold.tiltak.length > 0) {
-    linjer.push('## Tiltak', '')
+    linjer.push(`## ${kapittelFor(innhold, 'tiltak').tittel}`, '')
     for (const tl of innhold.tiltak) {
       linjer.push(`### Funn ${tl.funnNummer}: ${tl.funnTittel}`, '')
       for (const a of tl.punkter) linjer.push(`- ${a}`)
@@ -125,11 +121,12 @@ export function genererRapportMarkdown(innhold: Rapportinnhold): string {
   }
 
   if (innhold.vedleggTemaer.length > 0) {
-    linjer.push('## Vedlegg: alle temaer', '')
-    innhold.vedleggTemaer.forEach((t, i) => mdTema(linjer, t, 3, String(i + 1)))
+    const vedlegg = kapittelFor(innhold, 'vedleggTemaer')
+    linjer.push(`## ${vedlegg.tittel}`, '')
+    innhold.vedleggTemaer.forEach((t, i) => mdTema(linjer, t, 3, `${vedlegg.nr}.${i + 1}`))
   }
   if (innhold.vedleggKodebok.length > 0) {
-    linjer.push('## Vedlegg: kodebok', '')
+    linjer.push(`## ${kapittelFor(innhold, 'vedleggKodebok').tittel}`, '')
     for (const k of innhold.vedleggKodebok) linjer.push(`- ${k.navn}`)
   }
   return linjer.join('\n')
@@ -159,19 +156,22 @@ export function genererRapportHtml(innhold: Rapportinnhold): string {
   for (const o of innholdsoppforinger(innhold)) deler.push(`<li class="niva${o.niva}"><a href="#${ankerFor(o.tekst)}">${escapeHtml(o.tekst)}</a></li>`)
   deler.push('</ul></nav>')
 
-  deler.push(`<main><h2 id="${idFor('Sammendrag')}">Sammendrag</h2><p>${escapeHtml(innhold.sammendrag.innledning)}</p><ul>`)
+  const sammendragTittel = kapittelFor(innhold, 'sammendrag').tittel
+  deler.push(`<main><h2 id="${idFor(sammendragTittel)}">${escapeHtml(sammendragTittel)}</h2><p>${escapeHtml(innhold.sammendrag.innledning)}</p><ul>`)
   for (const p of innhold.sammendrag.punkter) deler.push(`<li><strong>${escapeHtml(p.tittel)}:</strong> ${escapeHtml(p.tekst)}</li>`)
   deler.push('</ul>')
 
   if (innhold.metodetekst.length > 0) {
-    deler.push(`<h2 id="${idFor('Metode og dokumentasjon')}">Metode og dokumentasjon</h2>`)
+    const metodeTittel = kapittelFor(innhold, 'metode').tittel
+    deler.push(`<h2 id="${idFor(metodeTittel)}">${escapeHtml(metodeTittel)}</h2>`)
     for (const avsnitt of innhold.metodetekst) deler.push(`<p>${escapeHtml(avsnitt)}</p>`)
   }
 
   if (innhold.funn.length > 0) {
-    deler.push(`<h2 id="${idFor('Funn')}">Funn</h2><p><small>Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.</small></p>`)
-    for (const g of gruppertEtterPrioritet(innhold.funn)) {
-      deler.push(`<h3 id="${idFor(g.tittel)}">${escapeHtml(g.tittel)}</h3>`)
+    const funnTittel = kapittelFor(innhold, 'funn').tittel
+    deler.push(`<h2 id="${idFor(funnTittel)}">${escapeHtml(funnTittel)}</h2><p><small>Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.</small></p>`)
+    for (const g of nummerertFunngrupper(innhold)) {
+      deler.push(`<h3 id="${idFor(g.tittelMedNr)}">${escapeHtml(g.tittelMedNr)}</h3>`)
       for (const { funn: f, nummer } of g.funn) {
         const tittel = `Funn ${nummer}: ${f.tittel}`
         deler.push(`<section><h4 id="${idFor(tittel)}">${escapeHtml(tittel)}</h4><p><em>${escapeHtml([f.kategori, `${f.antallDeltakere} deltaker(e)`].filter(Boolean).join(' · '))}</em></p><p>${escapeHtml(f.innsikt)}</p>`)
@@ -185,24 +185,27 @@ export function genererRapportHtml(innhold: Rapportinnhold): string {
   }
 
   if (innhold.temaer.length > 0) {
-    const kapittel = innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer'
-    deler.push(`<h2 id="${idFor(kapittel)}">${kapittel}</h2>`)
-    innhold.temaer.forEach((t, i) => htmlTema(deler, t, 3, String(i + 1), idFor))
+    const ovrige = kapittelFor(innhold, 'ovrige')
+    deler.push(`<h2 id="${idFor(ovrige.tittel)}">${escapeHtml(ovrige.tittel)}</h2>`)
+    innhold.temaer.forEach((t, i) => htmlTema(deler, t, 3, `${ovrige.nr}.${i + 1}`, idFor))
   }
 
   if (innhold.tiltak.length > 0) {
-    deler.push(`<h2 id="${idFor('Tiltak')}">Tiltak</h2>`)
+    const tiltakTittel = kapittelFor(innhold, 'tiltak').tittel
+    deler.push(`<h2 id="${idFor(tiltakTittel)}">${escapeHtml(tiltakTittel)}</h2>`)
     for (const tl of innhold.tiltak) {
       deler.push(`<h3 id="${idFor(`Funn ${tl.funnNummer}: ${tl.funnTittel}`)}">Funn ${tl.funnNummer}: ${escapeHtml(tl.funnTittel)}</h3><ul>${tl.punkter.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`)
     }
   }
 
   if (innhold.vedleggTemaer.length > 0) {
-    deler.push(`<h2 id="${idFor('Vedlegg: alle temaer')}">Vedlegg: alle temaer</h2>`)
-    innhold.vedleggTemaer.forEach((t, i) => htmlTema(deler, t, 3, String(i + 1), idFor))
+    const vedlegg = kapittelFor(innhold, 'vedleggTemaer')
+    deler.push(`<h2 id="${idFor(vedlegg.tittel)}">${escapeHtml(vedlegg.tittel)}</h2>`)
+    innhold.vedleggTemaer.forEach((t, i) => htmlTema(deler, t, 3, `${vedlegg.nr}.${i + 1}`, idFor))
   }
   if (innhold.vedleggKodebok.length > 0) {
-    deler.push(`<h2 id="${idFor('Vedlegg: kodebok')}">Vedlegg: kodebok</h2><ul>`)
+    const kodebokTittel = kapittelFor(innhold, 'vedleggKodebok').tittel
+    deler.push(`<h2 id="${idFor(kodebokTittel)}">${escapeHtml(kodebokTittel)}</h2><ul>`)
     for (const k of innhold.vedleggKodebok) deler.push(`<li>${escapeHtml(k.navn)}</li>`)
     deler.push('</ul>')
   }

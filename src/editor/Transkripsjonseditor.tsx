@@ -127,6 +127,22 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
   const [status, setStatus] = useState<SesjonStatus>(sesjon.status)
   const [moderator, setModerator] = useState(sesjon.moderator)
   const [redigerModerator, setRedigerModerator] = useState(false)
+  const [verktoySkjult, setVerktoySkjultState] = useState(() => {
+    try {
+      return localStorage.getItem('frilegg:editor-verktoy-skjult') === '1'
+    } catch {
+      return false
+    }
+  })
+  function settVerktoySkjult(skjult: boolean) {
+    setVerktoySkjultState(skjult)
+    try {
+      if (skjult) localStorage.setItem('frilegg:editor-verktoy-skjult', '1')
+      else localStorage.removeItem('frilegg:editor-verktoy-skjult')
+    } catch {
+      /* lagring er valgfritt */
+    }
+  }
   const [redigerDeltakerId, setRedigerDeltakerId] = useState<string | null>(null)
   const [demografiSkjult, setDemografiSkjultState] = useState(() => {
     try {
@@ -812,6 +828,14 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
 
       <div className={`editor__hovedinnhold${medie ? ' editor__hovedinnhold--medie' : ''}${medie ? ' editor__hovedinnhold--video' : ''}`}>
         <div className="editor__transkripsjon-kolonne">
+          {/* Verktøyene (søk og erstatt, last ned, transkriber på nytt …) kan skjules, så mer av vinduet går til transkripsjonen; valget huskes. */}
+          <div className="editor__verktoy-veksle">
+            <Button type="button" variant="tertiary" data-size="sm" aria-expanded={!verktoySkjult} onClick={() => settVerktoySkjult(!verktoySkjult)}>
+              {verktoySkjult ? <ChevronDownIcon aria-hidden="true" /> : <ChevronUpIcon aria-hidden="true" />}
+              {verktoySkjult ? t.editor.visVerktoy : t.editor.skjulVerktoy}
+            </Button>
+          </div>
+          <div className="editor__verktoy" hidden={verktoySkjult}>
           <div className="editor__linje" data-size="sm">
             <Button type="button" variant="secondary" onClick={() => setSokApen((v) => !v)} aria-expanded={sokApen}>
               <MagnifyingGlassIcon aria-hidden="true" />
@@ -878,6 +902,7 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
           )}
 
           <p className="editor__kodetips">{t.editor.kodeTips}</p>
+          </div>
           {minJobb && (ytringer?.length ?? 0) > 0 && <TranskriberingStatus jobb={minJobb} />}
           {/* Verktøylinjen over blir stående; bare selve teksten ruller. */}
           <div

@@ -955,36 +955,8 @@
   color: var(--text-h);
 }
 
-.segmentbrowser__filter {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin: 12px 0;
-}
-.segmentbrowser__filter label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--text);
-}
-.segmentbrowser__filter select {
-  font: inherit;
-  padding: 6px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-}
 .segmentkort__tekst {
   margin: 0 0 6px;
-}
-.segmentkort__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  font-size: 13px;
 }
 
 .merke--advarsel {
@@ -5666,4 +5638,26 @@ html[data-color-scheme='dark'] select.ds-input:open {
 
 .sitatkort__gaa {
   margin-top: 8px;
+}
+
+/* Verktøyene over transkripsjonen kan skjules (som på lerretet), så teksten får mer plass. */
+.editor__verktoy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.editor__verktoy[hidden] {
+  display: none;
+}
+.editor__verktoy-veksle {
+  display: flex;
+  justify-content: flex-start;
+  margin-block: -6px;
+}
+
+/* Kodene på sitatkortene står på en egen linje under sitatet. */
+.sitatkort__koder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }

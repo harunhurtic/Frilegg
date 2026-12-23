@@ -2,7 +2,7 @@
 // overskrifter, bygget av samme innhold. Oppdateres med en gang valgene endres.
 import { RAPPORTNAVN, GENERERT_AV } from '../eksport/rapport-tekster'
 import { t } from '../i18n'
-import { gruppertEtterPrioritet, type Rapportinnhold, type RapportTema } from '../eksport/rapport-modell'
+import { kapittel as kapittelFor, nummerertFunngrupper, type Rapportinnhold, type RapportTema } from '../eksport/rapport-modell'
 
 function Tema({ tema, nummer, niva }: { tema: RapportTema; nummer: string; niva: 2 | 3 | 4 | 5 }) {
   const Overskrift = `h${niva}` as 'h2' | 'h3' | 'h4' | 'h5'
@@ -30,6 +30,9 @@ function Tema({ tema, nummer, niva }: { tema: RapportTema; nummer: string; niva:
 }
 
 export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold }) {
+  // Kapitlene og underkapitlene er nummerert («3. Funn», «3.1 Kritisk»), likt i alle formater.
+  const kap = (id: Parameters<typeof kapittelFor>[1]) => kapittelFor(innhold, id)
+  const funnGrupper = nummerertFunngrupper(innhold)
   return (
     <article className="rapport" aria-label={t.rapport.forhandsvisningEtikett}>
       <header className="rapport__forside">
@@ -43,15 +46,15 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
       <nav className="rapport__innhold" aria-label={t.rapport.innholdsfortegnelse}>
         <h2>{t.rapport.innholdsfortegnelse}</h2>
         <ol>
-          <li>{t.rapport.sammendrag}</li>
-          {innhold.metodetekst.length > 0 && <li>{t.rapport.metode}</li>}
+          <li>{kap('sammendrag').tittel}</li>
+          {innhold.metodetekst.length > 0 && <li>{kap('metode').tittel}</li>}
           {innhold.funn.length > 0 && (
             <li>
-              {t.rapport.funnDel}
+              {kap('funn').tittel}
               <ol>
-                {gruppertEtterPrioritet(innhold.funn).map((g) => (
+                {funnGrupper.map((g) => (
                   <li key={g.prioritet}>
-                    {g.tittel}
+                    {g.tittelMedNr}
                     <ol>
                       {g.funn.map(({ funn: f, nummer }) => (
                         <li key={nummer}>
@@ -66,23 +69,23 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
           )}
           {innhold.temaer.length > 0 && (
             <li>
-              {innhold.funn.length > 0 ? t.rapport.ovrigeTemaer : t.rapport.temaer}
+              {kap('ovrige').tittel}
               <ol>
                 {innhold.temaer.map((tema, i) => (
                   <li key={tema.id}>
-                    {i + 1} {tema.navn}
+                    {kap('ovrige').nr}.{i + 1} {tema.navn}
                   </li>
                 ))}
               </ol>
             </li>
           )}
-          {innhold.tiltak.length > 0 && <li>{t.rapport.tiltakDel}</li>}
-          {innhold.vedleggTemaer.length > 0 && <li>{t.rapport.vedleggTemaer}</li>}
-          {innhold.vedleggKodebok.length > 0 && <li>{t.rapport.vedleggKodebok}</li>}
+          {innhold.tiltak.length > 0 && <li>{kap('tiltak').tittel}</li>}
+          {innhold.vedleggTemaer.length > 0 && <li>{kap('vedleggTemaer').tittel}</li>}
+          {innhold.vedleggKodebok.length > 0 && <li>{kap('vedleggKodebok').tittel}</li>}
         </ol>
       </nav>
 
-      <h2>{t.rapport.sammendrag}</h2>
+      <h2>{kap('sammendrag').tittel}</h2>
       <p>{innhold.sammendrag.innledning}</p>
       {innhold.sammendrag.punkter.length > 0 && (
         <ul>
@@ -96,7 +99,7 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
 
       {innhold.metodetekst.length > 0 && (
         <>
-          <h2>{t.rapport.metode}</h2>
+          <h2>{kap('metode').tittel}</h2>
           {innhold.metodetekst.map((m, i) => (
             <p key={i}>{m}</p>
           ))}
@@ -106,10 +109,10 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
       {/* Funnene er fundamentet: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitater) under hvert funn. */}
       {innhold.funn.length > 0 && (
         <>
-          <h2>{t.rapport.funnDel}</h2>
-          {gruppertEtterPrioritet(innhold.funn).map((g) => (
+          <h2>{kap('funn').tittel}</h2>
+          {funnGrupper.map((g) => (
             <section key={g.prioritet} className="rapport__prioritet">
-              <h3>{g.tittel}</h3>
+              <h3>{g.tittelMedNr}</h3>
               {g.funn.map(({ funn: f, nummer }) => (
                 <section key={nummer} className="rapport__funn">
                   <h4>
@@ -150,9 +153,9 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
 
       {innhold.temaer.length > 0 && (
         <>
-          <h2>{innhold.funn.length > 0 ? t.rapport.ovrigeTemaer : t.rapport.temaer}</h2>
+          <h2>{kap('ovrige').tittel}</h2>
           {innhold.temaer.map((tema, i) => (
-            <Tema key={tema.id} tema={tema} nummer={String(i + 1)} niva={3} />
+            <Tema key={tema.id} tema={tema} nummer={`${kap('ovrige').nr}.${i + 1}`} niva={3} />
           ))}
         </>
       )}
@@ -160,7 +163,7 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
 
       {innhold.tiltak.length > 0 && (
         <>
-          <h2>{t.rapport.tiltakDel}</h2>
+          <h2>{kap('tiltak').tittel}</h2>
           {innhold.tiltak.map((tl) => (
             <section key={tl.funnNummer}>
               <h3>{t.rapport.tiltakForFunn(tl.funnNummer, tl.funnTittel)}</h3>
@@ -176,16 +179,16 @@ export function RapportForhandsvisning({ innhold }: { innhold: Rapportinnhold })
 
       {innhold.vedleggTemaer.length > 0 && (
         <>
-          <h2>{t.rapport.vedleggTemaer}</h2>
+          <h2>{kap('vedleggTemaer').tittel}</h2>
           {innhold.vedleggTemaer.map((tema, i) => (
-            <Tema key={tema.id} tema={tema} nummer={String(i + 1)} niva={3} />
+            <Tema key={tema.id} tema={tema} nummer={`${kap('vedleggTemaer').nr}.${i + 1}`} niva={3} />
           ))}
         </>
       )}
 
       {innhold.vedleggKodebok.length > 0 && (
         <>
-          <h2>{t.rapport.vedleggKodebok}</h2>
+          <h2>{kap('vedleggKodebok').tittel}</h2>
           <ul>
             {innhold.vedleggKodebok.map((k) => (
               <li key={k.navn}>{k.navn}</li>

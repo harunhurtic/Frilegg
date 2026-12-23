@@ -4,7 +4,7 @@
 // malvalg). Standardfontene i jsPDF dekker norske tegn og «».
 import { RAPPORTNAVN, GENERERT_AV } from './rapport-tekster'
 import { jsPDF } from 'jspdf'
-import { gruppertEtterPrioritet, type Rapportinnhold, type RapportTema } from './rapport-modell'
+import { kapittel as kapittelFor, nummerertFunngrupper, type Rapportinnhold, type RapportTema } from './rapport-modell'
 
 const MARG = 22
 const SIDEBREDDE = 210
@@ -263,7 +263,7 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
     s.overskrift(tittelen, 1)
   }
 
-  s.overskrift('Sammendrag', 1)
+  s.overskrift(kapittelFor(innhold, 'sammendrag').tittel, 1)
   s.tekst(innhold.sammendrag.innledning, { etter: 4 })
   for (const punkt of innhold.sammendrag.punkter) {
     s.sikreOpptil(14)
@@ -273,19 +273,19 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
 
   // Metode og dokumentasjon kommer rett etter sammendraget.
   if (innhold.metodetekst.length > 0) {
-    kapittel('Metode og dokumentasjon')
+    kapittel(kapittelFor(innhold, 'metode').tittel)
     for (const avsnitt of innhold.metodetekst) s.tekst(avsnitt)
   }
 
   // Funnene er fundamentet i rapporten: tittel, beskrivelse og tiltak, og temaene funnet bygger på (med sitater) under hvert funn.
   if (innhold.funn.length > 0) {
-    kapittel('Funn')
+    kapittel(kapittelFor(innhold, 'funn').tittel)
     s.tekst('Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.', { storrelse: 10, farge: GRAA, etter: 4 })
     // Funnene er rangert etter viktighetsgrad, med en egen tittel for hver (Kritisk, Høy, Middels og Lav).
     let forste = true
-    for (const gruppe of gruppertEtterPrioritet(innhold.funn)) {
-      s.overskrift(gruppe.tittel, 2)
-      s.registrer(gruppe.tittel, 2)
+    for (const gruppe of nummerertFunngrupper(innhold)) {
+      s.overskrift(gruppe.tittelMedNr, 2)
+      s.registrer(gruppe.tittelMedNr, 2)
       for (const { funn, nummer } of gruppe.funn) {
         if (!forste && !s.ledig(70)) {
           doc.addPage()
@@ -308,19 +308,20 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
   }
 
   if (innhold.temaer.length > 0) {
-    kapittel(innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer')
+    const ovrige = kapittelFor(innhold, 'ovrige')
+    kapittel(ovrige.tittel)
     innhold.temaer.forEach((tema, i) => {
       if (i > 0 && !s.ledig(70)) {
         doc.addPage()
         s.y = MARG
       }
-      skrivTema(s, tema, String(i + 1), 2)
+      skrivTema(s, tema, `${ovrige.nr}.${i + 1}`, 2)
     })
   }
 
   // Tiltakene også samlet i et eget kapittel (de står også under hvert funn).
   if (innhold.tiltak.length > 0) {
-    kapittel('Tiltak')
+    kapittel(kapittelFor(innhold, 'tiltak').tittel)
     for (const tl of innhold.tiltak) {
       s.overskrift(`Funn ${tl.funnNummer}: ${tl.funnTittel}`, 3)
       for (const a of tl.punkter) s.tekst(`•  ${a}`, { innrykk: 3, etter: 1 })
@@ -328,18 +329,19 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
   }
 
   if (innhold.vedleggTemaer.length > 0) {
-    kapittel('Vedlegg: alle temaer')
+    const vedlegg = kapittelFor(innhold, 'vedleggTemaer')
+    kapittel(vedlegg.tittel)
     innhold.vedleggTemaer.forEach((tema, i) => {
       if (i > 0 && !s.ledig(70)) {
         doc.addPage()
         s.y = MARG
       }
-      skrivTema(s, tema, String(i + 1), 2)
+      skrivTema(s, tema, `${vedlegg.nr}.${i + 1}`, 2)
     })
   }
 
   if (innhold.vedleggKodebok.length > 0) {
-    kapittel('Vedlegg: kodebok')
+    kapittel(kapittelFor(innhold, 'vedleggKodebok').tittel)
     for (const kode of innhold.vedleggKodebok) {
       s.tekst(kode.navn, { etter: 2 })
     }

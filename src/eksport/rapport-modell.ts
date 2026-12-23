@@ -135,3 +135,40 @@ export function gruppertEtterPrioritet(funn: RapportFunn[]): FunnGruppe[] {
     funn: funn.flatMap((f, i) => (f.prioritet === prioritet ? [{ funn: f, nummer: i + 1 }] : [])),
   })).filter((g) => g.funn.length > 0)
 }
+
+export type KapittelId = 'sammendrag' | 'metode' | 'funn' | 'ovrige' | 'tiltak' | 'vedleggTemaer' | 'vedleggKodebok'
+
+export interface RapportKapittel {
+  id: KapittelId
+  nr: number
+  /** Navnet uten nummer («Funn»). */
+  navn: string
+  /** Tittelen med nummer («3. Funn»), slik den står overalt i rapporten (forhåndsvisning, PDF, PowerPoint, HTML og Markdown). */
+  tittel: string
+}
+
+/** Hovedkapitlene i rapporten, nummerert fortløpende i den rekkefølgen de står. Kapitler som ikke er med, får ikke nummer. */
+export function rapportKapitler(innhold: Rapportinnhold): RapportKapittel[] {
+  const navn: [KapittelId, string][] = [['sammendrag', 'Sammendrag']]
+  if (innhold.metodetekst.length > 0) navn.push(['metode', 'Metode og dokumentasjon'])
+  if (innhold.funn.length > 0) navn.push(['funn', 'Funn'])
+  if (innhold.temaer.length > 0) navn.push(['ovrige', innhold.funn.length > 0 ? 'Øvrige temaer' : 'Temaer'])
+  if (innhold.tiltak.length > 0) navn.push(['tiltak', 'Tiltak'])
+  if (innhold.vedleggTemaer.length > 0) navn.push(['vedleggTemaer', 'Vedlegg: alle temaer'])
+  if (innhold.vedleggKodebok.length > 0) navn.push(['vedleggKodebok', 'Vedlegg: kodebok'])
+  return navn.map(([id, n], i) => ({ id, nr: i + 1, navn: n, tittel: `${i + 1}. ${n}` }))
+}
+
+/** Kapittelet med gitt id (det må være med i rapporten). */
+export function kapittel(innhold: Rapportinnhold, id: KapittelId): RapportKapittel {
+  const k = rapportKapitler(innhold).find((x) => x.id === id)
+  if (!k) throw new Error(`Kapittelet ${id} er ikke med i rapporten`)
+  return k
+}
+
+/** Funngruppene med nummer som underkapitler av Funn («3.1 Kritisk»); nummeret er `nr`, tittelen med nummer er `tittelMedNr`. */
+export function nummerertFunngrupper(innhold: Rapportinnhold): (FunnGruppe & { nr: string; tittelMedNr: string })[] {
+  if (innhold.funn.length === 0) return []
+  const funnNr = kapittel(innhold, 'funn').nr
+  return gruppertEtterPrioritet(innhold.funn).map((g, i) => ({ ...g, nr: `${funnNr}.${i + 1}`, tittelMedNr: `${funnNr}.${i + 1} ${g.tittel}` }))
+}
