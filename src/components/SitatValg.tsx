@@ -22,6 +22,8 @@ export interface SitatValgItem {
 }
 
 interface Props {
+  /** «Velg alle» og «Fjern alle» står til venstre (under valget), ikke helt til høyre. */
+  knapperVenstre?: boolean
   sitater: SitatValgItem[]
   valgte: ReadonlySet<string>
   onVelg: (ider: string[], valgt: boolean) => void
@@ -58,7 +60,7 @@ function Rad({ s, valgt, onVelg }: { s: SitatValgItem; valgt: boolean; onVelg: P
 
 type Visning = 'tema' | 'alle' | 'fremhevede'
 
-export function SitatValg({ sitater, valgte, onVelg, tomTekst, visning: ytreVisning, valgteTemaIder }: Props) {
+export function SitatValg({ sitater, valgte, onVelg, tomTekst, visning: ytreVisning, valgteTemaIder, knapperVenstre }: Props) {
   const [indreVisning, setVisning] = useState<Visning | null>(null)
   if (sitater.length === 0) return tomTekst ? <p className="sitatvalg__tom">{tomTekst}</p> : null
   const harFremhevede = sitater.some((s) => s.fremhevet)
@@ -80,7 +82,7 @@ export function SitatValg({ sitater, valgte, onVelg, tomTekst, visning: ytreVisn
   const antallValgte = sitater.filter((s) => valgte.has(s.id) && !s.deaktivert).length
   return (
     <div className="sitatvalg">
-      <div className="sitatvalg__verktoy">
+      <div className={`sitatvalg__verktoy${knapperVenstre ? ' sitatvalg__verktoy--venstre' : ''}`}>
         <span className="sitatvalg__antall" role="status">
           {t.sitatvalg.antallValgt(antallValgte, sitater.length)}
         </span>

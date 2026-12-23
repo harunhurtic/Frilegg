@@ -12,7 +12,8 @@ import { Button, Field, Fieldset, Label, Paragraph, Select, EXPERIMENTAL_Suggest
 import { SitatValg, type SitatValgItem } from '../components/SitatValg'
 import { Dialogvindu } from '../components/Dialogvindu'
 import { useOnboardingTilstand } from '../onboarding/styring'
-import { PlusIcon, TrashIcon } from '@navikt/aksel-icons'
+import { HexagonGridIcon, PlusIcon, TrashIcon } from '@navikt/aksel-icons'
+import { VisIkon } from '../components/ikonvalg'
 
 const PRIORITETER: FunnPrioritet[] = ['lav', 'middels', 'hoy', 'kritisk']
 
@@ -268,6 +269,7 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
                 aria-pressed={valgteTemaer.has(tema.id)}
                 onClick={() => toggle(valgteTemaer, setValgteTemaer, tema.id)}
               >
+                <VisIkon ikon={tema.ikon} reserve={<HexagonGridIcon aria-hidden="true" />} />
                 {tema.navn}
               </Button>
             ))}
@@ -278,7 +280,7 @@ export function Funnskjema({ prosjektId, funn, onLukk, onFerdig }: FunnskjemaPro
         <Fieldset>
           <Fieldset.Legend>{t.funn.velgSitaterFelt}</Fieldset.Legend>
           <Paragraph data-size="sm">{t.funn.velgSitaterHjelp}</Paragraph>
-          <SitatValg sitater={sitatValgItems} valgte={valgteSitater} onVelg={velgSitater} valgteTemaIder={valgteTemaer} tomTekst={t.funn.ingenSitaterTilgjengelig} />
+          <SitatValg knapperVenstre sitater={sitatValgItems} valgte={valgteSitater} onVelg={velgSitater} valgteTemaIder={valgteTemaer} tomTekst={t.funn.ingenSitaterTilgjengelig} />
         </Fieldset>
       </form>
     </Dialogvindu>

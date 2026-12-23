@@ -114,10 +114,10 @@ export function kiSetning(temaer: number, funn: number): string {
 export const PRIORITETSREKKEFOLGE: FunnPrioritet[] = ['kritisk', 'hoy', 'middels', 'lav']
 
 export const PRIORITETSTITTEL: Record<FunnPrioritet, string> = {
-  kritisk: 'Kritisk prioritet',
-  hoy: 'Høy prioritet',
-  middels: 'Middels prioritet',
-  lav: 'Lav prioritet',
+  kritisk: 'Kritisk',
+  hoy: 'Høy',
+  middels: 'Middels',
+  lav: 'Lav',
 }
 
 export interface FunnGruppe {
@@ -127,7 +127,7 @@ export interface FunnGruppe {
   funn: { funn: RapportFunn; nummer: number }[]
 }
 
-/** Deler funnene (som allerede står sortert etter prioritet) i grupper med egen tittel; grupper uten funn utelates. */
+/** Deler funnene (som allerede står sortert etter prioritet) i grupper med egen tittel («Kritisk», «Høy», «Middels», «Lav»: at det er prioritet sier seg selv under Funn); grupper uten funn utelates. */
 export function gruppertEtterPrioritet(funn: RapportFunn[]): FunnGruppe[] {
   return PRIORITETSREKKEFOLGE.map((prioritet) => ({
     prioritet,

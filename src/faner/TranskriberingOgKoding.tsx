@@ -49,6 +49,8 @@ export function TranskriberingOgKoding({ prosjektId, onSesjonerEndret }: Transkr
   }, [])
   const [skrivApen, setSkrivApen] = useState(false)
   const [valgtSesjon, setValgtSesjon] = useState<SesjonMedDeltaker | null>(null)
+  // «Gå til sitat»: editoren åpnes ved det kodede sitatet.
+  const [fokusSegment, setFokusSegment] = useState<{ id: string; tikk: number } | null>(null)
   const [slettKandidat, setSlettKandidat] = useState<SesjonMedDeltaker | null>(null)
   const [slettet, setSlettet] = useState<string | null>(null)
   const [grupper, setGrupper] = useState<string[]>([])
@@ -124,9 +126,12 @@ export function TranskriberingOgKoding({ prosjektId, onSesjonerEndret }: Transkr
   useEffect(() => abonnerPaaOnsketSesjon(() => setOnskeTikk((v) => v + 1)), [])
   useEffect(() => {
     if (!sesjoner || !harOnsketSesjon(prosjektId)) return
-    const id = taOnsketSesjon(prosjektId)
-    const s = sesjoner.find((x) => x.id === id)
-    if (s) setValgtSesjon(s)
+    const onsket = taOnsketSesjon(prosjektId)
+    const s = sesjoner.find((x) => x.id === onsket?.sesjonId)
+    if (s) {
+      setValgtSesjon(s)
+      setFokusSegment(onsket?.segmentId ? { id: onsket.segmentId, tikk: Date.now() } : null)
+    }
   }, [sesjoner, prosjektId, onskeTikk])
   const pagaende = alleJobber.filter((j) => j.status === 'ventende' || j.status === 'transkriberer' || j.status === 'ferdig').length
 
@@ -169,7 +174,7 @@ export function TranskriberingOgKoding({ prosjektId, onSesjonerEndret }: Transkr
     <section className="intervjuside">
       {slettVarsel}
       {valgtSesjon ? (
-        <Transkripsjonseditor key={valgtSesjon.id} prosjektId={prosjektId} sesjon={valgtSesjon} onLukk={() => setValgtSesjon(null)} onSesjonEndret={lastSesjoner} dataVersjon={ob.dataVersjon} />
+        <Transkripsjonseditor key={valgtSesjon.id} prosjektId={prosjektId} sesjon={valgtSesjon} fokusSegment={fokusSegment} onLukk={() => setValgtSesjon(null)} onSesjonEndret={lastSesjoner} dataVersjon={ob.dataVersjon} />
       ) : (
         <>
           {sesjoner && sesjoner.length === 0 && (

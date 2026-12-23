@@ -2,6 +2,7 @@
 // temaene de bygger på, øvrige temaer, tiltak og vedlegg. Lysbildene bygges først som en modell med plasserte tekster og figurer, som både
 // forhåndsvisningen i appen og .pptx-filen tegnes fra, så det man ser er det man får.
 import PptxGenJS from 'pptxgenjs'
+import { RAPPORTNAVN, GENERERT_AV } from './rapport-tekster'
 import { LOGO_BREDDE, LOGO_FIRKANTER, LOGO_FIRKANT_STORRELSE, LOGO_HOYDE, logoPng } from './logo'
 import { gruppertEtterPrioritet, type Rapportinnhold, type RapportTema } from './rapport-modell'
 
@@ -12,6 +13,7 @@ const MORK = '1F2937'
 const TEKST = '374151'
 const GRAA = '6B7280'
 const TEAL = '0B6259'
+const BLAA_TEKST = '224579'
 
 /** Et avsnitt i en tekst: vanlig, punkt eller sitat. Størrelser er i punkt. */
 export interface Avsnitt {
@@ -211,12 +213,14 @@ interface Kapittel {
   seksjoner: Seksjon[]
   /** Undernivå i innholdsfortegnelsen: seksjonene vises som egne oppføringer. */
   underOppforinger: boolean
+  /** Kort forklaring under tittelen på kapittellysbildet (samme tekst som i PDF-en). */
+  intro?: string
 }
 
 function byggKapitler(innhold: Rapportinnhold): Kapittel[] {
   const kapitler: Kapittel[] = []
   const sammendrag: Avsnitt[] = [{ tekst: innhold.sammendrag.innledning, etter: 8 }]
-  for (const p of innhold.sammendrag.punkter) sammendrag.push({ tekst: `${p.tittel}: ${p.tekst}`, punkt: true })
+  for (const p of innhold.sammendrag.punkter) sammendrag.push({ tekst: p.tittel, fet: true, etter: 1, overskrift: true }, { tekst: p.tekst, etter: 6 })
   kapitler.push({ tittel: 'Sammendrag', skillelysbilde: false, underOppforinger: false, seksjoner: [{ tittel: 'Sammendrag', avsnitt: sammendrag }] })
 
   if (innhold.metodetekst.length > 0) {
@@ -241,7 +245,7 @@ function byggKapitler(innhold: Rapportinnhold): Kapittel[] {
         return { tittel, avsnitt: a, oppforing: tittel, gruppe: g.tittel }
       }),
     )
-    kapitler.push({ tittel: 'Funn', skillelysbilde: true, underOppforinger: true, seksjoner })
+    kapitler.push({ tittel: 'Funn', skillelysbilde: true, underOppforinger: true, seksjoner, intro: 'Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.' })
   }
 
   if (innhold.temaer.length > 0) {
@@ -346,7 +350,9 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
     tekstEl(0.5, 1.9, 9, 1.1, [{ tekst: prosjektNavn, fet: true, etter: 0 }], prosjektNavn.length > 40 ? 26 : 32, MORK, 'midten'),
   ]
   if (innhold.metadata.forskningssporsmal) tittelEler.push(tekstEl(0.5, 3.1, 9, 1.1, [{ tekst: innhold.metadata.forskningssporsmal, etter: 0 }], 16, TEKST))
-  tittelEler.push(tekstEl(0.5, 4.85, 9, 0.4, [{ tekst: `Versjon ${innhold.metadata.versjon ?? 1} · ${new Date(innhold.metadata.genereringsdato).toLocaleDateString('nb-NO')}`, etter: 0 }], 11, GRAA, 'midten'))
+  // Som på forsiden av PDF-en: rapportnavnet og «generert av», med datoen.
+  tittelEler.push(tekstEl(0.5, 4.25, 9, 0.4, [{ tekst: RAPPORTNAVN, fet: true, etter: 0 }], 14, BLAA_TEKST, 'midten'))
+  tittelEler.push(tekstEl(0.5, 4.7, 9, 0.4, [{ tekst: `${GENERERT_AV} · ${new Date(innhold.metadata.genereringsdato).toLocaleDateString('nb-NO')}`, etter: 0 }], 11, GRAA, 'midten'))
   bilder.push({ type: 'tittel', tittel: prosjektNavn, elementer: tittelEler })
 
   // 2…: innholdsfortegnelsen, med lenke til hvert lysbilde.
@@ -370,6 +376,7 @@ export function byggLysbilder(innhold: Rapportinnhold): Lysbilde[] {
           // Teksten står over linjen (nederst i boksen, så en tittel på to linjer vokser oppover).
           tekstEl(0.5, 1.6, 9, 1.2, [{ tekst: kapittel.tittel, fet: true, etter: 0 }], 32, MORK, 'bunn'),
           { type: 'figur', form: 'rekt', x: 0.5, y: 2.95, w: 1.2, h: 0.06, farge: TEAL },
+          ...(kapittel.intro ? [tekstEl(0.5, 3.2, 9, 0.9, [{ tekst: kapittel.intro, etter: 0 }], 14, GRAA)] : []),
           ...bunntekst(prosjektNavn, n),
         ],
       })

@@ -74,9 +74,11 @@ interface TranskripsjonseditorProps {
   onSesjonEndret: () => void
   /** Økes når dataene er endret utenfra (eksempeldataene i gjennomgangen), så alt lastes på nytt uten at editoren tegnes opp på nytt. */
   dataVersjon?: number
+  /** Et kodet sitat (segment) editoren skal åpnes ved: utsagnet det begynner i vises midt i bildet og utheves en stund. */
+  fokusSegment?: { id: string; tikk: number } | null
 }
 
-export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndret, dataVersjon = 0 }: TranskripsjonseditorProps) {
+export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndret, dataVersjon = 0, fokusSegment = null }: TranskripsjonseditorProps) {
   const [ytringer, setYtringer] = useState<Ytring[] | null>(null)
   const [transkripsjon, setTranskripsjon] = useState<Transkripsjon | null>(null)
   // Melding med «Angre» etter en endring som er lett å gjøre ved et uhell (sammenslåing, fjernet utsagn).
@@ -293,7 +295,30 @@ export function Transkripsjonseditor({ prosjektId, sesjon, onLukk, onSesjonEndre
     if (!transkripsjon) return
     const segmenter = await hentSegmenterMedKoderForTranskripsjon(transkripsjon.id)
     setYtringUtdrag(byggYtringUtdragKart(segmenter))
+    segmenterRef.current = segmenter
   }
+
+  // «Gå til sitat»: vis utsagnet det kodede sitatet begynner i, og uthev det en stund.
+  const segmenterRef = useRef<SegmentMedKoder[]>([])
+  const sistFokusert = useRef<number | null>(null)
+  useEffect(() => {
+    if (!fokusSegment || !ytringer || sistFokusert.current === fokusSegment.tikk) return
+    let avbrutt = false
+    const finn = async () => {
+      let seg = segmenterRef.current.find((s) => s.id === fokusSegment.id)
+      if (!seg && transkripsjon) {
+        segmenterRef.current = await hentSegmenterMedKoderForTranskripsjon(transkripsjon.id)
+        seg = segmenterRef.current.find((s) => s.id === fokusSegment.id)
+      }
+      if (avbrutt || !seg) return
+      sistFokusert.current = fokusSegment.tikk
+      setNyYtringId(seg.ytringIdStart)
+    }
+    void finn()
+    return () => {
+      avbrutt = true
+    }
+  }, [fokusSegment, ytringer, transkripsjon])
 
   const topKoder = useMemo(
     () =>

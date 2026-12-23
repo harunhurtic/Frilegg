@@ -4488,6 +4488,9 @@ html[data-color-scheme='dark'] select.ds-input:open {
 .sitatvalg__verktoy .sitatvalg__knapper {
   margin-left: auto;
 }
+.sitatvalg__verktoy--venstre .sitatvalg__knapper {
+  margin-left: 0;
+}
 .sitatvalg__tekst .sitatvalg__stjerne {
   width: 1rem;
   height: 1rem;
@@ -5531,14 +5534,6 @@ html[data-color-scheme='dark'] select.ds-input:open {
   color: #224579;
 }
 
-.taggvelger__varsel {
-  margin: 0;
-  padding: 8px 12px;
-  border-left: 3px solid var(--ds-color-warning-border-default, #b26205);
-  background: var(--ds-color-warning-surface-tinted, transparent);
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
 
 /* «Kjøp meg en kaffe» i Info: Designsystemets knapp (som lenke) i Buy Me a Coffee sine farger; tilbakemelding og kildekode er vanlige sekundærknapper. */
 .infoknapp {
@@ -5579,8 +5574,8 @@ html[data-color-scheme='dark'] select.ds-input:open {
   opacity: 0.75;
 }
 .kaffeknapp__ekstern {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
   flex: none;
   opacity: 0.7;
 }
@@ -5667,4 +5662,8 @@ html[data-color-scheme='dark'] select.ds-input:open {
   .innstillinger__faner [role='tablist'] > [role='tab']:not([aria-selected='true']):hover {
     background: var(--ds-color-neutral-surface-hover);
   }
+}
+
+.sitatkort__gaa {
+  margin-top: 8px;
 }

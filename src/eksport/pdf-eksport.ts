@@ -281,7 +281,7 @@ function bygg(innhold: Rapportinnhold, tocSider: number): { doc: jsPDF; oppforin
   if (innhold.funn.length > 0) {
     kapittel('Funn')
     s.tekst('Hvert funn bygger på ett eller flere temaer. Temaene står under funnet, med beskrivelse og sitater.', { storrelse: 10, farge: GRAA, etter: 4 })
-    // Funnene er rangert etter viktighetsgrad, med en egen tittel for hver (Kritisk, Høy, Middels og Lav prioritet).
+    // Funnene er rangert etter viktighetsgrad, med en egen tittel for hver (Kritisk, Høy, Middels og Lav).
     let forste = true
     for (const gruppe of gruppertEtterPrioritet(innhold.funn)) {
       s.overskrift(gruppe.tittel, 2)

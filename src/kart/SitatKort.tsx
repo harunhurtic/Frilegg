@@ -4,10 +4,10 @@ import { t } from '../i18n'
 import { medDeltakerInfo } from '../domain/tagger'
 import { hentKommandoBehandler } from '../core/commands'
 import { byggSettStjernemerkeKommando } from '../core/sitat-kommandoer'
-import { formaterSitatReferanse } from './kart-modell'
+import { gaTilSitat } from './ga-til-sitat'
 import type { SitatMedKontekst } from '../data/sitat-repo'
 import { Button } from '@digdir/designsystemet-react'
-import { StarFillIcon, StarIcon } from '@navikt/aksel-icons'
+import { ArrowRightIcon, StarFillIcon, StarIcon } from '@navikt/aksel-icons'
 
 interface SitatKortProps {
   prosjektId: string
@@ -24,7 +24,7 @@ export function SitatKort({ prosjektId, sitat, onEndret }: SitatKortProps) {
   return (
     <li className="sitatkort">
       <div className="sitatkort__header">
-        <span className="sitatkort__referanse">{medDeltakerInfo(formaterSitatReferanse(sitat.taler, sitat.startSekund, sitat.harTid), sitat.gruppe, sitat.tagger)}</span>
+        <span className="sitatkort__referanse">{medDeltakerInfo(sitat.deltakerKode ?? sitat.taler, sitat.gruppe, sitat.tagger)}</span>
         <Button
           type="button"
           icon
@@ -41,6 +41,10 @@ export function SitatKort({ prosjektId, sitat, onEndret }: SitatKortProps) {
       </div>
 
       <p className="sitatkort__original">«{sitat.tekst}»</p>
+      <Button type="button" variant="secondary" data-size="sm" className="sitatkort__gaa" onClick={() => gaTilSitat(prosjektId, sitat.sesjonId, sitat.segmentId)}>
+        <ArrowRightIcon aria-hidden="true" />
+        {t.kart.gaTilSitat}
+      </Button>
     </li>
   )
 }

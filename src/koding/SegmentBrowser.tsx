@@ -11,7 +11,8 @@ import { hentFremhevedeSegmentIder } from '../data/sitat-repo'
 import { fjernFremheving, fremhevSegment } from '../kart/fremhev'
 import type { Deltaker, Kode } from '../domain/types'
 import { Button, Select } from '@digdir/designsystemet-react'
-import { StarFillIcon, StarIcon } from '@navikt/aksel-icons'
+import { ArrowRightIcon, StarFillIcon, StarIcon } from '@navikt/aksel-icons'
+import { gaTilSitat } from '../kart/ga-til-sitat'
 
 /** Typen på det som dras fra et kodet sitat til «Fremhevede sitater». */
 export const SEGMENT_DRA_TYPE = 'application/x-frilegg-segment'
@@ -135,6 +136,10 @@ export function SegmentBrowser({ prosjektId, versjon, onEndret, utenTittel }: Se
               >
                 {harSitat.has(seg.id) ? <StarFillIcon aria-hidden="true" /> : <StarIcon aria-hidden="true" />}
                 {harSitat.has(seg.id) ? t.kart.fremhevet : t.kart.fremhev}
+              </Button>
+              <Button type="button" variant="secondary" data-size="sm" onClick={() => gaTilSitat(prosjektId, seg.sesjonId, seg.id)}>
+                <ArrowRightIcon aria-hidden="true" />
+                {t.kart.gaTilSitat}
               </Button>
             </div>
           </li>
